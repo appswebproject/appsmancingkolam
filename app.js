@@ -1,16 +1,16 @@
 // DigitalNetCare@copyright
 
 // ===== BLOK: DNC_CONFIG =====
-const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY PRODUKSI agar terhubung murni ke Firebase tanpa data dummy
+const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY PRODUKSI agar terhubung murni ke Firebase tanpa data dummy
 
 // PASTE FIREBASE CONFIG ANDA DI SINI
 const firebaseConfig = {
-  apiKey: "API_KEY_ANDA",
-  authDomain: "PROJECT_ID.firebaseapp.com",
-  projectId: "PROJECT_ID",
-  storageBucket: "PROJECT_ID.appspot.com",
-  messagingSenderId: "SENDER_ID",
-  appId: "APP_ID"
+  apiKey: "AIzaSyBLtKJxVaCUIkAsAwQdNauqWZt3V4krgo4",
+  authDomain: "aplikasimancingkolam.firebaseapp.com",
+  projectId: "aplikasimancingkolam",
+  storageBucket: "aplikasimancingkolam.firebasestorage.app",
+  messagingSenderId: "98156727466",
+  appId: "1:98156727466:web:e8a71b0e62c7e86ddbd4d3"
 };
 
 const FIREBASE_SDK_BASE = 'https://www.gstatic.com/firebasejs/11.0.2';

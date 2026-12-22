@@ -1,0 +1,1925 @@
+/* DigitalNetCare@copyright */
+
+/* ===== BLOK: DNC_ROOT_VARS ===== */
+:root {
+  --primary: #2563EB;
+  --primary-hover: #1E40AF;
+  --primary-soft: #EFF6FF;
+  --secondary: #1E40AF;
+  --accent: #F59E0B;
+  --accent-soft: #FEF3C7;
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --success: #16A34A;
+  --success-soft: #DCFCE7;
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+  --warning: #D97706;
+  --warning-soft: #FEF3C7;
+  --info: #0284C7;
+  --info-soft: #E0F2FE;
+  --silver: #475569;
+  --silver-soft: #F1F5F9;
+  --bronze: #B45309;
+  --bronze-soft: #FFEDD5;
+  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.14);
+  --sidebar-w: 252px;
+  --sidebar-w-tablet: 214px;
+  --topbar-hp-h: 56px;
+  --tabbar-hp-h: 64px;
+  --control-h: 40px;
+}
+
+/* ===== BLOK: DNC_BASE_LAYOUT ===== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-main);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 14px;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg.dnc-ikon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+svg.dnc-ikon-kecil {
+  width: 16px;
+  height: 16px;
+}
+
+svg.dnc-ikon-besar {
+  width: 22px;
+  height: 22px;
+}
+
+.dnc-disembunyikan {
+  display: none !important;
+}
+
+.dnc-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Halaman Login --- */
+.dnc-halaman-login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 42%),
+              radial-gradient(circle at 88% 85%, rgba(245, 158, 11, 0.07), transparent 40%),
+              var(--bg);
+}
+
+.dnc-login-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.dnc-login-kartu {
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: 44% 56%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.dnc-login-panel-brand {
+  padding: 40px 34px;
+  background: linear-gradient(155deg, var(--primary) 0%, var(--secondary) 100%);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.dnc-login-panel-brand::after {
+  content: '';
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  right: -70px;
+  bottom: -70px;
+  pointer-events: none;
+}
+
+.dnc-brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dnc-brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.dnc-brand-nama {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.dnc-brand-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 2px;
+}
+
+.dnc-login-tagline h1 {
+  margin: 0 0 10px 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+
+.dnc-login-tagline p {
+  margin: 0;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.55;
+}
+
+.dnc-login-poin {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.dnc-login-poin li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.45;
+}
+
+.dnc-login-poin-ikon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.dnc-login-panel-form {
+  padding: 44px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.dnc-login-form-judul {
+  margin: 0 0 6px 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+}
+
+.dnc-login-form-sub {
+  margin: 0 0 24px 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.dnc-login-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid #FECACA;
+  color: #991B1B;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.dnc-preview-banner {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid #FDE68A;
+  color: #92400E;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.dnc-preview-banner strong {
+  color: #78350F;
+}
+
+.dnc-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid #FCD34D;
+  color: #92400E;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* --- Kerangka Utama Aplikasi --- */
+.dnc-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  background: var(--bg);
+}
+
+.dnc-bilah-atas-hp {
+  display: none;
+}
+
+.dnc-sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--surface-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 30;
+}
+
+.dnc-sidebar-header {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.dnc-sidebar-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--primary), var(--secondary));
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+}
+
+.dnc-sidebar-brand-nama {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.dnc-sidebar-brand-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.dnc-sidebar-nav {
+  flex: 1;
+  padding: 14px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dnc-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.dnc-nav-item:hover {
+  background: var(--silver-soft);
+  color: var(--text-main);
+}
+
+.dnc-nav-item.aktif {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.dnc-sidebar-footer {
+  padding: 14px 14px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dnc-pengguna-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dnc-pengguna-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dnc-pengguna-teks {
+  min-width: 0;
+  flex: 1;
+}
+
+.dnc-pengguna-nama {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dnc-pengguna-role {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* --- Area Konten Utama --- */
+.dnc-area-konten {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px 20px;
+}
+
+.dnc-konten-dalam {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.dnc-menu-section {
+  display: none;
+}
+
+.dnc-menu-section.aktif {
+  display: block;
+}
+
+.dnc-header-halaman {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.dnc-judul-halaman {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dnc-subjudul-halaman {
+  margin: 4px 0 0 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.dnc-header-aksi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dnc-footer {
+  margin-top: 28px;
+  padding: 14px 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  width: 100%;
+}
+
+.dnc-tabbar-hp {
+  display: none;
+}
+
+/* ===== BLOK: DNC_COMPONENTS ===== */
+/* --- Kartu & Grid --- */
+.dnc-kartu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dnc-kartu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.dnc-kartu-judul {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-kartu-sub {
+  margin: 2px 0 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.dnc-grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dnc-grid-kpi-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dnc-kpi-kartu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dnc-kpi-kartu.utama {
+  border-color: rgba(37, 99, 235, 0.3);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0F6FF 100%);
+}
+
+.dnc-kpi-kartu.aksen {
+  border-color: rgba(245, 158, 11, 0.38);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+}
+
+.dnc-kpi-atas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dnc-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.dnc-kpi-ikon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.dnc-kpi-ikon.hijau {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.dnc-kpi-ikon.emas {
+  background: var(--accent-soft);
+  color: var(--warning);
+}
+
+.dnc-kpi-ikon.merah {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dnc-kpi-nilai {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.dnc-kpi-ket {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dnc-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dnc-grid-kasir {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  gap: 16px;
+  align-items: start;
+}
+
+.dnc-wadah-grafik {
+  position: relative;
+  height: 260px;
+  width: 100%;
+}
+
+/* --- Sub-Tabs --- */
+.dnc-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  padding-bottom: 2px;
+}
+
+.dnc-tab-btn {
+  padding: 9px 15px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -3px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.dnc-tab-btn:hover {
+  color: var(--text-main);
+  background: var(--silver-soft);
+}
+
+.dnc-tab-btn.aktif {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  background: transparent;
+}
+
+.dnc-tab-panel {
+  display: none;
+}
+
+.dnc-tab-panel.aktif {
+  display: block;
+}
+
+/* --- Tombol --- */
+.dnc-tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--control-h);
+  padding: 0 15px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+}
+
+.dnc-tombol:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dnc-tombol:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dnc-tombol-primer {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.dnc-tombol-primer:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.dnc-tombol-sekunder {
+  background: var(--surface);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+.dnc-tombol-sekunder:hover:not(:disabled) {
+  background: var(--silver-soft);
+}
+
+.dnc-tombol-sukses {
+  background: var(--success);
+  color: #FFFFFF;
+}
+
+.dnc-tombol-sukses:hover:not(:disabled) {
+  background: #15803D;
+}
+
+.dnc-tombol-aksen {
+  background: var(--accent);
+  color: #1E293B;
+}
+
+.dnc-tombol-aksen:hover:not(:disabled) {
+  background: #D97706;
+  color: #FFFFFF;
+}
+
+.dnc-tombol-bahaya {
+  background: var(--danger);
+  color: #FFFFFF;
+}
+
+.dnc-tombol-bahaya:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+.dnc-tombol-bahaya-halus {
+  background: var(--danger-soft);
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+
+.dnc-tombol-bahaya-halus:hover:not(:disabled) {
+  background: #FECACA;
+}
+
+.dnc-tombol-kecil {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+
+.dnc-tombol-penuh {
+  width: 100%;
+}
+
+/* --- Formulir & Input --- */
+.dnc-grup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.dnc-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.dnc-wajib {
+  color: var(--danger);
+}
+
+.dnc-input, .dnc-select, .dnc-textarea {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dnc-textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 9px 12px;
+  resize: vertical;
+}
+
+.dnc-input:focus, .dnc-select:focus, .dnc-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.dnc-input:disabled, .dnc-select:disabled {
+  background: var(--silver-soft);
+  color: var(--text-muted);
+}
+
+.dnc-bantuan-field {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-baris-form-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dnc-baris-form-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dnc-wadah-input-password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dnc-wadah-input-password .dnc-input {
+  padding-right: 44px;
+}
+
+.dnc-tombol-intip-password {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dnc-tombol-intip-password:hover {
+  color: var(--text-main);
+  background: var(--silver-soft);
+}
+
+/* --- Toolbar Pencarian & Filter --- */
+.dnc-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.dnc-filter-grup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.dnc-input-cari {
+  min-width: 210px;
+  max-width: 300px;
+  flex: 1;
+}
+
+.dnc-filter-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.dnc-filter-tanggal {
+  width: auto;
+  min-width: 148px;
+}
+
+/* --- Tabel Data --- */
+.dnc-pembungkus-tabel {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.dnc-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.dnc-tabel thead th {
+  background: #F1F5F9;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.dnc-tabel tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.dnc-tabel tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dnc-tabel tbody tr:hover {
+  background: #F8FAFC;
+}
+
+.dnc-sel-aksi {
+  white-space: nowrap;
+}
+
+.dnc-aksi-grup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dnc-tabel-kosong {
+  text-align: center !important;
+  color: var(--text-muted) !important;
+  padding: 28px 16px !important;
+  font-style: normal;
+}
+
+/* --- Badge Status --- */
+.dnc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.dnc-badge-primer {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.dnc-badge-sukses {
+  background: var(--success-soft);
+  color: #166534;
+}
+
+.dnc-badge-peringatan {
+  background: var(--warning-soft);
+  color: #92400E;
+}
+
+.dnc-badge-bahaya {
+  background: var(--danger-soft);
+  color: #991B1B;
+}
+
+.dnc-badge-info {
+  background: var(--info-soft);
+  color: #075985;
+}
+
+.dnc-badge-netral {
+  background: var(--silver-soft);
+  color: var(--silver);
+}
+
+/* --- Timer Sesi & Kategori (DNC-M3) --- */
+.dnc-grid-sesi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dnc-kartu-sesi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dnc-sesi-judul {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dnc-item-timer {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  background: #F8FAFC;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dnc-item-timer.berjalan {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.dnc-item-timer.selesai {
+  border-color: #BBF7D0;
+  background: #F0FDF4;
+}
+
+.dnc-item-timer.habis {
+  border-color: #FCD34D;
+  background: var(--accent-soft);
+}
+
+.dnc-timer-atas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dnc-timer-kategori {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-timer-angka {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+  line-height: 1.1;
+}
+
+.dnc-timer-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-timer-aksi {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* --- Podium Juara 1-3 --- */
+.dnc-grid-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dnc-podium-kartu {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dnc-podium-kartu.juara-1 {
+  border-color: #F59E0B;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+}
+
+.dnc-podium-kartu.juara-2 {
+  border-color: #94A3B8;
+  background: linear-gradient(180deg, #F1F5F9 0%, #FFFFFF 100%);
+}
+
+.dnc-podium-kartu.juara-3 {
+  border-color: #D97706;
+  background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 100%);
+}
+
+.dnc-podium-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dnc-podium-kartu.juara-1 .dnc-podium-rank { color: #B45309; }
+.dnc-podium-kartu.juara-2 .dnc-podium-rank { color: #475569; }
+.dnc-podium-kartu.juara-3 .dnc-podium-rank { color: #9A3412; }
+
+.dnc-podium-nama {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-podium-berat {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dnc-podium-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* --- Keranjang Kasir Kantin (DNC-M5) --- */
+.dnc-keranjang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.dnc-keranjang-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #F8FAFC;
+}
+
+.dnc-keranjang-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.dnc-keranjang-nama {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.dnc-keranjang-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dnc-keranjang-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  margin: 12px 0;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-keranjang-total span:last-child {
+  font-size: 18px;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dnc-item-tambah-bar {
+  display: grid;
+  grid-template-columns: 1fr 84px auto;
+  gap: 8px;
+  align-items: end;
+}
+
+/* --- Rekap Blok Sesi --- */
+.dnc-rekap-sesi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dnc-rekap-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: #F8FAFC;
+}
+
+.dnc-rekap-box h4 {
+  margin: 0 0 8px 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* --- Modal Dinamis & Konfirmasi --- */
+.dnc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.dnc-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dnc-modal-kecil {
+  max-width: 420px;
+}
+
+.dnc-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.dnc-modal-judul {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-modal-tutup {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dnc-modal-tutup:hover {
+  background: var(--silver-soft);
+  color: var(--text-main);
+}
+
+.dnc-modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.dnc-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.dnc-modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* --- Bottom Sheet Menu Lainnya (HP) --- */
+.dnc-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+}
+
+.dnc-sheet-panel {
+  width: 100%;
+  background: var(--surface);
+  border-radius: 18px 18px 0 0;
+  padding: 12px 16px 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.dnc-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  margin: 0 auto 14px;
+}
+
+.dnc-sheet-judul {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dnc-sheet-item {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.dnc-sheet-item.aktif {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* --- Toast Notifikasi --- */
+.dnc-toast-container {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  width: calc(100% - 36px);
+  pointer-events: none;
+}
+
+.dnc-toast {
+  pointer-events: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--text-main);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  border-left: 4px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dnc-toast.sukses {
+  border-left-color: var(--success);
+}
+
+.dnc-toast.error {
+  border-left-color: var(--danger);
+}
+
+.dnc-toast.info {
+  border-left-color: var(--accent);
+}
+
+/* --- Cetak Laporan --- */
+.dnc-judul-cetak {
+  display: none;
+}
+
+@media print {
+  .dnc-sidebar,
+  .dnc-bilah-atas-hp,
+  .dnc-tabbar-hp,
+  .dnc-header-aksi,
+  .dnc-toolbar,
+  .dnc-tabs,
+  .dnc-tidak-cetak,
+  .dnc-toast-container,
+  .dnc-modal-backdrop,
+  .dnc-sheet-backdrop,
+  .dnc-halaman-login {
+    display: none !important;
+  }
+
+  body, .dnc-shell, .dnc-area-konten {
+    background: #FFFFFF !important;
+    padding: 0 !important;
+  }
+
+  .dnc-kartu {
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .dnc-judul-cetak {
+    display: block;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #0F172A;
+    padding-bottom: 8px;
+  }
+
+  .dnc-footer {
+    margin-top: 20px;
+  }
+}
+
+/* ===== BLOK: DNC_RESPONSIF_HP ===== */
+/* --- Tablet (768px - 1023px) --- */
+@media (max-width: 1023px) {
+  .dnc-sidebar {
+    width: var(--sidebar-w-tablet);
+  }
+
+  .dnc-area-konten {
+    padding: 20px 18px 18px;
+  }
+
+  .dnc-grid-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dnc-grid-2,
+  .dnc-grid-3,
+  .dnc-grid-sesi,
+  .dnc-grid-kasir,
+  .dnc-rekap-sesi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dnc-login-kartu {
+    max-width: 720px;
+    grid-template-columns: 45% 55%;
+  }
+
+  .dnc-login-panel-brand {
+    padding: 30px 24px;
+  }
+
+  .dnc-login-panel-form {
+    padding: 32px 28px;
+  }
+}
+
+/* --- Smartphone / HP (< 768px) --- */
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+  }
+
+  .dnc-input, .dnc-select, .dnc-textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .dnc-tombol {
+    min-height: 44px;
+  }
+
+  .dnc-tombol-kecil {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  /* Login 1 kolom di HP */
+  .dnc-login-wrapper {
+    padding: 16px 12px;
+    align-items: flex-start;
+  }
+
+  .dnc-login-kartu {
+    grid-template-columns: 1fr;
+    border-radius: var(--radius);
+  }
+
+  .dnc-login-panel-brand {
+    padding: 22px 20px;
+    gap: 16px;
+  }
+
+  .dnc-login-tagline h1 {
+    font-size: 19px;
+    margin-bottom: 6px;
+  }
+
+  .dnc-login-tagline p {
+    font-size: 13px;
+  }
+
+  .dnc-login-poin {
+    gap: 9px;
+  }
+
+  .dnc-login-poin li {
+    font-size: 12.5px;
+  }
+
+  .dnc-login-panel-form {
+    padding: 20px;
+  }
+
+  .dnc-login-form-judul {
+    font-size: 19px;
+  }
+
+  /* Shell HP: Bilah Atas Sticky & Sidebar Tersembunyi */
+  .dnc-shell {
+    flex-direction: column;
+  }
+
+  .dnc-sidebar {
+    display: none;
+  }
+
+  .dnc-bilah-atas-hp {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--topbar-hp-h);
+    padding: 0 14px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dnc-topbar-kiri {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .dnc-topbar-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(145deg, var(--primary), var(--secondary));
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .dnc-topbar-judul {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dnc-topbar-kanan {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .dnc-topbar-user {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    max-width: 96px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dnc-topbar-keluar {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  /* Area konten dengan padding bawah untuk bottom bar & footer */
+  .dnc-area-konten {
+    padding: 16px 12px 104px;
+  }
+
+  .dnc-judul-halaman {
+    font-size: 19px;
+  }
+
+  .dnc-header-aksi {
+    width: 100%;
+  }
+
+  .dnc-header-aksi .dnc-tombol {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .dnc-kartu {
+    padding: 14px;
+  }
+
+  .dnc-grid-kpi,
+  .dnc-grid-kpi-3,
+  .dnc-grid-2,
+  .dnc-grid-3,
+  .dnc-grid-sesi,
+  .dnc-grid-podium,
+  .dnc-grid-kasir,
+  .dnc-rekap-sesi-grid,
+  .dnc-baris-form-2,
+  .dnc-baris-form-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .dnc-item-tambah-bar {
+    grid-template-columns: 1fr 90px;
+  }
+
+  .dnc-item-tambah-bar .dnc-tombol {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .dnc-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dnc-filter-grup {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dnc-input-cari,
+  .dnc-filter-select,
+  .dnc-filter-tanggal {
+    max-width: none;
+    width: 100%;
+  }
+
+  .dnc-wadah-grafik {
+    height: 220px;
+  }
+
+  /* Tabel menjadi Kartu Bertumpuk di HP */
+  .dnc-pembungkus-tabel {
+    border: none;
+    background: transparent;
+    overflow-x: visible;
+  }
+
+  .dnc-tabel thead {
+    display: none;
+  }
+
+  .dnc-tabel,
+  .dnc-tabel tbody,
+  .dnc-tabel tr,
+  .dnc-tabel td {
+    display: block;
+    width: 100%;
+  }
+
+  .dnc-tabel tbody tr {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .dnc-tabel tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--border);
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .dnc-tabel tbody td::before {
+    content: attr(data-label);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+    flex-shrink: 0;
+    max-width: 44%;
+  }
+
+  .dnc-tabel tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .dnc-tabel tbody td.dnc-sel-aksi {
+    display: block;
+    padding-top: 10px;
+    text-align: left;
+  }
+
+  .dnc-tabel tbody td.dnc-sel-aksi::before {
+    display: none;
+  }
+
+  .dnc-aksi-grup {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .dnc-aksi-grup .dnc-tombol {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .dnc-tabel tbody td.dnc-tabel-kosong {
+    display: block;
+    text-align: center !important;
+    padding: 20px 12px !important;
+    border-bottom: none;
+  }
+
+  .dnc-tabel tbody td.dnc-tabel-kosong::before {
+    display: none;
+  }
+
+  /* Modal Layar Penuh di HP */
+  .dnc-modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .dnc-modal,
+  .dnc-modal-kecil {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+  }
+
+  .dnc-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+  }
+
+  .dnc-modal-footer .dnc-tombol {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  /* Bottom Navigation Bar Melayang */
+  .dnc-tabbar-hp {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    position: fixed;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    height: var(--tabbar-hp-h);
+    padding: 4px 6px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    z-index: 50;
+  }
+
+  .dnc-tabbar-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    height: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .dnc-tabbar-btn.aktif {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .dnc-tabbar-btn span {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dnc-toast-container {
+    top: 66px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+    width: auto;
+  }
+
+  .dnc-footer {
+    margin-top: 20px;
+    padding: 12px 10px;
+  }
+}
+/* ===== AKHIR BLOK: DNC_RESPONSIF_HP ===== */

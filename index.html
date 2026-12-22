@@ -1,0 +1,1310 @@
+<!-- DigitalNetCare@copyright -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563EB">
+  <title>Sistem Manajemen Lomba Pemancingan - DigitalNetCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <!-- ===== BLOK: DNC_SVG_SPRITE ===== -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="icon-fish" viewBox="0 0 24 24">
+      <path d="M2 12c3.2-5 9.2-7 14.5-3.5L21 5v14l-4.5-3.5C11.2 19 5.2 17 2 12Z"/>
+      <circle cx="8" cy="11" r="1" fill="currentColor" stroke="none"/>
+      <path d="M12.5 9.5a5 5 0 0 1 0 5"/>
+    </symbol>
+    <symbol id="icon-dashboard" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+      <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+      <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+    </symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M16 3v4M8 3v4M3 10h18"/>
+    </symbol>
+    <symbol id="icon-scale" viewBox="0 0 24 24">
+      <path d="M12 3v18M5 21h14M4 7h16"/>
+      <path d="m6 7-3 7h6l-3-7Zm12 0-3 7h6l-3-7Z"/>
+    </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24">
+      <path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4"/>
+      <path d="M6 4h12v6a6 6 0 0 1-12 0V4Zm6 12v4m-4 0h8"/>
+    </symbol>
+    <symbol id="icon-wallet" viewBox="0 0 24 24">
+      <rect x="2" y="5" width="20" height="15" rx="2"/>
+      <path d="M16 12h6M2 9h20"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+    </symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+    </symbol>
+    <symbol id="icon-logout" viewBox="0 0 24 24">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+      <path d="m16 17 5-5-5-5M21 12H9"/>
+    </symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24">
+      <path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2"/>
+      <path d="M6.6 6.6A17.8 17.8 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/>
+      <path d="M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16"/>
+      <path d="M3 21v-5h5"/>
+    </symbol>
+    <symbol id="icon-printer" viewBox="0 0 24 24">
+      <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+      <rect x="6" y="14" width="12" height="8"/>
+    </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <path d="m7 10 5 5 5-5M12 15V3"/>
+    </symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="m5 12 5 5L20 7"/>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3 2"/>
+    </symbol>
+    <symbol id="icon-cart" viewBox="0 0 24 24">
+      <circle cx="9" cy="20" r="1.5"/>
+      <circle cx="18" cy="20" r="1.5"/>
+      <path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.5L22 7H6"/>
+    </symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24">
+      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24">
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6M14 11v6"/>
+    </symbol>
+    <symbol id="icon-trend" viewBox="0 0 24 24">
+      <path d="m3 17 6-6 4 4 8-8"/>
+      <path d="M14 7h7v7"/>
+    </symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24">
+      <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"/>
+    </symbol>
+  </svg>
+
+  <!-- ===== BLOK: DNC_HALAMAN_LOGIN ===== -->
+  <div id="dnc-halaman-login" class="dnc-halaman-login">
+    <div class="dnc-login-wrapper">
+      <div class="dnc-login-kartu">
+        <div class="dnc-login-panel-brand">
+          <div class="dnc-brand-mark">
+            <div class="dnc-brand-logo">
+              <svg class="dnc-ikon dnc-ikon-besar"><use href="#icon-fish"></use></svg>
+            </div>
+            <div>
+              <div class="dnc-brand-nama" id="dnc-login-nama-aplikasi">Manajemen Lomba Pemancingan</div>
+              <div class="dnc-brand-sub">Poin Event &amp; Keuangan Kantin</div>
+            </div>
+          </div>
+
+          <div class="dnc-login-tagline">
+            <h1>Kendali Penuh Operasional Kolam &amp; Turnamen</h1>
+            <p>Kelola lomba 3 sesi dengan durasi fleksibel tiap kategori, penentuan otomatis juara 1–3, klasemen poin tahunan, dan arus kas kantin dalam satu tempat.</p>
+          </div>
+
+          <ul class="dnc-login-poin">
+            <li>
+              <span class="dnc-login-poin-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-clock"></use></svg></span>
+              <span>Timer independen per kategori (SS, Induk Bintang, Induk Ekstra) di setiap sesi</span>
+            </li>
+            <li>
+              <span class="dnc-login-poin-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trophy"></use></svg></span>
+              <span>Hitung otomatis Juara 1, 2, 3 berdasar berat ikan serta klasemen poin Event akhir tahun</span>
+            </li>
+            <li>
+              <span class="dnc-login-poin-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-wallet"></use></svg></span>
+              <span>Sinkronisasi uang masuk biaya lomba, kasir stok kantin, dan rekap arus kas bersih</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="dnc-login-panel-form">
+          <h2 class="dnc-login-form-judul">Masuk Admin</h2>
+          <p class="dnc-login-form-sub">Gunakan kredensial administrator untuk mengakses sistem operasional kolam.</p>
+
+          <div id="dnc-preview-login-slot"></div>
+          <div id="dnc-login-error" class="dnc-login-error dnc-disembunyikan" role="alert"></div>
+
+          <form id="dnc-form-login" novalidate>
+            <div class="dnc-grup-field">
+              <label for="dnc-login-email" class="dnc-label">Email <span class="dnc-wajib">*</span></label>
+              <input type="email" id="dnc-login-email" class="dnc-input" placeholder="nama@domain.com" autocomplete="username" required>
+            </div>
+
+            <div class="dnc-grup-field">
+              <label for="dnc-login-password" class="dnc-label">Password <span class="dnc-wajib">*</span></label>
+              <div class="dnc-wadah-input-password">
+                <input type="password" id="dnc-login-password" class="dnc-input" placeholder="Masukkan password" autocomplete="current-password" required>
+                <button type="button" id="dnc-btn-toggle-pass" class="dnc-tombol-intip-password" aria-label="Tampilkan atau sembunyikan password">
+                  <svg class="dnc-ikon"><use href="#icon-eye"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="dnc-btn-login-submit" class="dnc-tombol dnc-tombol-primer dnc-tombol-penuh">
+              Masuk
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <footer class="dnc-footer">DigitalNetCare@copyright</footer>
+  </div>
+
+  <!-- ===== BLOK: DNC_SHELL_APP ===== -->
+  <div id="dnc-shell-app" class="dnc-shell dnc-disembunyikan">
+
+    <!-- Bilah Atas HP -->
+    <header class="dnc-bilah-atas-hp">
+      <div class="dnc-topbar-kiri">
+        <div class="dnc-topbar-logo">
+          <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-fish"></use></svg>
+        </div>
+        <div class="dnc-topbar-judul" id="dnc-topbar-nama-kolam">Lomba Pemancingan</div>
+      </div>
+      <div class="dnc-topbar-kanan">
+        <span class="dnc-topbar-user" id="dnc-topbar-user-nama">Admin</span>
+        <button type="button" id="dnc-btn-keluar-hp" class="dnc-tombol dnc-tombol-sekunder dnc-topbar-keluar">
+          <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-logout"></use></svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sidebar Desktop / Tablet -->
+    <aside class="dnc-sidebar">
+      <div class="dnc-sidebar-header">
+        <div class="dnc-sidebar-logo">
+          <svg class="dnc-ikon"><use href="#icon-fish"></use></svg>
+        </div>
+        <div>
+          <div class="dnc-sidebar-brand-nama" id="dnc-sidebar-nama-kolam">Lomba Pemancingan</div>
+          <div class="dnc-sidebar-brand-sub">Event &amp; Keuangan Kantin</div>
+        </div>
+      </div>
+
+      <nav class="dnc-sidebar-nav" id="dnc-nav-desktop" aria-label="Menu Utama">
+        <button type="button" class="dnc-nav-item aktif" data-menu="DNC-M1">
+          <svg class="dnc-ikon"><use href="#icon-dashboard"></use></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="dnc-nav-item" data-menu="DNC-M2">
+          <svg class="dnc-ikon"><use href="#icon-calendar"></use></svg>
+          <span>Pemancing &amp; Jadwal</span>
+        </button>
+        <button type="button" class="dnc-nav-item" data-menu="DNC-M3">
+          <svg class="dnc-ikon"><use href="#icon-scale"></use></svg>
+          <span>Timbang &amp; Juara</span>
+        </button>
+        <button type="button" class="dnc-nav-item" data-menu="DNC-M4">
+          <svg class="dnc-ikon"><use href="#icon-trophy"></use></svg>
+          <span>Event &amp; Poin Tahunan</span>
+        </button>
+        <button type="button" class="dnc-nav-item" data-menu="DNC-M5">
+          <svg class="dnc-ikon"><use href="#icon-wallet"></use></svg>
+          <span>Lomba &amp; Kantin</span>
+        </button>
+        <button type="button" class="dnc-nav-item" data-menu="DNC-M6">
+          <svg class="dnc-ikon"><use href="#icon-settings"></use></svg>
+          <span>Pengaturan &amp; Admin</span>
+        </button>
+      </nav>
+
+      <div class="dnc-sidebar-footer">
+        <div class="dnc-pengguna-info">
+          <div class="dnc-pengguna-avatar" id="dnc-sidebar-avatar">A</div>
+          <div class="dnc-pengguna-teks">
+            <div class="dnc-pengguna-nama" id="dnc-sidebar-user-nama">Administrator</div>
+            <div class="dnc-pengguna-role" id="dnc-sidebar-user-role">Admin</div>
+          </div>
+        </div>
+        <button type="button" id="dnc-btn-keluar-desktop" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-penuh">
+          <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-logout"></use></svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="dnc-area-konten">
+      <div class="dnc-konten-dalam">
+        <div id="dnc-preview-badge-slot"></div>
+
+        <!-- DNC-M1: DASHBOARD -->
+        <section id="section-DNC-M1" class="dnc-menu-section aktif" data-menu-section="DNC-M1">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Dashboard Operasional</h1>
+              <p class="dnc-subjudul-halaman">Ringkasan biaya lomba, penjualan kantin, saldo kas, serta klasemen poin tahun berjalan.</p>
+            </div>
+            <div class="dnc-header-aksi">
+              <button type="button" id="dnc-btn-refresh-m1" class="dnc-tombol dnc-tombol-sekunder">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                <span>Muat Ulang</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dnc-grid-kpi">
+            <div class="dnc-kpi-kartu utama">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Biaya Lomba Bulan Ini</span>
+                <span class="dnc-kpi-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-wallet"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-biaya-lomba">Rp 0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-biaya-lomba-ket">Pendaftaran lunas</div>
+            </div>
+
+            <div class="dnc-kpi-kartu">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Penjualan Kantin</span>
+                <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-cart"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-kantin">Rp 0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-kantin-ket">Bulan berjalan</div>
+            </div>
+
+            <div class="dnc-kpi-kartu">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Saldo Kas Bersih</span>
+                <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trend"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-saldo-kas">Rp 0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-saldo-kas-ket">Pemasukan - pengeluaran</div>
+            </div>
+
+            <div class="dnc-kpi-kartu">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Lomba Aktif / Jadwal</span>
+                <span class="dnc-kpi-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-calendar"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-lomba-aktif">0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-lomba-aktif-ket">Berlangsung &amp; terjadwal</div>
+            </div>
+
+            <div class="dnc-kpi-kartu aksen">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Peringkat 1 Poin Tahun Ini</span>
+                <span class="dnc-kpi-ikon emas"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trophy"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-peringkat-1">-</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-peringkat-1-ket">0 poin event</div>
+            </div>
+          </div>
+
+          <div class="dnc-grid-2">
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Arus Kas Bulanan</h2>
+                  <p class="dnc-kartu-sub">Perbandingan biaya lomba, penjualan kantin, dan pengeluaran</p>
+                </div>
+              </div>
+              <div class="dnc-wadah-grafik">
+                <canvas id="dnc-chart-arus-kas"></canvas>
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Top 5 Poin Event Tahunan</h2>
+                  <p class="dnc-kartu-sub">Pemancing dengan akumulasi poin tertinggi tahun berjalan</p>
+                </div>
+              </div>
+              <div class="dnc-wadah-grafik">
+                <canvas id="dnc-chart-top-poin"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="dnc-grid-2">
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Jadwal Lomba Terdekat &amp; Berlangsung</h2>
+                  <p class="dnc-kartu-sub">Daftar lomba aktif serta status pelaksanaan</p>
+                </div>
+              </div>
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Lomba</th>
+                      <th>Tanggal</th>
+                      <th>Jenis</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-m1-jadwal">
+                    <tr><td colspan="5" class="dnc-tabel-kosong">Memuat data...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Juara 1–3 Lomba Terakhir Selesai</h2>
+                  <p class="dnc-kartu-sub" id="dnc-m1-juara-sub">Berdasarkan berat ikan tertinggi per sesi dan kategori</p>
+                </div>
+              </div>
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Sesi / Kategori</th>
+                      <th>Juara</th>
+                      <th>Pemancing</th>
+                      <th>Berat</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-m1-juara">
+                    <tr><td colspan="4" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNC-M2: DATA PEMANCING & JADWAL LOMBA -->
+        <section id="section-DNC-M2" class="dnc-menu-section" data-menu-section="DNC-M2">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Data Pemancing &amp; Jadwal Lomba</h1>
+              <p class="dnc-subjudul-halaman">Kelola jadwal lomba reguler/event lengkap dengan 3 sesi standar dan basis data pemancing.</p>
+            </div>
+          </div>
+
+          <div class="dnc-tabs" data-tab-group="m2">
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m2-jadwal">Jadwal Lomba &amp; Sesi</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m2-pemancing">Data Pemancing</button>
+          </div>
+
+          <!-- Sub-Tab Jadwal Lomba -->
+          <div id="panel-m2-jadwal" class="dnc-tab-panel aktif" data-tab-group="m2">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <input type="search" id="dnc-cari-jadwal" class="dnc-input dnc-input-cari" placeholder="Cari kode atau nama lomba...">
+                  <select id="dnc-filter-jenis-lomba" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Jenis</option>
+                    <option value="Reguler">Reguler</option>
+                    <option value="Event Khusus">Event Khusus</option>
+                  </select>
+                  <select id="dnc-filter-tahun-lomba" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Tahun</option>
+                  </select>
+                  <select id="dnc-filter-status-lomba" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Status</option>
+                    <option value="Terjadwal">Terjadwal</option>
+                    <option value="Berlangsung">Berlangsung</option>
+                    <option value="Selesai">Selesai</option>
+                  </select>
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-refresh-jadwal" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                    <span>Muat Ulang</span>
+                  </button>
+                  <button type="button" id="dnc-btn-tambah-jadwal" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Jadwal</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Lomba</th>
+                      <th>Tanggal</th>
+                      <th>Jenis</th>
+                      <th>Biaya Daftar</th>
+                      <th>Skema Poin</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-jadwal">
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Data Pemancing -->
+          <div id="panel-m2-pemancing" class="dnc-tab-panel" data-tab-group="m2">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <input type="search" id="dnc-cari-pemancing" class="dnc-input dnc-input-cari" placeholder="Cari kode, nama, atau nomor HP...">
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-refresh-pemancing" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                    <span>Muat Ulang</span>
+                  </button>
+                  <button type="button" id="dnc-btn-tambah-pemancing" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Pemancing</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Pemancing</th>
+                      <th>Nomor HP</th>
+                      <th>Komunitas</th>
+                      <th>Catatan</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-pemancing">
+                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNC-M3: PENIMBANGAN, TIMER SESI & JUARA LOMBA -->
+        <section id="section-DNC-M3" class="dnc-menu-section" data-menu-section="DNC-M3">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Penimbangan, Timer Sesi &amp; Juara</h1>
+              <p class="dnc-subjudul-halaman">Atur durasi waktu tiap kategori per sesi, catat berat tangkapan, dan pantau Juara 1–3 otomatis.</p>
+            </div>
+            <div class="dnc-header-aksi">
+              <button type="button" id="dnc-btn-refresh-m3" class="dnc-tombol dnc-tombol-sekunder">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                <span>Muat Ulang</span>
+              </button>
+              <button type="button" id="dnc-btn-cetak-juara" class="dnc-tombol dnc-tombol-primer">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-printer"></use></svg>
+                <span>Cetak Hasil Juara</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dnc-kartu dnc-tidak-cetak" style="margin-bottom:16px;">
+            <div class="dnc-baris-form-2" style="align-items:end;">
+              <div class="dnc-grup-field" style="margin-bottom:0;">
+                <label for="dnc-select-lomba-m3" class="dnc-label">Pilih Jadwal Lomba Aktif</label>
+                <select id="dnc-select-lomba-m3" class="dnc-select">
+                  <option value="">-- Pilih Jadwal Lomba --</option>
+                </select>
+              </div>
+              <div id="dnc-info-lomba-m3" class="dnc-bantuan-field" style="padding-bottom:8px;">
+                Pilih jadwal lomba untuk memuat timer sesi, input timbangan, dan papan juara.
+              </div>
+            </div>
+          </div>
+
+          <div class="dnc-tabs" data-tab-group="m3">
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m3-timer">Timer Sesi &amp; Input Tangkapan</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m3-juara">Peringkat &amp; Rekap Juara 1–3</button>
+          </div>
+
+          <!-- Sub-Tab Timer & Input Tangkapan -->
+          <div id="panel-m3-timer" class="dnc-tab-panel aktif" data-tab-group="m3">
+            <div id="dnc-wadah-timer-sesi" class="dnc-grid-sesi">
+              <div class="dnc-kartu"><p class="dnc-tabel-kosong">Pilih jadwal lomba terlebih dahulu.</p></div>
+            </div>
+
+            <div class="dnc-kartu" style="margin-bottom:18px;">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Pencatatan Penimbangan Ikan</h2>
+                  <p class="dnc-kartu-sub">Masukkan berat ikan hingga 3 angka desimal (contoh: 2.350 kg). Poin event dihitung otomatis pada Event Khusus.</p>
+                </div>
+              </div>
+
+              <form id="dnc-form-tangkapan" novalidate>
+                <input type="hidden" id="dnc-tangkapan-id" value="">
+                <div class="dnc-baris-form-3">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-sesi" class="dnc-label">Sesi <span class="dnc-wajib">*</span></label>
+                    <select id="dnc-tangkapan-sesi" class="dnc-select" required>
+                      <option value="Sesi 1">Sesi 1</option>
+                      <option value="Sesi 2">Sesi 2</option>
+                      <option value="Sesi 3">Sesi 3</option>
+                    </select>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-kategori" class="dnc-label">Kategori Ikan <span class="dnc-wajib">*</span></label>
+                    <select id="dnc-tangkapan-kategori" class="dnc-select" required></select>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-pemancing" class="dnc-label">Pemancing <span class="dnc-wajib">*</span></label>
+                    <select id="dnc-tangkapan-pemancing" class="dnc-select" required>
+                      <option value="">-- Pilih Pemancing --</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="dnc-baris-form-3">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-lapak" class="dnc-label">Nomor Lapak <span class="dnc-wajib">*</span></label>
+                    <input type="text" id="dnc-tangkapan-lapak" class="dnc-input" placeholder="Contoh: 08" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-berat" class="dnc-label">Berat Ikan (kg) <span class="dnc-wajib">*</span></label>
+                    <input type="number" id="dnc-tangkapan-berat" class="dnc-input dnc-tabular" step="0.001" min="0.001" placeholder="Contoh: 2.350" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-catatan" class="dnc-label">Catatan (Opsional)</label>
+                    <input type="text" id="dnc-tangkapan-catatan" class="dnc-input" placeholder="Keterangan tambahan">
+                  </div>
+                </div>
+
+                <div class="dnc-toolbar" style="margin-bottom:0;">
+                  <div id="dnc-info-poin-preview" class="dnc-bantuan-field"></div>
+                  <div class="dnc-header-aksi">
+                    <button type="button" id="dnc-btn-batal-edit-tangkapan" class="dnc-tombol dnc-tombol-sekunder dnc-disembunyikan">Batal Ubah</button>
+                    <button type="submit" id="dnc-btn-simpan-tangkapan" class="dnc-tombol dnc-tombol-primer">
+                      <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
+                      <span>Simpan Tangkapan</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <h2 class="dnc-kartu-judul">Riwayat Penimbangan Ikan</h2>
+              </div>
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <input type="search" id="dnc-cari-tangkapan" class="dnc-input dnc-input-cari" placeholder="Cari pemancing atau lapak...">
+                  <select id="dnc-filter-tangkapan-sesi" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Sesi</option>
+                    <option value="Sesi 1">Sesi 1</option>
+                    <option value="Sesi 2">Sesi 2</option>
+                    <option value="Sesi 3">Sesi 3</option>
+                  </select>
+                  <select id="dnc-filter-tangkapan-kategori" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Kategori</option>
+                    <option value="SS">SS</option>
+                    <option value="Induk Bintang">Induk Bintang</option>
+                    <option value="Induk Ekstra">Induk Ekstra</option>
+                  </select>
+                </div>
+              </div>
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Waktu</th>
+                      <th>Sesi</th>
+                      <th>Kategori</th>
+                      <th>Pemancing</th>
+                      <th>Lapak</th>
+                      <th>Berat (kg)</th>
+                      <th>Poin Event</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-tangkapan">
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Peringkat & Rekap Juara -->
+          <div id="panel-m3-juara" class="dnc-tab-panel" data-tab-group="m3">
+            <div class="dnc-judul-cetak" id="dnc-cetak-judul-juara"></div>
+
+            <div class="dnc-kartu" style="margin-bottom:16px;">
+              <div class="dnc-toolbar dnc-tidak-cetak">
+                <div class="dnc-filter-grup">
+                  <select id="dnc-juara-sesi" class="dnc-select dnc-filter-select">
+                    <option value="Sesi 1">Sesi 1</option>
+                    <option value="Sesi 2">Sesi 2</option>
+                    <option value="Sesi 3">Sesi 3</option>
+                  </select>
+                  <select id="dnc-juara-kategori" class="dnc-select dnc-filter-select"></select>
+                </div>
+              </div>
+
+              <div id="dnc-wadah-podium" class="dnc-grid-podium"></div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Peringkat</th>
+                      <th>Pemancing</th>
+                      <th>Lapak</th>
+                      <th>Berat Tertinggi (kg)</th>
+                      <th>Waktu Timbang</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-peringkat-kategori">
+                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Rekap Hasil Juara 1–3 Seluruh Sesi</h2>
+                  <p class="dnc-kartu-sub">Rangkuman pemenang pada setiap kategori di Sesi 1, Sesi 2, dan Sesi 3.</p>
+                </div>
+              </div>
+              <div id="dnc-wadah-rekap-semua-sesi" class="dnc-rekap-sesi-grid">
+                <p class="dnc-tabel-kosong">Pilih jadwal lomba untuk melihat rekap.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNC-M4: EVENT & KLASEMEN POIN AKHIR TAHUN -->
+        <section id="section-DNC-M4" class="dnc-menu-section" data-menu-section="DNC-M4">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Event &amp; Klasemen Poin Akhir Tahun</h1>
+              <p class="dnc-subjudul-halaman">Pengaturan bobot poin Event Khusus dan papan klasemen akumulasi poin untuk pengumuman akhir tahun.</p>
+            </div>
+            <div class="dnc-header-aksi">
+              <button type="button" id="dnc-btn-refresh-m4" class="dnc-tombol dnc-tombol-sekunder">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                <span>Muat Ulang</span>
+              </button>
+              <button type="button" id="dnc-btn-ekspor-klasemen" class="dnc-tombol dnc-tombol-sekunder">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-download"></use></svg>
+                <span>Ekspor CSV</span>
+              </button>
+              <button type="button" id="dnc-btn-cetak-klasemen" class="dnc-tombol dnc-tombol-primer">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-printer"></use></svg>
+                <span>Cetak Klasemen</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dnc-tabs" data-tab-group="m4">
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m4-klasemen">Klasemen Poin Akhir Tahun</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m4-event">Bobot &amp; Rincian Per Event</button>
+          </div>
+
+          <div id="panel-m4-klasemen" class="dnc-tab-panel aktif" data-tab-group="m4">
+            <div class="dnc-judul-cetak" id="dnc-cetak-judul-klasemen"></div>
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <select id="dnc-filter-tahun-klasemen" class="dnc-select dnc-filter-select"></select>
+                  <input type="search" id="dnc-cari-klasemen" class="dnc-input dnc-input-cari" placeholder="Cari nama atau kode pemancing...">
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Peringkat</th>
+                      <th>Kode</th>
+                      <th>Pemancing</th>
+                      <th>Jumlah Event</th>
+                      <th>Total Ikan</th>
+                      <th>Total Berat (kg)</th>
+                      <th>Total Poin</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-klasemen">
+                    <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-m4-event" class="dnc-tab-panel" data-tab-group="m4">
+            <div class="dnc-kartu" style="margin-bottom:16px;">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <select id="dnc-select-event-m4" class="dnc-select dnc-filter-select" style="min-width:260px;">
+                    <option value="">-- Pilih Jadwal Event Khusus --</option>
+                  </select>
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-ubah-bobot-event" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-edit"></use></svg>
+                    <span>Atur Bobot Poin Event</span>
+                  </button>
+                </div>
+              </div>
+              <div id="dnc-bobot-event-info" class="dnc-rekap-box">
+                Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat aturan bobot poin serta rincian perolehan tiap pemancing.
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <h2 class="dnc-kartu-judul">Rincian Perolehan Poin per Pemancing</h2>
+              </div>
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Peringkat Event</th>
+                      <th>Pemancing</th>
+                      <th>Jumlah Ikan</th>
+                      <th>Total Berat (kg)</th>
+                      <th>Total Poin Event</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-riwayat-poin-event">
+                    <tr><td colspan="5" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNC-M5: BIAYA LOMBA & KEUANGAN KANTIN -->
+        <section id="section-DNC-M5" class="dnc-menu-section" data-menu-section="DNC-M5">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Biaya Lomba &amp; Keuangan Kantin</h1>
+              <p class="dnc-subjudul-halaman">Catat pendaftaran peserta, penjualan stok kantin, pengeluaran operasional, dan rekap arus kas.</p>
+            </div>
+            <div class="dnc-header-aksi">
+              <button type="button" id="dnc-btn-refresh-m5" class="dnc-tombol dnc-tombol-sekunder">
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                <span>Muat Ulang</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dnc-tabs" data-tab-group="m5">
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m5-pendaftaran">Biaya Lomba</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m5-kasir">Kasir Kantin</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m5-produk">Produk &amp; Stok</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m5-arus">Pengeluaran &amp; Arus Kas</button>
+          </div>
+
+          <!-- Sub-Tab Pendaftaran / Biaya Lomba -->
+          <div id="panel-m5-pendaftaran" class="dnc-tab-panel aktif" data-tab-group="m5">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <input type="search" id="dnc-cari-daftar" class="dnc-input dnc-input-cari" placeholder="Cari pemancing, lomba, lapak...">
+                  <select id="dnc-filter-daftar-lomba" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Lomba</option>
+                  </select>
+                  <select id="dnc-filter-daftar-status" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Status</option>
+                    <option value="Lunas">Lunas</option>
+                    <option value="Belum Lunas">Belum Lunas</option>
+                  </select>
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-tambah-pendaftaran" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Pendaftaran</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Lomba</th>
+                      <th>Pemancing</th>
+                      <th>Lapak / Sesi</th>
+                      <th>Biaya</th>
+                      <th>Metode</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-pendaftaran">
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Kasir Kantin -->
+          <div id="panel-m5-kasir" class="dnc-tab-panel" data-tab-group="m5">
+            <div class="dnc-grid-kasir">
+              <div class="dnc-kartu">
+                <div class="dnc-kartu-header">
+                  <div>
+                    <h2 class="dnc-kartu-judul">Transaksi Penjualan Kantin</h2>
+                    <p class="dnc-kartu-sub">Stok produk berkurang otomatis saat transaksi disimpan.</p>
+                  </div>
+                </div>
+
+                <form id="dnc-form-kasir-kantin" novalidate>
+                  <div class="dnc-item-tambah-bar" style="margin-bottom:10px;">
+                    <div class="dnc-grup-field" style="margin-bottom:0;">
+                      <label for="dnc-kasir-produk" class="dnc-label">Produk Kantin</label>
+                      <select id="dnc-kasir-produk" class="dnc-select">
+                        <option value="">-- Pilih Produk --</option>
+                      </select>
+                    </div>
+                    <div class="dnc-grup-field" style="margin-bottom:0;">
+                      <label for="dnc-kasir-qty" class="dnc-label">Qty</label>
+                      <input type="number" id="dnc-kasir-qty" class="dnc-input dnc-tabular" min="1" value="1">
+                    </div>
+                    <button type="button" id="dnc-btn-tambah-item-keranjang" class="dnc-tombol dnc-tombol-sekunder">
+                      <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                      <span>Tambah</span>
+                    </button>
+                  </div>
+
+                  <div id="dnc-keranjang-list" class="dnc-keranjang-list">
+                    <p class="dnc-bantuan-field" style="margin:6px 0;">Keranjang masih kosong.</p>
+                  </div>
+
+                  <div class="dnc-keranjang-total">
+                    <span>Total Belanja</span>
+                    <span id="dnc-keranjang-total">Rp 0</span>
+                  </div>
+
+                  <div class="dnc-baris-form-2">
+                    <div class="dnc-grup-field">
+                      <label for="dnc-kasir-pemancing" class="dnc-label">Pemancing (Opsional)</label>
+                      <select id="dnc-kasir-pemancing" class="dnc-select">
+                        <option value="">Pembeli Umum</option>
+                      </select>
+                    </div>
+                    <div class="dnc-grup-field">
+                      <label for="dnc-kasir-metode" class="dnc-label">Metode Bayar</label>
+                      <select id="dnc-kasir-metode" class="dnc-select">
+                        <option value="Tunai">Tunai</option>
+                        <option value="Transfer">Transfer</option>
+                        <option value="QRIS">QRIS</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="dnc-baris-form-2">
+                    <div class="dnc-grup-field">
+                      <label for="dnc-kasir-tanggal" class="dnc-label">Tanggal Transaksi <span class="dnc-wajib">*</span></label>
+                      <input type="date" id="dnc-kasir-tanggal" class="dnc-input" required>
+                    </div>
+                    <div class="dnc-grup-field">
+                      <label for="dnc-kasir-catatan" class="dnc-label">Catatan (Opsional)</label>
+                      <input type="text" id="dnc-kasir-catatan" class="dnc-input" placeholder="Misal: Lapak 05">
+                    </div>
+                  </div>
+
+                  <div class="dnc-header-aksi" style="justify-content:flex-end;">
+                    <button type="button" id="dnc-btn-kosongkan-keranjang" class="dnc-tombol dnc-tombol-sekunder">Kosongkan</button>
+                    <button type="submit" id="dnc-btn-simpan-penjualan" class="dnc-tombol dnc-tombol-sukses">
+                      <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
+                      <span>Simpan Penjualan</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="dnc-kartu">
+                <div class="dnc-kartu-header">
+                  <h2 class="dnc-kartu-judul">Riwayat Penjualan Kantin Terbaru</h2>
+                </div>
+                <div class="dnc-pembungkus-tabel">
+                  <table class="dnc-tabel">
+                    <thead>
+                      <tr>
+                        <th>Tanggal / No</th>
+                        <th>Rincian Item</th>
+                        <th>Metode</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dnc-tabel-riwayat-kantin">
+                      <tr><td colspan="4" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Produk & Stok Kantin -->
+          <div id="panel-m5-produk" class="dnc-tab-panel" data-tab-group="m5">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <div class="dnc-filter-grup">
+                  <input type="search" id="dnc-cari-produk" class="dnc-input dnc-input-cari" placeholder="Cari kode atau nama produk...">
+                  <select id="dnc-filter-kategori-produk" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Kategori</option>
+                    <option value="Makanan">Makanan</option>
+                    <option value="Minuman">Minuman</option>
+                    <option value="Umpan & Aksesoris">Umpan &amp; Aksesoris</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-tambah-produk" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Produk</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Produk</th>
+                      <th>Kategori</th>
+                      <th>Harga Jual</th>
+                      <th>Stok</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-produk">
+                    <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Pengeluaran & Arus Kas -->
+          <div id="panel-m5-arus" class="dnc-tab-panel" data-tab-group="m5">
+            <div class="dnc-judul-cetak" id="dnc-cetak-judul-arus"></div>
+
+            <div class="dnc-grid-kpi-3">
+              <div class="dnc-kpi-kartu">
+                <div class="dnc-kpi-atas">
+                  <span class="dnc-kpi-label">Total Pemasukan</span>
+                  <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trend"></use></svg></span>
+                </div>
+                <div class="dnc-kpi-nilai" id="dnc-arus-masuk">Rp 0</div>
+              </div>
+              <div class="dnc-kpi-kartu">
+                <div class="dnc-kpi-atas">
+                  <span class="dnc-kpi-label">Total Pengeluaran</span>
+                  <span class="dnc-kpi-ikon merah"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-wallet"></use></svg></span>
+                </div>
+                <div class="dnc-kpi-nilai" id="dnc-arus-keluar">Rp 0</div>
+              </div>
+              <div class="dnc-kpi-kartu utama">
+                <div class="dnc-kpi-atas">
+                  <span class="dnc-kpi-label">Saldo Bersih (Filter)</span>
+                  <span class="dnc-kpi-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-star"></use></svg></span>
+                </div>
+                <div class="dnc-kpi-nilai" id="dnc-arus-saldo">Rp 0</div>
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar dnc-tidak-cetak">
+                <div class="dnc-filter-grup">
+                  <input type="date" id="dnc-filter-arus-mulai" class="dnc-input dnc-filter-tanggal" aria-label="Tanggal mulai">
+                  <input type="date" id="dnc-filter-arus-sampai" class="dnc-input dnc-filter-tanggal" aria-label="Tanggal sampai">
+                  <select id="dnc-filter-arus-jenis" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Arus</option>
+                    <option value="Pemasukan">Pemasukan</option>
+                    <option value="Pengeluaran">Pengeluaran</option>
+                  </select>
+                  <select id="dnc-filter-arus-sumber" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Sumber</option>
+                    <option value="Biaya Lomba">Biaya Lomba</option>
+                    <option value="Penjualan Kantin">Penjualan Kantin</option>
+                    <option value="Operasional Kantin">Operasional Kantin</option>
+                    <option value="Operasional Kolam">Operasional Kolam</option>
+                  </select>
+                  <input type="search" id="dnc-cari-arus" class="dnc-input dnc-input-cari" placeholder="Cari nomor / detail...">
+                </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-ekspor-arus" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-download"></use></svg>
+                    <span>CSV</span>
+                  </button>
+                  <button type="button" id="dnc-btn-cetak-arus" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-printer"></use></svg>
+                    <span>Cetak</span>
+                  </button>
+                  <button type="button" id="dnc-btn-tambah-pengeluaran" class="dnc-tombol dnc-tombol-bahaya">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Catat Pengeluaran</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>No. Transaksi</th>
+                      <th>Tanggal</th>
+                      <th>Arus</th>
+                      <th>Sumber Kas</th>
+                      <th>Rincian</th>
+                      <th>Metode</th>
+                      <th>Nominal</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-arus-kas">
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNC-M6: PENGATURAN & PENGGUNA -->
+        <section id="section-DNC-M6" class="dnc-menu-section" data-menu-section="DNC-M6">
+          <div class="dnc-header-halaman">
+            <div>
+              <h1 class="dnc-judul-halaman">Pengaturan &amp; Pengguna</h1>
+              <p class="dnc-subjudul-halaman">Atur profil kolam, template durasi sesi standar, bobot poin event bawaan, dan akun administrator.</p>
+            </div>
+          </div>
+
+          <div class="dnc-tabs" data-tab-group="m6">
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m6-sistem">Profil &amp; Template Default</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m6-pengguna">Daftar Admin</button>
+          </div>
+
+          <div id="panel-m6-sistem" class="dnc-tab-panel aktif" data-tab-group="m6">
+            <div class="dnc-kartu" style="max-width:720px;">
+              <form id="dnc-form-pengaturan" novalidate>
+                <div class="dnc-grup-field">
+                  <label for="dnc-set-nama-kolam" class="dnc-label">Nama Kolam Pemancingan <span class="dnc-wajib">*</span></label>
+                  <input type="text" id="dnc-set-nama-kolam" class="dnc-input" required>
+                </div>
+
+                <h3 class="dnc-kartu-judul" style="margin:18px 0 10px;">Template Durasi Bawaan (Menit)</h3>
+                <div class="dnc-baris-form-3">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-durasi-s1" class="dnc-label">Sesi 1 (Default 180)</label>
+                    <input type="number" id="dnc-set-durasi-s1" class="dnc-input dnc-tabular" min="1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-durasi-s2" class="dnc-label">Sesi 2 (Default 120)</label>
+                    <input type="number" id="dnc-set-durasi-s2" class="dnc-input dnc-tabular" min="1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-durasi-s3" class="dnc-label">Sesi 3 (Default 120)</label>
+                    <input type="number" id="dnc-set-durasi-s3" class="dnc-input dnc-tabular" min="1" required>
+                  </div>
+                </div>
+
+                <h3 class="dnc-kartu-judul" style="margin:14px 0 10px;">Template Bobot Poin Event Khusus</h3>
+                <div class="dnc-baris-form-2">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-poin-kg" class="dnc-label">Poin per kg Ikan</label>
+                    <input type="number" id="dnc-set-poin-kg" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-poin-ss" class="dnc-label">Bonus Kategori SS</label>
+                    <input type="number" id="dnc-set-poin-ss" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                  </div>
+                </div>
+                <div class="dnc-baris-form-2">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-poin-bintang" class="dnc-label">Bonus Induk Bintang</label>
+                    <input type="number" id="dnc-set-poin-bintang" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-poin-ekstra" class="dnc-label">Bonus Induk Ekstra</label>
+                    <input type="number" id="dnc-set-poin-ekstra" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                  </div>
+                </div>
+
+                <div style="margin-top:8px;">
+                  <button type="submit" id="dnc-btn-simpan-pengaturan" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
+                    <span>Simpan Pengaturan</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div id="panel-m6-pengguna" class="dnc-tab-panel" data-tab-group="m6">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <p class="dnc-bantuan-field" style="margin:0;">
+                  Profil admin harus cocok dengan UID pengguna yang terdaftar di Firebase Authentication (Email/Password).
+                </p>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-tambah-pengguna" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Profil Admin</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>UID</th>
+                      <th>Nama Lengkap</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-pengguna">
+                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <footer class="dnc-footer">DigitalNetCare@copyright</footer>
+    </main>
+
+    <!-- Bottom Navigation Bar HP (4 menu utama + Lainnya) -->
+    <nav class="dnc-tabbar-hp" id="dnc-tabbar-hp" aria-label="Navigasi Bawah">
+      <button type="button" class="dnc-tabbar-btn aktif" data-menu="DNC-M1">
+        <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-dashboard"></use></svg>
+        <span>Dashboard</span>
+      </button>
+      <button type="button" class="dnc-tabbar-btn" data-menu="DNC-M2">
+        <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-calendar"></use></svg>
+        <span>Jadwal</span>
+      </button>
+      <button type="button" class="dnc-tabbar-btn" data-menu="DNC-M3">
+        <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-scale"></use></svg>
+        <span>Timbang</span>
+      </button>
+      <button type="button" class="dnc-tabbar-btn" data-menu="DNC-M5">
+        <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-wallet"></use></svg>
+        <span>Keuangan</span>
+      </button>
+      <button type="button" class="dnc-tabbar-btn" id="dnc-btn-sheet-lainnya" data-action="sheet-lainnya">
+        <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-more"></use></svg>
+        <span>Lainnya</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== BLOK: DNC_MODAL_DAN_TOAST ===== -->
+  <!-- 1 Modal Dinamis Universal -->
+  <div id="dnc-modal-form" class="dnc-modal-backdrop dnc-disembunyikan" role="dialog" aria-modal="true" aria-labelledby="dnc-modal-judul">
+    <div class="dnc-modal" id="dnc-modal-dialog">
+      <div class="dnc-modal-header">
+        <h3 class="dnc-modal-judul" id="dnc-modal-judul">Formulir</h3>
+        <button type="button" id="dnc-btn-tutup-modal" class="dnc-modal-tutup" aria-label="Tutup modal">
+          <svg class="dnc-ikon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+      <form id="dnc-form-dinamis" class="dnc-modal-form" novalidate>
+        <div id="dnc-modal-fields" class="dnc-modal-body"></div>
+        <div class="dnc-modal-footer">
+          <button type="button" id="dnc-btn-batal-modal" class="dnc-tombol dnc-tombol-sekunder">Batal</button>
+          <button type="submit" id="dnc-btn-simpan-modal" class="dnc-tombol dnc-tombol-primer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="dnc-modal-konfirmasi" class="dnc-modal-backdrop dnc-disembunyikan" role="alertdialog" aria-modal="true" aria-labelledby="dnc-konfirmasi-judul">
+    <div class="dnc-modal dnc-modal-kecil">
+      <div class="dnc-modal-header">
+        <h3 class="dnc-modal-judul" id="dnc-konfirmasi-judul">Konfirmasi Hapus</h3>
+        <button type="button" id="dnc-btn-tutup-konfirmasi" class="dnc-modal-tutup" aria-label="Tutup konfirmasi">
+          <svg class="dnc-ikon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+      <div class="dnc-modal-body">
+        <p id="dnc-konfirmasi-pesan" style="margin:0;color:var(--text-main);">Apakah Anda yakin ingin menghapus data ini?</p>
+      </div>
+      <div class="dnc-modal-footer">
+        <button type="button" id="dnc-btn-batal-konfirmasi" class="dnc-tombol dnc-tombol-sekunder">Batal</button>
+        <button type="button" id="dnc-btn-ya-konfirmasi" class="dnc-tombol dnc-tombol-bahaya">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet Menu Lainnya (HP) -->
+  <div id="dnc-sheet-lainnya" class="dnc-sheet-backdrop dnc-disembunyikan" role="dialog" aria-modal="true" aria-label="Menu Lainnya">
+    <div class="dnc-sheet-panel">
+      <div class="dnc-sheet-handle"></div>
+      <h3 class="dnc-sheet-judul">Menu Lainnya</h3>
+      <div class="dnc-sheet-list">
+        <button type="button" class="dnc-sheet-item" data-menu="DNC-M4">
+          <svg class="dnc-ikon"><use href="#icon-trophy"></use></svg>
+          <span>Event &amp; Poin Tahunan</span>
+        </button>
+        <button type="button" class="dnc-sheet-item" data-menu="DNC-M6">
+          <svg class="dnc-ikon"><use href="#icon-settings"></use></svg>
+          <span>Pengaturan &amp; Admin</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wadah Toast Notifikasi -->
+  <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

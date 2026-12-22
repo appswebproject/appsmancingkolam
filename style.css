@@ -1082,6 +1082,11 @@ svg.dnc-ikon-besar {
   background: #F0FDF4;
 }
 
+.dnc-item-timer.jeda {
+  border-color: #38BDF8;
+  background: var(--info-soft);
+}
+
 .dnc-item-timer.habis {
   border-color: #FCD34D;
   background: var(--accent-soft);
@@ -1092,6 +1097,7 @@ svg.dnc-ikon-besar {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .dnc-timer-kategori {
@@ -1109,9 +1115,140 @@ svg.dnc-ikon-besar {
   line-height: 1.1;
 }
 
+/* Tampilan Jam Digital Bersegmen (Jam : Menit : Detik) */
+.dnc-timer-segmen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.dnc-item-timer.berjalan .dnc-timer-segmen {
+  border-color: #93C5FD;
+  background: #FFFFFF;
+}
+
+.dnc-item-timer.habis .dnc-timer-segmen {
+  border-color: #F59E0B;
+  background: #FFFBEB;
+}
+
+.dnc-timer-kotak {
+  min-width: 54px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #0F172A;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.dnc-item-timer.berjalan .dnc-timer-kotak {
+  background: var(--primary);
+}
+
+.dnc-item-timer.jeda .dnc-timer-kotak {
+  background: var(--info);
+}
+
+.dnc-item-timer.selesai .dnc-timer-kotak {
+  background: var(--success);
+}
+
+.dnc-item-timer.habis .dnc-timer-kotak {
+  background: var(--warning);
+}
+
+.dnc-timer-kotak strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.dnc-timer-satuan {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.88;
+}
+
+.dnc-timer-pisah {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-muted);
+  line-height: 1;
+  padding-bottom: 10px;
+}
+
+.dnc-timer-aturan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--silver-soft);
+  color: var(--silver);
+  border: 1px solid var(--border);
+  width: fit-content;
+}
+
+.dnc-timer-aturan-pill.aktif {
+  background: var(--success-soft);
+  color: #166534;
+  border-color: #86EFAC;
+}
+
+.dnc-timer-aturan-pill.tunggu {
+  background: var(--warning-soft);
+  color: #92400E;
+  border-color: #FCD34D;
+}
+
+.dnc-timer-aturan-pill.lewat {
+  background: var(--danger-soft);
+  color: #991B1B;
+  border-color: #FCA5A5;
+}
+
+.dnc-info-jendela-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--primary-soft);
+  color: var(--secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.dnc-info-jendela-banner.peringatan {
+  background: var(--warning-soft);
+  border-color: #FCD34D;
+  color: #92400E;
+}
+
+.dnc-info-jendela-banner.sukses {
+  background: var(--success-soft);
+  border-color: #86EFAC;
+  color: #166534;
+}
+
 .dnc-timer-meta {
   font-size: 11.5px;
   color: var(--text-muted);
+  line-height: 1.4;
 }
 
 .dnc-timer-aksi {
@@ -1184,6 +1321,112 @@ svg.dnc-ikon-besar {
 .dnc-podium-meta {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* --- Nominasi Total Terberat Lapak A, Lapak B & Total C --- */
+.dnc-grid-nominasi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dnc-nominasi-kartu {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dnc-nominasi-kartu.lapak-a {
+  border-top: 4px solid var(--primary);
+  background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 36%);
+}
+
+.dnc-nominasi-kartu.lapak-b {
+  border-top: 4px solid var(--success);
+  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 36%);
+}
+
+.dnc-nominasi-kartu.total-c {
+  border-top: 4px solid var(--accent);
+  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 36%);
+}
+
+.dnc-nominasi-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dnc-nominasi-judul {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-nominasi-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.dnc-nominasi-highlight {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dnc-nominasi-nama {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.dnc-nominasi-berat {
+  font-size: 21px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.dnc-nominasi-kartu.lapak-b .dnc-nominasi-berat {
+  color: var(--success);
+}
+
+.dnc-nominasi-kartu.total-c .dnc-nominasi-berat {
+  color: var(--warning);
+}
+
+.dnc-nominasi-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.dnc-nominasi-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-nominasi-compare strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 12.5px;
 }
 
 /* --- Keranjang Kasir Kantin (DNC-M5) --- */
@@ -1487,7 +1730,8 @@ svg.dnc-ikon-besar {
     padding: 0 !important;
   }
 
-  .dnc-kartu {
+  .dnc-kartu,
+  .dnc-nominasi-kartu {
     border: 1px solid #CBD5E1 !important;
     box-shadow: none !important;
     break-inside: avoid;
@@ -1524,6 +1768,7 @@ svg.dnc-ikon-besar {
   .dnc-grid-3,
   .dnc-grid-sesi,
   .dnc-grid-kasir,
+  .dnc-grid-nominasi,
   .dnc-rekap-sesi-grid {
     grid-template-columns: 1fr;
   }
@@ -1915,6 +2160,28 @@ svg.dnc-ikon-besar {
     left: 12px;
     max-width: none;
     width: auto;
+  }
+
+  .dnc-timer-segmen {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .dnc-timer-kotak {
+    min-width: 48px;
+    padding: 6px 6px;
+  }
+
+  .dnc-timer-kotak strong {
+    font-size: 18px;
+  }
+
+  .dnc-timer-aksi .dnc-tombol-kecil {
+    min-height: 44px;
+  }
+
+  .dnc-nominasi-compare {
+    grid-template-columns: 1fr;
   }
 
   .dnc-footer {

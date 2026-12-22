@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=20261222">
 </head>
 <body>
 
@@ -555,6 +555,19 @@
 
           <!-- Sub-Tab Timer & Input Tangkapan -->
           <div id="panel-m3-timer" class="dnc-tab-panel aktif" data-tab-group="m3">
+            <div class="dnc-kartu dnc-tidak-cetak" style="margin-bottom:14px;">
+              <div class="dnc-toolbar" style="margin-bottom:0;align-items:center;">
+                <div>
+                  <h2 class="dnc-kartu-judul" style="margin-bottom:2px;">Aturan Jendela Waktu Sesi 1</h2>
+                  <p class="dnc-kartu-sub" style="margin:0;">Otomatis atur durasi Sesi 1: <strong>SS</strong> (2 jam terakhir), <strong>Induk Bintang</strong> (1,5 jam terakhir), dan <strong>Induk Ekstra</strong> (1 jam terakhir).</p>
+                </div>
+                <button type="button" id="dnc-btn-terapkan-aturan-s1" class="dnc-tombol dnc-tombol-aksen">
+                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-clock"></use></svg>
+                  <span>Terapkan Aturan Sesi 1</span>
+                </button>
+              </div>
+            </div>
+
             <div id="dnc-wadah-timer-sesi" class="dnc-grid-sesi">
               <div class="dnc-kartu"><p class="dnc-tabel-kosong">Pilih jadwal lomba terlebih dahulu.</p></div>
             </div>
@@ -566,6 +579,8 @@
                   <p class="dnc-kartu-sub">Masukkan berat ikan hingga 3 angka desimal (contoh: 2.350 kg). Poin event dihitung otomatis pada Event Khusus.</p>
                 </div>
               </div>
+
+              <div id="dnc-info-jendela-s1" class="dnc-info-jendela-banner dnc-disembunyikan" role="status"></div>
 
               <form id="dnc-form-tangkapan" novalidate>
                 <input type="hidden" id="dnc-tangkapan-id" value="">
@@ -590,11 +605,21 @@
                   </div>
                 </div>
 
-                <div class="dnc-baris-form-3">
+                <div class="dnc-baris-form-2">
+                  <div class="dnc-grup-field">
+                    <label for="dnc-tangkapan-blok-lapak" class="dnc-label">Blok Lapak <span class="dnc-wajib">*</span></label>
+                    <select id="dnc-tangkapan-blok-lapak" class="dnc-select" required>
+                      <option value="Lapak A">Lapak A</option>
+                      <option value="Lapak B">Lapak B</option>
+                    </select>
+                  </div>
                   <div class="dnc-grup-field">
                     <label for="dnc-tangkapan-lapak" class="dnc-label">Nomor Lapak <span class="dnc-wajib">*</span></label>
                     <input type="text" id="dnc-tangkapan-lapak" class="dnc-input" placeholder="Contoh: 08" required>
                   </div>
+                </div>
+
+                <div class="dnc-baris-form-2">
                   <div class="dnc-grup-field">
                     <label for="dnc-tangkapan-berat" class="dnc-label">Berat Ikan (kg) <span class="dnc-wajib">*</span></label>
                     <input type="number" id="dnc-tangkapan-berat" class="dnc-input dnc-tabular" step="0.001" min="0.001" placeholder="Contoh: 2.350" required>
@@ -637,6 +662,11 @@
                     <option value="Induk Bintang">Induk Bintang</option>
                     <option value="Induk Ekstra">Induk Ekstra</option>
                   </select>
+                  <select id="dnc-filter-tangkapan-blok" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Blok</option>
+                    <option value="Lapak A">Lapak A</option>
+                    <option value="Lapak B">Lapak B</option>
+                  </select>
                 </div>
               </div>
               <div class="dnc-pembungkus-tabel">
@@ -647,6 +677,7 @@
                       <th>Sesi</th>
                       <th>Kategori</th>
                       <th>Pemancing</th>
+                      <th>Blok</th>
                       <th>Lapak</th>
                       <th>Berat (kg)</th>
                       <th>Poin Event</th>
@@ -654,7 +685,7 @@
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-tangkapan">
-                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="9" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -695,6 +726,134 @@
                     <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <!-- Nominasi Total Terberat: Lapak A, Lapak B & Total C -->
+            <div class="dnc-kartu" style="margin-bottom:16px;">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Nominasi Total Terberat (Lapak A, Lapak B &amp; Total C)</h2>
+                  <p class="dnc-kartu-sub"><strong>Total A</strong>: akumulasi berat per pemancing di Lapak A · <strong>Total B</strong>: akumulasi berat per pemancing di Lapak B · <strong>Total C</strong>: perbandingan ikan terberat tunggal antara Lapak A vs Lapak B.</p>
+                </div>
+                <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 0 auto;">
+                  <select id="dnc-nominasi-filter-sesi" class="dnc-select dnc-filter-select">
+                    <option value="">Semua Sesi (Akumulasi)</option>
+                    <option value="Sesi 1">Sesi 1</option>
+                    <option value="Sesi 2">Sesi 2</option>
+                    <option value="Sesi 3">Sesi 3</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="dnc-grid-nominasi">
+                <div id="dnc-card-total-a" class="dnc-nominasi-kartu lapak-a">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Total A</div>
+                      <div class="dnc-nominasi-sub">Total Terberat Lapak A</div>
+                    </div>
+                    <span class="dnc-badge dnc-badge-primer">Lapak A</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data tangkapan Lapak A.</span>
+                  </div>
+                </div>
+
+                <div id="dnc-card-total-b" class="dnc-nominasi-kartu lapak-b">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Total B</div>
+                      <div class="dnc-nominasi-sub">Total Terberat Lapak B</div>
+                    </div>
+                    <span class="dnc-badge dnc-badge-sukses">Lapak B</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data tangkapan Lapak B.</span>
+                  </div>
+                </div>
+
+                <div id="dnc-card-total-c" class="dnc-nominasi-kartu total-c">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Total C</div>
+                      <div class="dnc-nominasi-sub">Ikan Terberat (Lapak A vs B)</div>
+                    </div>
+                    <span class="dnc-badge dnc-badge-peringatan">Total C</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data perbandingan ikan terberat.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dnc-grid-2" style="margin-bottom:14px;">
+                <div>
+                  <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin-bottom:8px;">Klasemen Total Terberat Lapak A</h3>
+                  <div class="dnc-pembungkus-tabel">
+                    <table class="dnc-tabel">
+                      <thead>
+                        <tr>
+                          <th>No</th>
+                          <th>Pemancing</th>
+                          <th>Lapak</th>
+                          <th>Ikan</th>
+                          <th>Total (kg)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="dnc-tabel-total-a">
+                        <tr><td colspan="5" class="dnc-tabel-kosong">Belum ada data Lapak A</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin-bottom:8px;">Klasemen Total Terberat Lapak B</h3>
+                  <div class="dnc-pembungkus-tabel">
+                    <table class="dnc-tabel">
+                      <thead>
+                        <tr>
+                          <th>No</th>
+                          <th>Pemancing</th>
+                          <th>Lapak</th>
+                          <th>Ikan</th>
+                          <th>Total (kg)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="dnc-tabel-total-b">
+                        <tr><td colspan="5" class="dnc-tabel-kosong">Belum ada data Lapak B</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin-bottom:8px;">Perbandingan Ikan Terberat (Total C: Lapak A vs Lapak B)</h3>
+                <div class="dnc-pembungkus-tabel">
+                  <table class="dnc-tabel">
+                    <thead>
+                      <tr>
+                        <th>Nominasi</th>
+                        <th>Pemancing</th>
+                        <th>Blok &amp; Lapak</th>
+                        <th>Sesi &amp; Kategori</th>
+                        <th>Berat Ikan (kg)</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dnc-tabel-total-c">
+                      <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data perbandingan</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -891,6 +1050,10 @@
                     <h2 class="dnc-kartu-judul">Transaksi Penjualan Kantin</h2>
                     <p class="dnc-kartu-sub">Stok produk berkurang otomatis saat transaksi disimpan.</p>
                   </div>
+                  <button type="button" id="dnc-btn-pintas-katalog-produk" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil dnc-tidak-cetak">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Kelola / Tambah Produk</span>
+                  </button>
                 </div>
 
                 <form id="dnc-form-kasir-kantin" novalidate>
@@ -1305,6 +1468,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=20261222"></script>
 </body>
 </html>

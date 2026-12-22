@@ -232,6 +232,94 @@ svg.dnc-ikon-besar {
   margin-top: 1px;
 }
 
+.dnc-login-gambar-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 23, 42, 0.22);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+}
+
+.dnc-login-gambar-wrap[hidden] {
+  display: none;
+}
+
+.dnc-login-gambar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.dnc-login-upload-box {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: #F8FAFC;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dnc-login-upload-preview {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0F172A;
+}
+
+.dnc-login-upload-preview[hidden] {
+  display: none;
+}
+
+.dnc-login-upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.dnc-login-upload-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  padding: 16px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.dnc-login-upload-placeholder[hidden] {
+  display: none;
+}
+
+.dnc-login-upload-aksi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dnc-login-upload-aksi input[type="file"] {
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--text-main);
+}
+
 .dnc-login-panel-form {
   padding: 44px 40px;
   display: flex;
@@ -1032,6 +1120,12 @@ svg.dnc-ikon-besar {
   color: var(--silver);
 }
 
+.dnc-badge-titipan {
+  background: var(--bronze-soft);
+  color: #9A3412;
+  border: 1px solid #FDBA74;
+}
+
 /* --- Timer Sesi & Kategori (DNC-M3) --- */
 .dnc-grid-sesi {
   display: grid;
@@ -1427,6 +1521,47 @@ svg.dnc-ikon-besar {
   display: block;
   color: var(--text-main);
   font-size: 12.5px;
+}
+
+.dnc-info-titipan-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bronze-soft);
+  border: 1px solid #FDBA74;
+  color: #7C2D12;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dnc-info-titipan-bar strong {
+  color: #9A3412;
+  font-weight: 700;
+}
+
+.dnc-nominasi-rincian {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.dnc-nominasi-rincian strong {
+  color: var(--text-main);
+  font-weight: 700;
 }
 
 /* --- Keranjang Kasir Kantin (DNC-M5) --- */
@@ -2178,6 +2313,33 @@ svg.dnc-ikon-besar {
 
   .dnc-timer-aksi .dnc-tombol-kecil {
     min-height: 44px;
+  }
+
+  .dnc-login-gambar-wrap {
+    border-radius: var(--radius-sm);
+    max-height: 190px;
+  }
+
+  .dnc-login-upload-aksi {
+    align-items: stretch;
+  }
+
+  .dnc-login-upload-aksi .dnc-tombol,
+  .dnc-login-upload-aksi .dnc-tombol-kecil {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .dnc-info-titipan-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .dnc-nominasi-rincian {
+    gap: 4px 8px;
+    font-size: 11.5px;
   }
 
   .dnc-nominasi-compare {

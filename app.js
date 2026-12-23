@@ -1384,7 +1384,7 @@ const ROLE_VALID_LIST = ['Admin', 'Admin Keuangan', 'Panitia'];
 const AKSES_MENU_PER_ROLE = {
   'Admin': ['DNC-M1', 'DNC-M2', 'DNC-M3', 'DNC-M4', 'DNC-M5', 'DNC-M6'],
   'Admin Keuangan': ['DNC-M1', 'DNC-M5'],
-  'Panitia': ['DNC-M3']
+  'Panitia': ['DNC-M2', 'DNC-M3']
 };
 
 let penggunaAktif = null;
@@ -4039,14 +4039,14 @@ function bukaFormPengguna(existing = null) {
     ? [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: existing.namaLengkap || '' },
         { name: 'email', label: 'Email Pengguna', type: 'email', required: true, readOnly: true, value: existing.email || '', help: 'Email akun login tidak dapat diubah dari sini. Gunakan tombol Reset Pass jika pengguna lupa password.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: khusus pencatatan lomba (Timbang & Juara).' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: Boolean(existing.statusAktif) }
       ]
     : [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: '', placeholder: 'Contoh: Panitia Lapangan 1' },
         { name: 'email', label: 'Email Login', type: 'email', required: true, value: '', placeholder: 'nama@kolamanda.com' },
         { name: 'password', label: 'Password Login', type: 'password', required: true, value: '', placeholder: 'Minimal 6 karakter', help: 'Akun login Firebase Authentication akan dibuat otomatis tanpa perlu menyalin UID.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: khusus pencatatan lomba (Timbang & Juara).' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: true }
       ];
 

@@ -236,7 +236,9 @@ svg.dnc-ikon-besar {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.24);
@@ -250,8 +252,9 @@ svg.dnc-ikon-besar {
 
 .dnc-login-gambar-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 360px;
+  object-fit: contain;
   object-position: center;
   display: block;
 }
@@ -269,7 +272,9 @@ svg.dnc-ikon-besar {
 .dnc-login-upload-preview {
   width: 100%;
   max-width: 440px;
-  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -282,8 +287,9 @@ svg.dnc-ikon-besar {
 
 .dnc-login-upload-preview img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 300px;
+  object-fit: contain;
   object-position: center;
   display: block;
 }
@@ -2317,7 +2323,10 @@ svg.dnc-ikon-besar {
 
   .dnc-login-gambar-wrap {
     border-radius: var(--radius-sm);
-    max-height: 190px;
+  }
+
+  .dnc-login-gambar-img {
+    max-height: 280px;
   }
 
   .dnc-login-upload-aksi {

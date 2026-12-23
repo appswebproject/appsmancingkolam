@@ -581,12 +581,24 @@ function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
     poinByTangkapanId.set(item.id, poin);
     const keyPmc = item.pemancingId || item.namaPemancing;
     if (keyPmc) {
-      poinByPemancingId.set(keyPmc, {
-        peringkatInduk: item.peringkatInduk,
-        poinEvent: poin,
-        beratTerbaik: item.beratKg,
-        tangkapanId: item.id
-      });
+      const prev = poinByPemancingId.get(keyPmc);
+      if (!prev) {
+        poinByPemancingId.set(keyPmc, {
+          peringkatInduk: item.peringkatInduk,
+          daftarPeringkat: [item.peringkatInduk],
+          poinEvent: poin,
+          beratTerbaik: item.beratKg,
+          tangkapanId: item.id
+        });
+      } else {
+        prev.daftarPeringkat.push(item.peringkatInduk);
+        prev.peringkatInduk = Math.min(prev.peringkatInduk, item.peringkatInduk);
+        prev.poinEvent = Number((prev.poinEvent + poin).toFixed(2));
+        if (item.beratKg > prev.beratTerbaik) {
+          prev.beratTerbaik = item.beratKg;
+          prev.tangkapanId = item.id;
+        }
+      }
     }
   }
   return { bobot, nominasi, podiumList, poinByTangkapanId, poinByPemancingId };
@@ -708,11 +720,9 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
   const indukPodium = [];
   const semuaInduk = [];
   const ikanTitipan = [];
-  const pemancingPodium = new Set();
 
   for (const item of daftarInduk) {
-    const keyPemancing = item.pemancingId || item.namaPemancing || item.id;
-    if (indukPodium.length < 3 && !pemancingPodium.has(keyPemancing)) {
+    if (indukPodium.length < 3) {
       const peringkat = indukPodium.length + 1;
       const entry = {
         ...item,
@@ -720,7 +730,6 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
         statusInduk: `Juara Induk ${peringkat}`,
         isTitipan: false
       };
-      pemancingPodium.add(keyPemancing);
       indukPodium.push(entry);
       semuaInduk.push(entry);
       statusMap.set(item.id, {
@@ -745,6 +754,12 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
         isTitipan: true
       });
     }
+  }
+
+  const daftarKategoriNominasi = ['SS', 'Induk Bintang', 'Induk Ekstra'];
+  const nominasiKategori = {};
+  for (const kat of daftarKategoriNominasi) {
+    nominasiKategori[kat] = semuaInduk.find(item => item.kategori === kat) || null;
   }
 
   const ringkasTitipan = {
@@ -818,6 +833,7 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
     indukPodium,
     semuaInduk,
     ikanTitipan,
+    nominasiKategori,
     ringkasTitipan,
     statusMap,
     totalA,
@@ -1397,11 +1413,17 @@ function buatNomorTransaksi(tanggalIso, daftarTrx) {
 }
 
 // ===== BLOK: DNC_AUTH =====
-const ROLE_VALID_LIST = ['Admin', 'Admin Keuangan', 'Panitia'];
+const ROLE_VALID_LIST = ['Admin', 'Admin Keuangan', 'Panitia', 'Petugas Kantin'];
 const AKSES_MENU_PER_ROLE = {
   'Admin': ['DNC-M1', 'DNC-M2', 'DNC-M3', 'DNC-M4', 'DNC-M5', 'DNC-M6'],
   'Admin Keuangan': ['DNC-M1', 'DNC-M5'],
-  'Panitia': ['DNC-M2', 'DNC-M3']
+  'Panitia': ['DNC-M2', 'DNC-M3'],
+  'Petugas Kantin': ['DNC-M5']
+};
+const AKSES_TAB_M5_PER_ROLE = {
+  'Admin': ['m5-pendaftaran', 'm5-kasir', 'm5-produk', 'm5-arus'],
+  'Admin Keuangan': ['m5-pendaftaran', 'm5-kasir', 'm5-produk', 'm5-arus'],
+  'Petugas Kantin': ['m5-kasir', 'm5-produk']
 };
 
 let penggunaAktif = null;
@@ -1456,8 +1478,37 @@ function menuDiizinkanUntukRole(role) {
   return AKSES_MENU_PER_ROLE[role] || [];
 }
 
+function tabM5DiizinkanUntukRole(role) {
+  return AKSES_TAB_M5_PER_ROLE[role] || ['m5-pendaftaran', 'm5-kasir', 'm5-produk', 'm5-arus'];
+}
+
 function apakahRoleDiizinkan(profil) {
   return Boolean(profil && ROLE_VALID_LIST.includes(profil.role) && profil.statusAktif === true);
+}
+
+function terapkanAksesTabM5(role = 'Admin') {
+  const tabDiizinkan = tabM5DiizinkanUntukRole(role);
+  const tombolTabs = Array.from(document.querySelectorAll('.dnc-tabs[data-tab-group="m5"] .dnc-tab-btn[data-tab-target]'));
+  tombolTabs.forEach(btn => {
+    const boleh = tabDiizinkan.includes(btn.dataset.tabTarget);
+    btn.classList.toggle('dnc-disembunyikan', !boleh);
+    if (!boleh) btn.classList.remove('aktif');
+  });
+
+  document.querySelectorAll('.dnc-tab-panel[data-tab-group="m5"]').forEach(panel => {
+    const target = panel.id.replace(/^panel-/, '');
+    if (!tabDiizinkan.includes(target)) {
+      panel.classList.remove('aktif');
+    }
+  });
+
+  const aktifSekarang = tombolTabs.find(btn => btn.classList.contains('aktif') && !btn.classList.contains('dnc-disembunyikan'));
+  if (!aktifSekarang && tabDiizinkan.length > 0) {
+    const defaultTarget = tabDiizinkan[0];
+    const btnDefault = tombolTabs.find(btn => btn.dataset.tabTarget === defaultTarget);
+    if (btnDefault) btnDefault.classList.add('aktif');
+    $(`panel-${defaultTarget}`)?.classList.add('aktif');
+  }
 }
 
 function terapkanAksesRoleUI(role = 'Admin') {
@@ -1473,6 +1524,8 @@ function terapkanAksesRoleUI(role = 'Admin') {
       .some(el => !el.classList.contains('dnc-disembunyikan'));
     btnLainnya.classList.toggle('dnc-disembunyikan', !adaItemSheet);
   }
+
+  terapkanAksesTabM5(role);
 }
 
 function tampilkanLayarLogin(pesanError = '') {
@@ -1555,7 +1608,7 @@ async function prosesLoginAdmin(email, password) {
     const profil = await dbGetById(COLLECTIONS.PENGGUNA, uid);
     if (!apakahRoleDiizinkan(profil)) {
       await authMod.signOut(auth);
-      throw new Error('Akun ini belum terdaftar aktif sebagai Admin, Admin Keuangan, atau Panitia pada koleksi pengguna.');
+      throw new Error('Akun ini belum terdaftar aktif sebagai Admin, Admin Keuangan, Panitia, atau Petugas Kantin pada koleksi pengguna.');
     }
     return profil;
   } catch (err) {
@@ -3248,6 +3301,25 @@ function bukaModalDurasiTimer(skId) {
   if (sk) return bukaModalDurasiSesi(sk.sesiKe);
 }
 
+function normalisasiKodeLapakPicker(val) {
+  const m = String(val || '').trim().match(/\d+/);
+  if (!m) return '';
+  const n = parseInt(m[0], 10);
+  if (n < 1 || n > 60) return '';
+  return String(n).padStart(2, '0');
+}
+
+function sinkronHighlightLapakPicker(val = '') {
+  const picker = $('dnc-lapak-picker');
+  if (!picker) return;
+  const target = normalisasiKodeLapakPicker(val);
+  picker.querySelectorAll('.dnc-lapak-btn[data-lapak]').forEach(btn => {
+    const aktif = Boolean(target && btn.dataset.lapak === target);
+    btn.classList.toggle('aktif', aktif);
+    btn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+  });
+}
+
 function renderPreviewPoinTangkapan() {
   const el = $('dnc-info-poin-preview');
   if (!el) return;
@@ -3259,7 +3331,7 @@ function renderPreviewPoinTangkapan() {
   const jenis = $('dnc-tangkapan-jenis')?.value || 'Ikan Induk';
   const catatanJenis = jenis === 'Total Korang'
     ? 'Masuk akumulasi Total Korang (Lapak A: 1–30 / Lapak B: 31–60 & Total C).'
-    : 'Masuk nominasi Induk 1–3 (jika di luar 3 terberat, otomatis menjadi Ikan Titipan ke Korang).';
+    : 'Masuk nominasi Induk 1–3 murni (1 pemancing boleh rangkap posisi; di luar 3 terberat otomatis jadi Ikan Titipan ke Korang).';
   if (lomba.jenisLomba === 'Event Khusus') {
     const bb = dapatkanBobotPoinEvent(lomba);
     el.innerHTML = `Poin Series Event otomatis dari podium: <strong>Induk 1 = ${esc(formatPoin(bb.poinInduk1))}</strong>, <strong>Induk 2 = ${esc(formatPoin(bb.poinInduk2))}</strong>, <strong>Induk 3 = ${esc(formatPoin(bb.poinInduk3))} poin</strong> · ${esc(catatanJenis)}`;
@@ -3277,6 +3349,7 @@ function resetFormTangkapan() {
   $('dnc-tangkapan-catatan').value = '';
   $('dnc-btn-batal-edit-tangkapan').classList.add('dnc-disembunyikan');
   $('dnc-btn-simpan-tangkapan').innerHTML = `<svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg><span>Simpan Tangkapan</span>`;
+  sinkronHighlightLapakPicker('');
   renderPreviewPoinTangkapan();
   renderBannerJendelaSesi1();
 }
@@ -3354,6 +3427,7 @@ function renderNominasiLapakM3() {
   const {
     indukPodium,
     semuaInduk,
+    nominasiKategori,
     ringkasTitipan,
     totalA,
     totalB,
@@ -3385,6 +3459,31 @@ function renderNominasiLapakM3() {
           <div class="dnc-podium-meta">${esc(formatLabelLapak(p.blokLapak, p.nomorLapak))} • ${esc(p.sesiKe)} (${esc(p.kategori)})</div>
         </div>`;
     }).join('');
+  }
+
+  // 1b. Nominasi Kategori Terberat (SS, Induk Bintang & Induk Ekstra)
+  const daftarKartuKat = [
+    { id: 'dnc-card-kat-ss', kat: 'SS', cls: 'kat-ss', judul: 'Nominasi SS', sub: `Ikan Induk Terberat Kategori SS · ${labelSesi}` },
+    { id: 'dnc-card-kat-bintang', kat: 'Induk Bintang', cls: 'kat-bintang', judul: 'Nominasi Induk Bintang', sub: `Ikan Induk Terberat Induk Bintang · ${labelSesi}` },
+    { id: 'dnc-card-kat-ekstra', kat: 'Induk Ekstra', cls: 'kat-ekstra', judul: 'Nominasi Induk Ekstra', sub: `Ikan Induk Terberat Induk Ekstra · ${labelSesi}` }
+  ];
+  for (const cfgKat of daftarKartuKat) {
+    const cardKat = $(cfgKat.id);
+    if (!cardKat) continue;
+    const topItem = nominasiKategori?.[cfgKat.kat] || null;
+    cardKat.innerHTML = `
+      <div class="dnc-nominasi-header">
+        <div>
+          <div class="dnc-nominasi-judul">${esc(cfgKat.judul)}</div>
+          <div class="dnc-nominasi-sub">${esc(cfgKat.sub)}</div>
+        </div>
+        <span class="dnc-badge-kategori-top ${cfgKat.cls}">${esc(cfgKat.kat)}</span>
+      </div>
+      <div class="dnc-nominasi-highlight">
+        <span class="dnc-nominasi-nama">${esc(topItem ? topItem.namaPemancing : '-')}</span>
+        <span class="dnc-nominasi-berat">${esc(formatBerat(topItem ? topItem.beratKg : 0))}</span>
+        <span class="dnc-nominasi-meta">${topItem ? `${esc(formatLabelLapak(topItem.blokLapak, topItem.nomorLapak))} • ${esc(topItem.sesiKe)} • ${esc(formatJam(topItem.waktuTimbang))}` : `Belum ada data kategori ${esc(cfgKat.kat)}.`}</span>
+      </div>`;
   }
 
   // 2. Bar ringkasan Ikan Titipan -> Total Korang
@@ -3775,9 +3874,14 @@ function hitungKlasemenSeries({ seriesId = 'ALL_YEAR', tahun = tahunSekarang() }
       row.totalBerat = Number((row.totalBerat + pEv.beratEvent).toFixed(3));
       const podium = poinByPemancingId.get(key);
       if (podium) {
-        if (podium.peringkatInduk === 1) row.induk1Count += 1;
-        else if (podium.peringkatInduk === 2) row.induk2Count += 1;
-        else if (podium.peringkatInduk === 3) row.induk3Count += 1;
+        const daftarRank = Array.isArray(podium.daftarPeringkat) && podium.daftarPeringkat.length > 0
+          ? podium.daftarPeringkat
+          : [podium.peringkatInduk];
+        for (const rk of daftarRank) {
+          if (rk === 1) row.induk1Count += 1;
+          else if (rk === 2) row.induk2Count += 1;
+          else if (rk === 3) row.induk3Count += 1;
+        }
         row.totalPoin = Number((row.totalPoin + Number(podium.poinEvent || 0)).toFixed(2));
       }
     }
@@ -4008,6 +4112,7 @@ function renderDetailEventM4() {
         nama: t.namaPemancingSnapshot || '-',
         beratTerbaik: 0,
         peringkatInduk: 0,
+        daftarPeringkat: [],
         poinEvent: 0
       });
     }
@@ -4019,6 +4124,7 @@ function renderDetailEventM4() {
     const podium = poinByPemancingId.get(key);
     if (podium) {
       r.peringkatInduk = podium.peringkatInduk;
+      r.daftarPeringkat = Array.isArray(podium.daftarPeringkat) ? podium.daftarPeringkat : [podium.peringkatInduk];
       r.poinEvent = podium.poinEvent;
       r.beratTerbaik = Math.max(r.beratTerbaik, podium.beratTerbaik);
     }
@@ -4036,13 +4142,16 @@ function renderDetailEventM4() {
     ['Peringkat Event', 'Pemancing', 'Status Podium Induk', 'Berat Terbaik (kg)', 'Poin Event'],
     rows,
     (r, i) => {
-      const badgePodium = r.peringkatInduk === 1
-        ? '<span class="dnc-badge dnc-badge-peringatan">Juara Induk 1</span>'
-        : r.peringkatInduk === 2
-          ? '<span class="dnc-badge dnc-badge-primer">Juara Induk 2</span>'
-          : r.peringkatInduk === 3
-            ? '<span class="dnc-badge dnc-badge-info">Juara Induk 3</span>'
-            : '<span class="dnc-badge dnc-badge-netral">Peserta</span>';
+      const daftarRk = r.daftarPeringkat && r.daftarPeringkat.length > 0 ? r.daftarPeringkat : (r.peringkatInduk ? [r.peringkatInduk] : []);
+      const badgePodium = daftarRk.length > 0
+        ? `<div class="dnc-aksi-grup">${daftarRk.map(rk => (
+            rk === 1
+              ? '<span class="dnc-badge dnc-badge-peringatan">Juara Induk 1</span>'
+              : rk === 2
+                ? '<span class="dnc-badge dnc-badge-primer">Juara Induk 2</span>'
+                : '<span class="dnc-badge dnc-badge-info">Juara Induk 3</span>'
+          )).join('')}</div>`
+        : '<span class="dnc-badge dnc-badge-netral">Peserta</span>';
       return [
         `<strong class="dnc-tabular">#${i + 1}</strong>`,
         `<strong>${esc(r.nama)}</strong>`,
@@ -4099,26 +4208,59 @@ function bukaModalBobotEvent() {
 // ===== BLOK: DNC_M5_KEUANGAN_KANTIN =====
 async function muatDataM5(paksa = false) {
   if (sudahDimuat['DNC-M5'] && !paksa) return;
-  const [jadwal, pemancing, pendaftaran, produk, transaksi] = await Promise.all([
-    dbList(COLLECTIONS.JADWAL, { limit: 200 }),
-    dbList(COLLECTIONS.PEMANCING, { limit: 300 }),
-    dbList(COLLECTIONS.PENDAFTARAN, { limit: 250 }),
-    dbList(COLLECTIONS.PRODUK, { limit: 200 }),
-    dbList(COLLECTIONS.TRANSAKSI, { limit: 250 })
-  ]);
-  stateMemori.jadwal = jadwal;
-  stateMemori.pemancing = pemancing;
-  stateMemori.pendaftaran = pendaftaran;
-  stateMemori.produk = produk;
-  stateMemori.transaksi = transaksi;
+  const isKantinOnly = penggunaAktif?.role === 'Petugas Kantin';
 
+  if (isKantinOnly) {
+    const [pemancing, produk, transaksi] = await Promise.all([
+      dbList(COLLECTIONS.PEMANCING, { limit: 300 }),
+      dbList(COLLECTIONS.PRODUK, { limit: 200 }),
+      dbList(COLLECTIONS.TRANSAKSI, { whereEq: { sumberKas: 'Penjualan Kantin' }, limit: 250 })
+    ]);
+    stateMemori.pemancing = pemancing;
+    stateMemori.produk = produk;
+    stateMemori.transaksi = transaksi;
+  } else {
+    const [jadwal, pemancing, pendaftaran, produk, transaksi] = await Promise.all([
+      dbList(COLLECTIONS.JADWAL, { limit: 200 }),
+      dbList(COLLECTIONS.PEMANCING, { limit: 300 }),
+      dbList(COLLECTIONS.PENDAFTARAN, { limit: 250 }),
+      dbList(COLLECTIONS.PRODUK, { limit: 200 }),
+      dbList(COLLECTIONS.TRANSAKSI, { limit: 250 })
+    ]);
+    stateMemori.jadwal = jadwal;
+    stateMemori.pemancing = pemancing;
+    stateMemori.pendaftaran = pendaftaran;
+    stateMemori.produk = produk;
+    stateMemori.transaksi = transaksi;
+  }
+
+  terapkanAksesTabM5(penggunaAktif?.role || 'Admin');
   isiDropdownM5();
-  renderTabelPendaftaran();
+  if (!isKantinOnly) {
+    renderTabelPendaftaran();
+    renderTabelArusKas();
+  }
   renderKeranjangKantin();
   renderTabelRiwayatKantin();
   renderTabelProduk();
-  renderTabelArusKas();
   sudahDimuat['DNC-M5'] = true;
+}
+
+function renderDropdownProdukKasir() {
+  const selProd = $('dnc-kasir-produk');
+  if (!selProd) return;
+  const fKat = $('dnc-kasir-filter-kategori')?.value || '';
+  const nilaiLama = selProd.value;
+  const aktif = stateMemori.produk.filter(p => {
+    if (p.statusAktif === false) return false;
+    if (fKat && p.kategoriProduk !== fKat) return false;
+    return true;
+  });
+  selProd.innerHTML = `<option value="">-- Pilih Produk --</option>` + aktif
+    .map(p => `<option value="${esc(p.id)}">${esc(p.namaProduk)} — ${esc(formatRupiah(p.hargaJual))} (Stok: ${p.stok})</option>`).join('');
+  if (nilaiLama && aktif.some(p => p.id === nilaiLama)) {
+    selProd.value = nilaiLama;
+  }
 }
 
 function isiDropdownM5() {
@@ -4130,17 +4272,14 @@ function isiDropdownM5() {
     fLomba.value = lama;
   }
 
-  const selProd = $('dnc-kasir-produk');
-  if (selProd) {
-    const aktif = stateMemori.produk.filter(p => p.statusAktif !== false);
-    selProd.innerHTML = `<option value="">-- Pilih Produk --</option>` + aktif
-      .map(p => `<option value="${esc(p.id)}">${esc(p.namaProduk)} — ${esc(formatRupiah(p.hargaJual))} (Stok: ${p.stok})</option>`).join('');
-  }
+  renderDropdownProdukKasir();
 
   const selPmc = $('dnc-kasir-pemancing');
   if (selPmc) {
+    const lamaPmc = selPmc.value;
     selPmc.innerHTML = `<option value="">Pembeli Umum</option>` + stateMemori.pemancing
       .map(p => `<option value="${esc(p.id)}">${esc(p.namaPemancing)} (${esc(p.kodePemancing)})</option>`).join('');
+    if (lamaPmc) selPmc.value = lamaPmc;
   }
 }
 
@@ -4345,18 +4484,36 @@ function renderKeranjangKantin() {
 }
 
 function renderTabelRiwayatKantin() {
-  const rows = stateMemori.transaksi.filter(t => t.sumberKas === 'Penjualan Kantin').slice(0, 15);
+  const q = teks($('dnc-cari-riwayat-kantin')?.value);
+  const petaPemancing = new Map(stateMemori.pemancing.map(p => [p.id, p.namaPemancing]));
+  const rows = stateMemori.transaksi
+    .filter(t => {
+      if (t.sumberKas !== 'Penjualan Kantin') return false;
+      if (!q) return true;
+      const namaPembeli = t.namaPembeliSnapshot || petaPemancing.get(t.pemancingId) || 'Pembeli Umum';
+      return teks(`${t.nomorTransaksi} ${t.tanggalTransaksi} ${namaPembeli} ${t.catatan} ${t.detailItem} ${t.metodeBayar}`).includes(q);
+    })
+    .slice(0, 50);
+
   renderTabelDnc(
     'dnc-tabel-riwayat-kantin',
-    ['Tanggal / No', 'Rincian Item', 'Metode', 'Total'],
+    ['Tanggal / No', 'Pembeli / Catatan', 'Rincian Item', 'Metode', 'Total', 'Aksi'],
     rows,
-    t => [
-      `${esc(formatTanggal(t.tanggalTransaksi))}<br><small style="color:var(--text-muted);">${esc(t.nomorTransaksi)}</small>`,
-      esc(t.detailItem),
-      esc(t.metodeBayar),
-      `<strong class="dnc-tabular" style="color:var(--success);">${esc(formatRupiah(t.totalNominal))}</strong>`
-    ],
-    'Belum ada penjualan kantin.'
+    t => {
+      const namaPembeli = t.namaPembeliSnapshot || petaPemancing.get(t.pemancingId) || 'Pembeli Umum';
+      const catatanHtml = t.catatan ? `<br><small style="color:var(--text-muted);">${esc(t.catatan)}</small>` : '';
+      return [
+        `${esc(formatTanggal(t.tanggalTransaksi))}<br><small style="color:var(--text-muted);">${esc(t.nomorTransaksi)}</small>`,
+        `<strong>${esc(namaPembeli)}</strong>${catatanHtml}`,
+        esc(t.detailItem),
+        esc(t.metodeBayar),
+        `<strong class="dnc-tabular" style="color:var(--success);">${esc(formatRupiah(t.totalNominal))}</strong>`,
+        `<div class="dnc-aksi-grup">
+           <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>
+         </div>`
+      ];
+    },
+    q ? 'Tidak ada penjualan kantin yang cocok dengan pencarian.' : 'Belum ada penjualan kantin.'
   );
 }
 
@@ -4535,19 +4692,38 @@ function bukaFormPengeluaran() {
 function hapusTransaksiManual(id) {
   const target = stateMemori.transaksi.find(t => t.id === id);
   if (!target) return;
+  if (penggunaAktif?.role === 'Petugas Kantin' && target.sumberKas !== 'Penjualan Kantin') {
+    tampilkanToast('Petugas Kantin hanya dapat menghapus transaksi Penjualan Kantin.', 'error');
+    return;
+  }
   if (target.referensiId) {
     tampilkanToast('Transaksi ini terhubung ke pendaftaran lomba. Ubah status bayar di tab Biaya Lomba.', 'info');
     return;
   }
+  const adaItemsKantin = target.sumberKas === 'Penjualan Kantin' && Array.isArray(target.itemsKantin) && target.itemsKantin.length > 0;
+  const pesanKonfirmasi = adaItemsKantin
+    ? `Hapus transaksi ${target.nomorTransaksi} (${formatRupiah(target.totalNominal)})? Stok produk yang terjual akan dikembalikan otomatis.`
+    : `Hapus transaksi ${target.nomorTransaksi} (${formatRupiah(target.totalNominal)})?`;
+
   bukaKonfirmasi(
     'Hapus Transaksi',
-    `Hapus transaksi ${target.nomorTransaksi} (${formatRupiah(target.totalNominal)})?`,
+    pesanKonfirmasi,
     'Hapus',
     async () => {
+      if (adaItemsKantin) {
+        for (const item of target.itemsKantin) {
+          if (!item?.produkId || !(Number(item.qty) > 0)) continue;
+          const prod = await dbGetById(COLLECTIONS.PRODUK, item.produkId);
+          if (prod) {
+            const stokKembali = Math.max(0, Number(prod.stok || 0) + Number(item.qty || 0));
+            await dbUpdate(COLLECTIONS.PRODUK, item.produkId, { stok: stokKembali });
+          }
+        }
+      }
       await dbDelete(COLLECTIONS.TRANSAKSI, id);
       tandaiSemuaKotor('DNC-M1');
       await muatDataM5(true);
-      tampilkanToast('Transaksi berhasil dihapus.');
+      tampilkanToast(adaItemsKantin ? 'Transaksi dihapus dan stok produk dikembalikan.' : 'Transaksi berhasil dihapus.');
     }
   );
 }
@@ -4589,7 +4765,9 @@ function renderTabelPengguna() {
         ? 'dnc-badge-sukses'
         : u.role === 'Panitia'
           ? 'dnc-badge-info'
-          : 'dnc-badge-primer';
+          : u.role === 'Petugas Kantin'
+            ? 'dnc-badge-peringatan'
+            : 'dnc-badge-primer';
       return [
         `<strong>${esc(u.namaLengkap)}</strong>`,
         esc(u.email),
@@ -4611,14 +4789,14 @@ function bukaFormPengguna(existing = null) {
     ? [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: existing.namaLengkap || '' },
         { name: 'email', label: 'Email Pengguna', type: 'email', required: true, readOnly: true, value: existing.email || '', help: 'Email akun login tidak dapat diubah dari sini. Gunakan tombol Reset Pass jika pengguna lupa password.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: Boolean(existing.statusAktif) }
       ]
     : [
-        { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: '', placeholder: 'Contoh: Panitia Lapangan 1' },
+        { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: '', placeholder: 'Contoh: Petugas Kantin 1' },
         { name: 'email', label: 'Email Login', type: 'email', required: true, value: '', placeholder: 'nama@kolamanda.com' },
         { name: 'password', label: 'Password Login', type: 'password', required: true, value: '', placeholder: 'Minimal 6 karakter', help: 'Akun login Firebase Authentication akan dibuat otomatis tanpa perlu menyalin UID.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Biaya Lomba/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: true }
       ];
 
@@ -4731,6 +4909,10 @@ function pasangEventListenerDnc() {
   document.querySelectorAll('.dnc-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const grp = btn.closest('.dnc-tabs').dataset.tabGroup;
+      if (grp === 'm5' && penggunaAktif && !tabM5DiizinkanUntukRole(penggunaAktif.role).includes(btn.dataset.tabTarget)) {
+        tampilkanToast(`Sub-menu tersebut tidak tersedia untuk peran ${penggunaAktif.role}.`, 'info');
+        return;
+      }
       const targetId = `panel-${btn.dataset.tabTarget}`;
       document.querySelectorAll(`.dnc-tabs[data-tab-group="${grp}"] .dnc-tab-btn`).forEach(b => b.classList.remove('aktif'));
       document.querySelectorAll(`.dnc-tab-panel[data-tab-group="${grp}"]`).forEach(p => p.classList.remove('aktif'));
@@ -4802,6 +4984,7 @@ function pasangEventListenerDnc() {
       if ($('dnc-tangkapan-jenis')) $('dnc-tangkapan-jenis').value = dapatkanJenisTimbang(t);
       if ($('dnc-tangkapan-blok-lapak')) $('dnc-tangkapan-blok-lapak').value = dapatkanBlokLapak(t) || 'Lapak A';
       $('dnc-tangkapan-lapak').value = t.nomorLapak;
+      sinkronHighlightLapakPicker(t.nomorLapak);
       $('dnc-tangkapan-berat').value = t.beratKg;
       $('dnc-tangkapan-catatan').value = t.catatan || '';
       $('dnc-btn-batal-edit-tangkapan').classList.remove('dnc-disembunyikan');
@@ -4887,6 +5070,26 @@ function pasangEventListenerDnc() {
   $('dnc-tangkapan-lapak')?.addEventListener('input', e => {
     const auto = deteksiBlokLapak({ nomorLapak: e.target.value });
     if (auto && $('dnc-tangkapan-blok-lapak')) $('dnc-tangkapan-blok-lapak').value = auto;
+    sinkronHighlightLapakPicker(e.target.value);
+  });
+
+  $('dnc-btn-toggle-lapak-picker')?.addEventListener('click', () => {
+    const picker = $('dnc-lapak-picker');
+    const btn = $('dnc-btn-toggle-lapak-picker');
+    if (!picker || !btn) return;
+    const tersembunyi = picker.classList.toggle('dnc-disembunyikan');
+    btn.setAttribute('aria-expanded', tersembunyi ? 'false' : 'true');
+    btn.textContent = tersembunyi ? 'Tampilkan Grid' : 'Sembunyikan Grid';
+  });
+
+  $('dnc-lapak-picker')?.addEventListener('click', e => {
+    const btn = e.target.closest('.dnc-lapak-btn[data-lapak]');
+    if (!btn) return;
+    const lapak = btn.dataset.lapak || '';
+    const blok = btn.dataset.blok || deteksiBlokLapak({ nomorLapak: lapak });
+    if ($('dnc-tangkapan-lapak')) $('dnc-tangkapan-lapak').value = lapak;
+    if (blok && $('dnc-tangkapan-blok-lapak')) $('dnc-tangkapan-blok-lapak').value = blok;
+    sinkronHighlightLapakPicker(lapak);
   });
   $('dnc-tangkapan-berat').addEventListener('input', renderPreviewPoinTangkapan);
   $('dnc-btn-batal-edit-tangkapan').addEventListener('click', resetFormTangkapan);
@@ -5014,6 +5217,8 @@ function pasangEventListenerDnc() {
     document.querySelector('.dnc-tab-btn[data-tab-target="m5-produk"]')?.click();
     bukaFormProduk();
   });
+  $('dnc-kasir-filter-kategori')?.addEventListener('change', renderDropdownProdukKasir);
+  $('dnc-cari-riwayat-kantin')?.addEventListener('input', debounce(renderTabelRiwayatKantin));
   $('dnc-btn-tambah-item-keranjang').addEventListener('click', tambahItemKeKeranjang);
   $('dnc-btn-kosongkan-keranjang').addEventListener('click', () => {
     stateMemori.keranjangKantin = [];
@@ -5047,6 +5252,13 @@ function pasangEventListenerDnc() {
         const stokBaru = Math.max(0, Number(prodLokal?.stok || 0) - item.qty);
         await dbUpdate(COLLECTIONS.PRODUK, item.produkId, { stok: stokBaru });
       }
+      const pmcPembeli = pemancingId ? stateMemori.pemancing.find(p => p.id === pemancingId) : null;
+      const namaPembeliSnapshot = pmcPembeli ? pmcPembeli.namaPemancing : 'Pembeli Umum';
+      const itemsKantin = stateMemori.keranjangKantin.map(item => ({
+        produkId: item.produkId,
+        namaProduk: item.namaProduk,
+        qty: item.qty
+      }));
       const no = buatNomorTransaksi(tanggal, stateMemori.transaksi);
       await dbCreate(COLLECTIONS.TRANSAKSI, {
         nomorTransaksi: no,
@@ -5055,6 +5267,8 @@ function pasangEventListenerDnc() {
         sumberKas: 'Penjualan Kantin',
         referensiId: '',
         pemancingId,
+        namaPembeliSnapshot,
+        itemsKantin,
         detailItem: rincian.join(', '),
         totalNominal: total,
         metodeBayar: metode,
@@ -5175,7 +5389,7 @@ async function bootAplikasiDnc() {
           await masukKeShellAplikasi(profil);
         } else {
           await authMod.signOut(auth);
-          tampilkanLayarLogin('Akun ini belum terdaftar aktif sebagai Admin, Admin Keuangan, atau Panitia.');
+          tampilkanLayarLogin('Akun ini belum terdaftar aktif sebagai Admin, Admin Keuangan, Panitia, atau Petugas Kantin.');
         }
       } catch (err) {
         tampilkanLayarLogin(terjemahkanErrorFirebase(err));

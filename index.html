@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261223d">
+  <link rel="stylesheet" href="./style.css?v=20261223e">
 </head>
 <body>
 
@@ -617,7 +617,7 @@
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Pencatatan Penimbangan Ikan</h2>
-                  <p class="dnc-kartu-sub">Pilih <strong>Ikan Induk</strong> (3 terberat masuk Induk 1–3, sisanya otomatis menjadi <strong>Ikan Titipan</strong> ke Korang) atau <strong>Total Korang</strong>. Nomor lapak <strong>1–30</strong> otomatis masuk Lapak A, <strong>31–60</strong> masuk Lapak B.</p>
+                  <p class="dnc-kartu-sub">Pilih <strong>Ikan Induk</strong> (3 terberat murni masuk Induk 1–3, sisanya otomatis menjadi <strong>Ikan Titipan</strong> ke Korang; nominasi kategori <strong>SS</strong>, <strong>Induk Bintang</strong> &amp; <strong>Induk Ekstra</strong> terhitung otomatis) atau <strong>Total Korang</strong>. Klik atau ketik nomor lapak <strong>1–30</strong> (Lapak A) / <strong>31–60</strong> (Lapak B).</p>
                 </div>
               </div>
 
@@ -663,7 +663,89 @@
                   </div>
                   <div class="dnc-grup-field">
                     <label for="dnc-tangkapan-lapak" class="dnc-label">Nomor Lapak <span class="dnc-wajib">*</span></label>
-                    <input type="text" id="dnc-tangkapan-lapak" class="dnc-input" placeholder="Contoh: 08 (A: 1–30, B: 31–60)" required>
+                    <div class="dnc-lapak-input-bar">
+                      <input type="text" id="dnc-tangkapan-lapak" class="dnc-input" placeholder="Klik grid di bawah atau ketik 01–60" required>
+                      <button type="button" id="dnc-btn-toggle-lapak-picker" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil dnc-tidak-cetak" aria-expanded="true" aria-controls="dnc-lapak-picker">Sembunyikan Grid</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="dnc-lapak-picker" class="dnc-lapak-picker dnc-tidak-cetak" aria-label="Pilih Nomor Lapak 1 sampai 60">
+                  <div class="dnc-lapak-grup">
+                    <div class="dnc-lapak-grup-judul">
+                      <span>Lapak A (Nomor 01–30)</span>
+                      <span class="dnc-badge dnc-badge-primer">Klik untuk memilih</span>
+                    </div>
+                    <div id="dnc-lapak-grid-a" class="dnc-lapak-grid">
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="01" data-blok="Lapak A" aria-label="Pilih Lapak 01 (Lapak A)">01</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="02" data-blok="Lapak A" aria-label="Pilih Lapak 02 (Lapak A)">02</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="03" data-blok="Lapak A" aria-label="Pilih Lapak 03 (Lapak A)">03</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="04" data-blok="Lapak A" aria-label="Pilih Lapak 04 (Lapak A)">04</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="05" data-blok="Lapak A" aria-label="Pilih Lapak 05 (Lapak A)">05</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="06" data-blok="Lapak A" aria-label="Pilih Lapak 06 (Lapak A)">06</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="07" data-blok="Lapak A" aria-label="Pilih Lapak 07 (Lapak A)">07</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="08" data-blok="Lapak A" aria-label="Pilih Lapak 08 (Lapak A)">08</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="09" data-blok="Lapak A" aria-label="Pilih Lapak 09 (Lapak A)">09</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="10" data-blok="Lapak A" aria-label="Pilih Lapak 10 (Lapak A)">10</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="11" data-blok="Lapak A" aria-label="Pilih Lapak 11 (Lapak A)">11</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="12" data-blok="Lapak A" aria-label="Pilih Lapak 12 (Lapak A)">12</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="13" data-blok="Lapak A" aria-label="Pilih Lapak 13 (Lapak A)">13</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="14" data-blok="Lapak A" aria-label="Pilih Lapak 14 (Lapak A)">14</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="15" data-blok="Lapak A" aria-label="Pilih Lapak 15 (Lapak A)">15</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="16" data-blok="Lapak A" aria-label="Pilih Lapak 16 (Lapak A)">16</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="17" data-blok="Lapak A" aria-label="Pilih Lapak 17 (Lapak A)">17</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="18" data-blok="Lapak A" aria-label="Pilih Lapak 18 (Lapak A)">18</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="19" data-blok="Lapak A" aria-label="Pilih Lapak 19 (Lapak A)">19</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="20" data-blok="Lapak A" aria-label="Pilih Lapak 20 (Lapak A)">20</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="21" data-blok="Lapak A" aria-label="Pilih Lapak 21 (Lapak A)">21</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="22" data-blok="Lapak A" aria-label="Pilih Lapak 22 (Lapak A)">22</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="23" data-blok="Lapak A" aria-label="Pilih Lapak 23 (Lapak A)">23</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="24" data-blok="Lapak A" aria-label="Pilih Lapak 24 (Lapak A)">24</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="25" data-blok="Lapak A" aria-label="Pilih Lapak 25 (Lapak A)">25</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="26" data-blok="Lapak A" aria-label="Pilih Lapak 26 (Lapak A)">26</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="27" data-blok="Lapak A" aria-label="Pilih Lapak 27 (Lapak A)">27</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="28" data-blok="Lapak A" aria-label="Pilih Lapak 28 (Lapak A)">28</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="29" data-blok="Lapak A" aria-label="Pilih Lapak 29 (Lapak A)">29</button>
+                      <button type="button" class="dnc-lapak-btn lapak-a" data-lapak="30" data-blok="Lapak A" aria-label="Pilih Lapak 30 (Lapak A)">30</button>
+                    </div>
+                  </div>
+                  <div class="dnc-lapak-grup">
+                    <div class="dnc-lapak-grup-judul">
+                      <span>Lapak B (Nomor 31–60)</span>
+                      <span class="dnc-badge dnc-badge-sukses">Klik untuk memilih</span>
+                    </div>
+                    <div id="dnc-lapak-grid-b" class="dnc-lapak-grid">
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="31" data-blok="Lapak B" aria-label="Pilih Lapak 31 (Lapak B)">31</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="32" data-blok="Lapak B" aria-label="Pilih Lapak 32 (Lapak B)">32</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="33" data-blok="Lapak B" aria-label="Pilih Lapak 33 (Lapak B)">33</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="34" data-blok="Lapak B" aria-label="Pilih Lapak 34 (Lapak B)">34</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="35" data-blok="Lapak B" aria-label="Pilih Lapak 35 (Lapak B)">35</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="36" data-blok="Lapak B" aria-label="Pilih Lapak 36 (Lapak B)">36</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="37" data-blok="Lapak B" aria-label="Pilih Lapak 37 (Lapak B)">37</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="38" data-blok="Lapak B" aria-label="Pilih Lapak 38 (Lapak B)">38</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="39" data-blok="Lapak B" aria-label="Pilih Lapak 39 (Lapak B)">39</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="40" data-blok="Lapak B" aria-label="Pilih Lapak 40 (Lapak B)">40</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="41" data-blok="Lapak B" aria-label="Pilih Lapak 41 (Lapak B)">41</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="42" data-blok="Lapak B" aria-label="Pilih Lapak 42 (Lapak B)">42</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="43" data-blok="Lapak B" aria-label="Pilih Lapak 43 (Lapak B)">43</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="44" data-blok="Lapak B" aria-label="Pilih Lapak 44 (Lapak B)">44</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="45" data-blok="Lapak B" aria-label="Pilih Lapak 45 (Lapak B)">45</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="46" data-blok="Lapak B" aria-label="Pilih Lapak 46 (Lapak B)">46</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="47" data-blok="Lapak B" aria-label="Pilih Lapak 47 (Lapak B)">47</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="48" data-blok="Lapak B" aria-label="Pilih Lapak 48 (Lapak B)">48</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="49" data-blok="Lapak B" aria-label="Pilih Lapak 49 (Lapak B)">49</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="50" data-blok="Lapak B" aria-label="Pilih Lapak 50 (Lapak B)">50</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="51" data-blok="Lapak B" aria-label="Pilih Lapak 51 (Lapak B)">51</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="52" data-blok="Lapak B" aria-label="Pilih Lapak 52 (Lapak B)">52</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="53" data-blok="Lapak B" aria-label="Pilih Lapak 53 (Lapak B)">53</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="54" data-blok="Lapak B" aria-label="Pilih Lapak 54 (Lapak B)">54</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="55" data-blok="Lapak B" aria-label="Pilih Lapak 55 (Lapak B)">55</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="56" data-blok="Lapak B" aria-label="Pilih Lapak 56 (Lapak B)">56</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="57" data-blok="Lapak B" aria-label="Pilih Lapak 57 (Lapak B)">57</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="58" data-blok="Lapak B" aria-label="Pilih Lapak 58 (Lapak B)">58</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="59" data-blok="Lapak B" aria-label="Pilih Lapak 59 (Lapak B)">59</button>
+                      <button type="button" class="dnc-lapak-btn lapak-b" data-lapak="60" data-blok="Lapak B" aria-label="Pilih Lapak 60 (Lapak B)">60</button>
+                    </div>
                   </div>
                 </div>
 
@@ -787,8 +869,8 @@
             <div class="dnc-kartu" style="margin-bottom:16px;">
               <div class="dnc-kartu-header">
                 <div>
-                  <h2 class="dnc-kartu-judul">Nominasi Induk 1–3, Ikan Titipan &amp; Total Korang (Lapak A, B, C)</h2>
-                  <p class="dnc-kartu-sub"><strong>Induk 1–3</strong>: 3 ikan induk terberat (terbaik per pemancing); induk lainnya otomatis masuk <strong>Ikan Titipan</strong> ke Total Korang · <strong>Total A</strong>: Korang + Titipan Lapak 1–30 · <strong>Total B</strong>: Korang + Titipan Lapak 31–60 · <strong>Total C</strong>: pemenang Total Terberat A vs B.</p>
+                  <h2 class="dnc-kartu-judul">Nominasi Induk 1–3, Kategori (SS/Bintang/Ekstra), Ikan Titipan &amp; Total Korang (A, B, C)</h2>
+                  <p class="dnc-kartu-sub"><strong>Induk 1–3</strong>: 3 ikan induk terberat murni (1 pemancing boleh rangkap posisi; tangkapan lebih berat otomatis menggeser); induk lain otomatis masuk <strong>Ikan Titipan</strong> ke Total Korang · <strong>Nominasi Kategori</strong>: terberat di SS, Induk Bintang &amp; Induk Ekstra · <strong>Total A/B/C</strong>: Korang + Titipan Lapak 1–30, 31–60, dan pemenang terbesar.</p>
                 </div>
                 <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 0 auto;">
                   <select id="dnc-nominasi-filter-sesi" class="dnc-select dnc-filter-select">
@@ -800,8 +882,54 @@
                 </div>
               </div>
 
-              <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin-bottom:8px;">Nominasi Juara Induk 1, 2 &amp; 3</h3>
+              <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin-bottom:8px;">Nominasi Juara Induk 1, 2 &amp; 3 (3 Terberat Murni)</h3>
               <div id="dnc-wadah-nominasi-induk" class="dnc-grid-podium"></div>
+
+              <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin:12px 0 8px;">Nominasi Kategori Terberat (SS, Induk Bintang &amp; Induk Ekstra)</h3>
+              <div id="dnc-wadah-nominasi-kategori" class="dnc-nominasi-kat-grid">
+                <div id="dnc-card-kat-ss" class="dnc-nominasi-kartu kat-ss">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi SS</div>
+                      <div class="dnc-nominasi-sub">Ikan Induk Terberat Kategori SS</div>
+                    </div>
+                    <span class="dnc-badge-kategori-top kat-ss">SS</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data kategori SS.</span>
+                  </div>
+                </div>
+                <div id="dnc-card-kat-bintang" class="dnc-nominasi-kartu kat-bintang">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Induk Bintang</div>
+                      <div class="dnc-nominasi-sub">Ikan Induk Terberat Induk Bintang</div>
+                    </div>
+                    <span class="dnc-badge-kategori-top kat-bintang">Induk Bintang</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data kategori Induk Bintang.</span>
+                  </div>
+                </div>
+                <div id="dnc-card-kat-ekstra" class="dnc-nominasi-kartu kat-ekstra">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Induk Ekstra</div>
+                      <div class="dnc-nominasi-sub">Ikan Induk Terberat Induk Ekstra</div>
+                    </div>
+                    <span class="dnc-badge-kategori-top kat-ekstra">Induk Ekstra</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data kategori Induk Ekstra.</span>
+                  </div>
+                </div>
+              </div>
 
               <div id="dnc-info-ringkas-titipan" class="dnc-info-titipan-bar" role="status">
                 <span>Belum ada Ikan Titipan yang dialihkan ke Total Korang.</span>
@@ -1171,7 +1299,7 @@
 
           <!-- Sub-Tab Kasir Kantin -->
           <div id="panel-m5-kasir" class="dnc-tab-panel" data-tab-group="m5">
-            <div class="dnc-grid-kasir">
+            <div class="dnc-grid-kasir-stack">
               <div class="dnc-kartu">
                 <div class="dnc-kartu-header">
                   <div>
@@ -1185,6 +1313,16 @@
                 </div>
 
                 <form id="dnc-form-kasir-kantin" novalidate>
+                  <div class="dnc-grup-field" style="margin-bottom:10px;">
+                    <label for="dnc-kasir-filter-kategori" class="dnc-label">Filter Cepat Kategori Produk</label>
+                    <select id="dnc-kasir-filter-kategori" class="dnc-select">
+                      <option value="">Semua Kategori Produk</option>
+                      <option value="Makanan">Makanan</option>
+                      <option value="Minuman">Minuman</option>
+                      <option value="Umpan & Aksesoris">Umpan &amp; Aksesoris</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
                   <div class="dnc-item-tambah-bar" style="margin-bottom:10px;">
                     <div class="dnc-grup-field" style="margin-bottom:0;">
                       <label for="dnc-kasir-produk" class="dnc-label">Produk Kantin</label>
@@ -1251,20 +1389,28 @@
 
               <div class="dnc-kartu">
                 <div class="dnc-kartu-header">
-                  <h2 class="dnc-kartu-judul">Riwayat Penjualan Kantin Terbaru</h2>
+                  <div>
+                    <h2 class="dnc-kartu-judul">Riwayat Penjualan Kantin Terbaru</h2>
+                    <p class="dnc-kartu-sub">Menampilkan detail pembeli, catatan lapak, rincian item, metode bayar, dan aksi transaksi.</p>
+                  </div>
+                  <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 1 280px;">
+                    <input type="search" id="dnc-cari-riwayat-kantin" class="dnc-input" placeholder="Cari no transaksi, pembeli, item...">
+                  </div>
                 </div>
                 <div class="dnc-pembungkus-tabel">
                   <table class="dnc-tabel">
                     <thead>
                       <tr>
                         <th>Tanggal / No</th>
+                        <th>Pembeli / Catatan</th>
                         <th>Rincian Item</th>
                         <th>Metode</th>
                         <th>Total</th>
+                        <th>Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="dnc-tabel-riwayat-kantin">
-                      <tr><td colspan="4" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                      <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1492,7 +1638,7 @@
             <div class="dnc-kartu">
               <div class="dnc-toolbar">
                 <p class="dnc-bantuan-field" style="margin:0;">
-                  Kelola akun login (<strong>Admin</strong>, <strong>Admin Keuangan</strong>, atau <strong>Panitia</strong>) langsung dengan Email &amp; Password tanpa perlu menyalin UID dari Firebase Console.
+                  Kelola akun login (<strong>Admin</strong>, <strong>Admin Keuangan</strong>, <strong>Panitia</strong>, atau <strong>Petugas Kantin</strong>) langsung dengan Email &amp; Password tanpa perlu menyalin UID dari Firebase Console.
                 </p>
                 <div class="dnc-header-aksi">
                   <button type="button" id="dnc-btn-tambah-pengguna" class="dnc-tombol dnc-tombol-primer">
@@ -1612,6 +1758,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261223d"></script>
+  <script type="module" src="./app.js?v=20261223e"></script>
 </body>
 </html>

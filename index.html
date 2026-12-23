@@ -916,12 +916,12 @@
           </div>
         </section>
 
-        <!-- DNC-M4: EVENT & KLASEMEN POIN AKHIR TAHUN -->
+        <!-- DNC-M4: EVENT & KLASEMEN POIN SERIES -->
         <section id="section-DNC-M4" class="dnc-menu-section" data-menu-section="DNC-M4">
           <div class="dnc-header-halaman">
             <div>
-              <h1 class="dnc-judul-halaman">Event &amp; Klasemen Poin Akhir Tahun</h1>
-              <p class="dnc-subjudul-halaman">Pengaturan bobot poin Event Khusus dan papan klasemen akumulasi poin untuk pengumuman akhir tahun.</p>
+              <h1 class="dnc-judul-halaman">Series Event &amp; Klasemen Poin</h1>
+              <p class="dnc-subjudul-halaman">Kelola periode Series Event dan klasemen akumulasi poin podium (Induk 1: 5 poin, Induk 2: 4 poin, Induk 3: 3 poin).</p>
             </div>
             <div class="dnc-header-aksi">
               <button type="button" id="dnc-btn-refresh-m4" class="dnc-tombol dnc-tombol-sekunder">
@@ -940,7 +940,8 @@
           </div>
 
           <div class="dnc-tabs" data-tab-group="m4">
-            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m4-klasemen">Klasemen Poin Akhir Tahun</button>
+            <button type="button" class="dnc-tab-btn aktif" data-tab-target="m4-klasemen">Klasemen Poin Series</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m4-series">Periode Series Event</button>
             <button type="button" class="dnc-tab-btn" data-tab-target="m4-event">Bobot &amp; Rincian Per Event</button>
           </div>
 
@@ -949,9 +950,20 @@
             <div class="dnc-kartu">
               <div class="dnc-toolbar">
                 <div class="dnc-filter-grup">
-                  <select id="dnc-filter-tahun-klasemen" class="dnc-select dnc-filter-select"></select>
+                  <select id="dnc-filter-series-klasemen" class="dnc-select dnc-filter-select" aria-label="Pilih Periode Series Event"></select>
+                  <select id="dnc-filter-tahun-klasemen" class="dnc-select dnc-filter-select" aria-label="Filter Tahun Klasemen"></select>
                   <input type="search" id="dnc-cari-klasemen" class="dnc-input dnc-input-cari" placeholder="Cari nama atau kode pemancing...">
                 </div>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-kelola-series" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-calendar"></use></svg>
+                    <span>Kelola Series</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="dnc-info-aturan-series" class="dnc-rekap-box" style="margin-bottom:14px;">
+                Aturan Poin Series Event: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong> per jadwal Event Khusus.
               </div>
 
               <div class="dnc-pembungkus-tabel">
@@ -962,13 +974,47 @@
                       <th>Kode</th>
                       <th>Pemancing</th>
                       <th>Jumlah Event</th>
-                      <th>Total Ikan</th>
+                      <th>Podium Induk (1/2/3)</th>
                       <th>Total Berat (kg)</th>
                       <th>Total Poin</th>
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-klasemen">
                     <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-m4-series" class="dnc-tab-panel" data-tab-group="m4">
+            <div class="dnc-kartu">
+              <div class="dnc-toolbar">
+                <p class="dnc-bantuan-field" style="margin:0;">
+                  Atur rentang tanggal <strong>Periode Series Event</strong> dan bobot poin podium (bawaan: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong>). Jadwal bertipe <strong>Event Khusus</strong> dalam rentang periode otomatis terhitung pada klasemen series.
+                </p>
+                <div class="dnc-header-aksi">
+                  <button type="button" id="dnc-btn-tambah-series" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                    <span>Tambah Periode Series</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Nama Series</th>
+                      <th>Periode Tanggal</th>
+                      <th>Aturan Poin (Induk 1/2/3)</th>
+                      <th>Jumlah Event</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-series">
+                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada periode series event</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -991,13 +1037,13 @@
                 </div>
               </div>
               <div id="dnc-bobot-event-info" class="dnc-rekap-box">
-                Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat aturan bobot poin serta rincian perolehan tiap pemancing.
+                Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat periode series, aturan poin Induk 1–3, serta rincian perolehan tiap pemancing.
               </div>
             </div>
 
             <div class="dnc-kartu">
               <div class="dnc-kartu-header">
-                <h2 class="dnc-kartu-judul">Rincian Perolehan Poin per Pemancing</h2>
+                <h2 class="dnc-kartu-judul">Rincian Podium &amp; Poin per Pemancing</h2>
               </div>
               <div class="dnc-pembungkus-tabel">
                 <table class="dnc-tabel">
@@ -1005,9 +1051,9 @@
                     <tr>
                       <th>Peringkat Event</th>
                       <th>Pemancing</th>
-                      <th>Jumlah Ikan</th>
-                      <th>Total Berat (kg)</th>
-                      <th>Total Poin Event</th>
+                      <th>Status Podium Induk</th>
+                      <th>Berat Terbaik (kg)</th>
+                      <th>Poin Event</th>
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-riwayat-poin-event">
@@ -1376,27 +1422,24 @@
                   </div>
                 </div>
 
-                <h3 class="dnc-kartu-judul" style="margin:14px 0 10px;">Template Bobot Poin Event Khusus</h3>
-                <div class="dnc-baris-form-2">
+                <h3 class="dnc-kartu-judul" style="margin:14px 0 10px;">Template Poin Podium Series Event (Induk 1–3)</h3>
+                <div class="dnc-baris-form-3">
                   <div class="dnc-grup-field">
-                    <label for="dnc-set-poin-kg" class="dnc-label">Poin per kg Ikan</label>
-                    <input type="number" id="dnc-set-poin-kg" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                    <label for="dnc-set-poin-induk1" class="dnc-label">Poin Induk 1 (Default 5)</label>
+                    <input type="number" id="dnc-set-poin-induk1" class="dnc-input dnc-tabular" min="0" step="1" required>
                   </div>
                   <div class="dnc-grup-field">
-                    <label for="dnc-set-poin-ss" class="dnc-label">Bonus Kategori SS</label>
-                    <input type="number" id="dnc-set-poin-ss" class="dnc-input dnc-tabular" min="0" step="0.1" required>
-                  </div>
-                </div>
-                <div class="dnc-baris-form-2">
-                  <div class="dnc-grup-field">
-                    <label for="dnc-set-poin-bintang" class="dnc-label">Bonus Induk Bintang</label>
-                    <input type="number" id="dnc-set-poin-bintang" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                    <label for="dnc-set-poin-induk2" class="dnc-label">Poin Induk 2 (Default 4)</label>
+                    <input type="number" id="dnc-set-poin-induk2" class="dnc-input dnc-tabular" min="0" step="1" required>
                   </div>
                   <div class="dnc-grup-field">
-                    <label for="dnc-set-poin-ekstra" class="dnc-label">Bonus Induk Ekstra</label>
-                    <input type="number" id="dnc-set-poin-ekstra" class="dnc-input dnc-tabular" min="0" step="0.1" required>
+                    <label for="dnc-set-poin-induk3" class="dnc-label">Poin Induk 3 (Default 3)</label>
+                    <input type="number" id="dnc-set-poin-induk3" class="dnc-input dnc-tabular" min="0" step="1" required>
                   </div>
                 </div>
+                <p class="dnc-bantuan-field" style="margin:0 0 12px;">
+                  Nilai bawaan saat membuat jadwal <strong>Event Khusus</strong> atau <strong>Periode Series Event</strong> baru (Induk 1 = 5 poin, Induk 2 = 4 poin, Induk 3 = 3 poin).
+                </p>
 
                 <div style="margin-top:8px;">
                   <button type="submit" id="dnc-btn-simpan-pengaturan" class="dnc-tombol dnc-tombol-primer">
@@ -1412,7 +1455,7 @@
             <div class="dnc-kartu">
               <div class="dnc-toolbar">
                 <p class="dnc-bantuan-field" style="margin:0;">
-                  Profil pengguna (<strong>Admin</strong>, <strong>Admin Keuangan</strong>, atau <strong>Panitia</strong> khusus pencatatan lomba) harus cocok dengan UID di Firebase Authentication (Email/Password).
+                  Kelola akun login (<strong>Admin</strong>, <strong>Admin Keuangan</strong>, atau <strong>Panitia</strong>) langsung dengan Email &amp; Password tanpa perlu menyalin UID dari Firebase Console.
                 </p>
                 <div class="dnc-header-aksi">
                   <button type="button" id="dnc-btn-tambah-pengguna" class="dnc-tombol dnc-tombol-primer">
@@ -1426,7 +1469,6 @@
                 <table class="dnc-tabel">
                   <thead>
                     <tr>
-                      <th>UID</th>
                       <th>Nama Lengkap</th>
                       <th>Email</th>
                       <th>Role</th>
@@ -1435,7 +1477,7 @@
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-pengguna">
-                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="5" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1533,6 +1575,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261222b"></script>
+  <script type="module" src="./app.js?v=20261223a"></script>
 </body>
 </html>

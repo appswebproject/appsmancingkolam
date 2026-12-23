@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261222c">
+  <link rel="stylesheet" href="./style.css?v=20261223d">
 </head>
 <body>
 
@@ -114,6 +114,20 @@
     </symbol>
     <symbol id="icon-star" viewBox="0 0 24 24">
       <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"/>
+    </symbol>
+    <symbol id="icon-volume" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      <path d="M19 5a10 10 0 0 1 0 14"/>
+    </symbol>
+    <symbol id="icon-volume-x" viewBox="0 0 24 24">
+      <path d="M11 5 6 9H2v6h4l5 4V5Z"/>
+      <path d="m22 9-6 6"/>
+      <path d="m16 9 6 6"/>
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
     </symbol>
   </svg>
 
@@ -562,14 +576,37 @@
             <div class="dnc-kartu dnc-tidak-cetak" style="margin-bottom:14px;">
               <div class="dnc-toolbar" style="margin-bottom:0;align-items:center;">
                 <div>
-                  <h2 class="dnc-kartu-judul" style="margin-bottom:2px;">Aturan Jendela Waktu Sesi 1</h2>
-                  <p class="dnc-kartu-sub" style="margin:0;">Otomatis atur durasi Sesi 1: <strong>SS</strong> (2 jam terakhir), <strong>Induk Bintang</strong> (1,5 jam terakhir), dan <strong>Induk Ekstra</strong> (1 jam terakhir).</p>
+                  <h2 class="dnc-kartu-judul" style="margin-bottom:2px;">Jadwal Otomatis 3 Sesi &amp; Notifikasi Suara</h2>
+                  <p class="dnc-kartu-sub" style="margin:0;"><strong>Sesi 1 (3 jam):</strong> SS (2 jam terakhir), Induk Bintang (1,5 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi 2 (2 jam):</strong> SS (1 jam terakhir) &bull; <strong>Sesi 3 (2 jam):</strong> Induk Bintang (1,5 jam terakhir), SS (1 jam terakhir).</p>
                 </div>
-                <button type="button" id="dnc-btn-terapkan-aturan-s1" class="dnc-tombol dnc-tombol-aksen">
-                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-clock"></use></svg>
-                  <span>Terapkan Aturan Sesi 1</span>
-                </button>
+                <div class="dnc-audio-bar">
+                  <button type="button" id="dnc-btn-terapkan-aturan-s1" class="dnc-tombol dnc-tombol-aksen">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-clock"></use></svg>
+                    <span>Terapkan Jadwal 3 Sesi</span>
+                  </button>
+                  <button type="button" id="dnc-btn-toggle-suara-timer" class="dnc-tombol dnc-audio-aktif" aria-pressed="true" title="Aktifkan atau bisukan suara pengumuman perpindahan kategori">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-volume"></use></svg>
+                    <span>Suara Aktif</span>
+                  </button>
+                  <button type="button" id="dnc-btn-tes-suara-timer" class="dnc-tombol dnc-tombol-sekunder" title="Uji bel dan pengumuman suara">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-bell"></use></svg>
+                    <span>Tes Suara</span>
+                  </button>
+                </div>
               </div>
+            </div>
+
+            <div id="dnc-banner-notif-kategori" class="dnc-notif-kategori-banner dnc-tidak-cetak" role="alert" aria-live="assertive">
+              <div class="dnc-notif-kategori-utama">
+                <span class="dnc-notif-kategori-ikon" aria-hidden="true">
+                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-bell"></use></svg>
+                </span>
+                <div class="dnc-notif-kategori-isi">
+                  <strong id="dnc-banner-notif-judul">Perpindahan Kategori</strong>
+                  <span id="dnc-banner-notif-pesan"></span>
+                </div>
+              </div>
+              <button type="button" id="dnc-banner-notif-tutup" class="dnc-notif-kategori-tutup">Tutup</button>
             </div>
 
             <div id="dnc-wadah-timer-sesi" class="dnc-grid-sesi">
@@ -1575,6 +1612,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261223b"></script>
+  <script type="module" src="./app.js?v=20261223d"></script>
 </body>
 </html>

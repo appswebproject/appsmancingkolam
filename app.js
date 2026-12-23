@@ -1,7 +1,7 @@
 // DigitalNetCare@copyright
 
 // ===== BLOK: DNC_CONFIG =====
-const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY PRODUKSI agar terhubung murni ke Firebase tanpa data dummy
+const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY PRODUKSI agar terhubung murni ke Firebase tanpa data dummy
 
 // PASTE FIREBASE CONFIG ANDA DI SINI
 const firebaseConfig = {
@@ -29,16 +29,27 @@ const COLLECTIONS = {
 };
 
 const STRUKTUR_SESI_STANDAR = [
-  { sesiKe: 'Sesi 1', kategoriList: ['SS', 'Induk Bintang', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi1Menit' },
-  { sesiKe: 'Sesi 2', kategoriList: ['SS'], kunciDurasi: 'defaultDurasiSesi2Menit' },
-  { sesiKe: 'Sesi 3', kategoriList: ['SS', 'Induk Bintang'], kunciDurasi: 'defaultDurasiSesi3Menit' }
+  { sesiKe: 'Sesi 1', kategoriList: ['SS', 'Induk Bintang', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi1Menit', durasiDefaultMenit: 180 },
+  { sesiKe: 'Sesi 2', kategoriList: ['SS'], kunciDurasi: 'defaultDurasiSesi2Menit', durasiDefaultMenit: 120 },
+  { sesiKe: 'Sesi 3', kategoriList: ['Induk Bintang', 'SS'], kunciDurasi: 'defaultDurasiSesi3Menit', durasiDefaultMenit: 120 }
 ];
 
-const ATURAN_JENDELA_SESI_1 = {
-  'SS': { durasiMenit: 120, label: '2 jam terakhir Sesi 1' },
-  'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi 1' },
-  'Induk Ekstra': { durasiMenit: 60, label: '1 jam terakhir Sesi 1' }
+const ATURAN_JENDELA_SESI = {
+  'Sesi 1': {
+    'SS': { durasiMenit: 120, label: '2 jam terakhir Sesi 1' },
+    'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi 1' },
+    'Induk Ekstra': { durasiMenit: 60, label: '1 jam terakhir Sesi 1' }
+  },
+  'Sesi 2': {
+    'SS': { durasiMenit: 60, label: '1 jam terakhir Sesi 2' }
+  },
+  'Sesi 3': {
+    'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi 3' },
+    'SS': { durasiMenit: 60, label: '1 jam terakhir Sesi 3' }
+  }
 };
+
+const ATURAN_JENDELA_SESI_1 = ATURAN_JENDELA_SESI['Sesi 1'];
 
 const PREVIEW_ADMIN_EMAIL = 'admin@preview.dnc';
 const PREVIEW_ADMIN_PASS = 'preview123';
@@ -325,6 +336,12 @@ const stateMemori = {
   chartArusKas: null,
   chartTopPoin: null,
   timerIntervalId: null,
+  suaraTimerAktif: (function () {
+    try { return localStorage.getItem('dnc_suara_timer_aktif') !== '0'; } catch (_) { return true; }
+  })(),
+  audioCtxTimer: null,
+  statusFaseSebelumnya: {},
+  notifTimerTerkirim: {},
   draftGambarLogin: ''
 };
 
@@ -1995,17 +2012,17 @@ function bukaFormJadwal(existing = null) {
         tampilkanToast('Jadwal lomba & sinkronisasi poin berhasil diperbarui.');
       } else {
         const lombaBaru = await dbCreate(COLLECTIONS.JADWAL, payload);
-        // Otomatis membuat 6 konfigurasi sesi & kategori standar
+        // Otomatis membuat 6 konfigurasi sesi & kategori standar sesuai jadwal 3 sesi
         for (const s of STRUKTUR_SESI_STANDAR) {
-          const durDefault = Number(cfg[s.kunciDurasi] || 120);
+          const durDefault = Number(cfg[s.kunciDurasi] || s.durasiDefaultMenit || 120);
           for (const kat of s.kategoriList) {
-            const aturanS1 = s.sesiKe === 'Sesi 1' ? ATURAN_JENDELA_SESI_1[kat] : null;
+            const aturanJ = ATURAN_JENDELA_SESI[s.sesiKe]?.[kat] || null;
             await dbCreate(COLLECTIONS.SESI_KATEGORI, {
               lombaId: lombaBaru.id,
               sesiKe: s.sesiKe,
               kategori: kat,
               durasiMenit: durDefault,
-              aturanMulaiAkhirMenit: aturanS1 ? aturanS1.durasiMenit : null,
+              aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
               waktuMulai: null,
               waktuSelesaiTarget: null,
               sisaDetikJeda: null,
@@ -2211,7 +2228,9 @@ async function muatDetailLombaM3(lombaId) {
   sinkronSelectKategori('dnc-tangkapan-sesi', 'dnc-tangkapan-kategori');
   sinkronSelectKategori('dnc-juara-sesi', 'dnc-juara-kategori');
   renderPreviewPoinTangkapan();
+  perbaruiTombolSuaraTimer();
   renderTimerSesiM3();
+  sinkronkanBaselineFaseTimer();
   renderBannerJendelaSesi1();
   renderTabelTangkapanM3();
   renderPapanJuaraM3();
@@ -2234,45 +2253,373 @@ function hitungSisaDetikTimer(sk) {
   return Math.max(0, Math.round(Number(sk.durasiMenit || 0) * 60));
 }
 
-function evaluasiJendelaSesi1(sk, sisaDetik) {
-  if (!sk || sk.sesiKe !== 'Sesi 1') return null;
-  const aturanBase = ATURAN_JENDELA_SESI_1[sk.kategori];
-  const menitAturan = Number(sk.aturanMulaiAkhirMenit || 0) > 0
+function dapatkanAudioCtxTimer() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!stateMemori.audioCtxTimer) {
+      stateMemori.audioCtxTimer = new Ctx();
+    }
+    if (stateMemori.audioCtxTimer.state === 'suspended') {
+      stateMemori.audioCtxTimer.resume().catch(() => {});
+    }
+    return stateMemori.audioCtxTimer;
+  } catch (_) {
+    return null;
+  }
+}
+
+function bukaKunciAudioTimer() {
+  dapatkanAudioCtxTimer();
+}
+
+function perbaruiTombolSuaraTimer() {
+  const btn = $('dnc-btn-toggle-suara-timer');
+  if (!btn) return;
+  const aktif = Boolean(stateMemori.suaraTimerAktif);
+  btn.classList.toggle('dnc-audio-aktif', aktif);
+  btn.classList.toggle('dnc-audio-bisu', !aktif);
+  btn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+  btn.innerHTML = aktif
+    ? '<svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-volume"></use></svg><span>Suara Aktif</span>'
+    : '<svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-volume-x"></use></svg><span>Suara Bisu</span>';
+}
+
+function toggleSuaraTimer() {
+  stateMemori.suaraTimerAktif = !stateMemori.suaraTimerAktif;
+  try {
+    localStorage.setItem('dnc_suara_timer_aktif', stateMemori.suaraTimerAktif ? '1' : '0');
+  } catch (_) {}
+  perbaruiTombolSuaraTimer();
+  if (stateMemori.suaraTimerAktif) {
+    bukaKunciAudioTimer();
+    putarBelNotifikasi('mulai');
+    tampilkanToast('Notifikasi suara perpindahan kategori diaktifkan.');
+  } else {
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (_) {}
+    tampilkanToast('Notifikasi suara dibisukan (notifikasi visual tetap aktif).', 'info');
+  }
+}
+
+function putarBelNotifikasi(jenis = 'pindah') {
+  if (!stateMemori.suaraTimerAktif) return;
+  const ctx = dapatkanAudioCtxTimer();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime + 0.02;
+    let pola = [
+      { freq: 587.33, offset: 0.0, dur: 0.16, vol: 0.22 },
+      { freq: 783.99, offset: 0.16, dur: 0.18, vol: 0.24 },
+      { freq: 1046.5, offset: 0.34, dur: 0.34, vol: 0.26 }
+    ];
+    if (jenis === 'mulai') {
+      pola = [
+        { freq: 523.25, offset: 0.0, dur: 0.15, vol: 0.2 },
+        { freq: 783.99, offset: 0.16, dur: 0.28, vol: 0.24 }
+      ];
+    } else if (jenis === 'selesai') {
+      pola = [
+        { freq: 880.0, offset: 0.0, dur: 0.18, vol: 0.24 },
+        { freq: 659.25, offset: 0.2, dur: 0.18, vol: 0.24 },
+        { freq: 523.25, offset: 0.4, dur: 0.35, vol: 0.26 },
+        { freq: 880.0, offset: 0.82, dur: 0.18, vol: 0.22 },
+        { freq: 523.25, offset: 1.02, dur: 0.4, vol: 0.24 }
+      ];
+    }
+    pola.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, now + n.offset);
+      gain.gain.setValueAtTime(0.0001, now + n.offset);
+      gain.gain.linearRampToValueAtTime(n.vol, now + n.offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.offset);
+      osc.stop(now + n.offset + n.dur + 0.03);
+    });
+  } catch (_) {}
+}
+
+function ucapkanPengumumanTimer(teks) {
+  if (!stateMemori.suaraTimerAktif || !teks) return;
+  try {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(String(teks));
+    utt.lang = 'id-ID';
+    utt.rate = 0.96;
+    utt.pitch = 1.0;
+    utt.volume = 1.0;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const idVoice = voices.find(v => /^id(-|_|$)/i.test(v.lang || ''));
+    if (idVoice) utt.voice = idVoice;
+    window.speechSynthesis.speak(utt);
+  } catch (_) {}
+}
+
+function tampilkanBannerNotifKategori(judul, pesan, opsi = {}) {
+  const banner = $('dnc-banner-notif-kategori');
+  const judulEl = $('dnc-banner-notif-judul');
+  const pesanEl = $('dnc-banner-notif-pesan');
+  if (!banner || !judulEl || !pesanEl) return;
+  judulEl.textContent = judul || 'Perpindahan Kategori';
+  pesanEl.textContent = pesan || '';
+  banner.classList.toggle('selesai-sesi', Boolean(opsi.selesaiSesi));
+  banner.classList.add('muncul');
+}
+
+function tutupBannerNotifKategori() {
+  const banner = $('dnc-banner-notif-kategori');
+  if (!banner) return;
+  banner.classList.remove('muncul', 'selesai-sesi');
+}
+
+function picuNotifikasiPerpindahanTimer({ judul, pesan, teksSuara, jenisBel = 'pindah', selesaiSesi = false }) {
+  tampilkanBannerNotifKategori(judul, pesan, { selesaiSesi });
+  tampilkanToast(`${judul} — ${pesan}`, selesaiSesi ? 'sukses' : 'info');
+  if (stateMemori.suaraTimerAktif) {
+    putarBelNotifikasi(jenisBel);
+    const delayMs = jenisBel === 'selesai' ? 1450 : 580;
+    setTimeout(() => ucapkanPengumumanTimer(teksSuara || `${judul}. ${pesan}`), delayMs);
+  }
+}
+
+function ujiSuaraNotifikasiTimer() {
+  bukaKunciAudioTimer();
+  const sebelumnyaBisu = !stateMemori.suaraTimerAktif;
+  if (sebelumnyaBisu) {
+    stateMemori.suaraTimerAktif = true;
+    try { localStorage.setItem('dnc_suara_timer_aktif', '1'); } catch (_) {}
+    perbaruiTombolSuaraTimer();
+  }
+  picuNotifikasiPerpindahanTimer({
+    judul: 'Tes Notifikasi & Suara Timer',
+    pesan: 'Bel peringatan dan pengumuman suara perpindahan kategori berfungsi normal.',
+    teksSuara: 'Tes suara aktif. Pengumuman perpindahan kategori lomba pemancingan siap digunakan.',
+    jenisBel: 'pindah',
+    selesaiSesi: false
+  });
+}
+
+function dapatkanAturanJendelaKategori(sesiKe, kategori, sk) {
+  const aturanBase = ATURAN_JENDELA_SESI[sesiKe]?.[kategori] || null;
+  const menitAturan = Number(sk?.aturanMulaiAkhirMenit || 0) > 0
     ? Number(sk.aturanMulaiAkhirMenit)
     : (aturanBase ? aturanBase.durasiMenit : 0);
   if (!(menitAturan > 0)) return null;
-  const aturan = {
-    durasiMenit: menitAturan,
-    label: aturanBase && aturanBase.durasiMenit === menitAturan
-      ? aturanBase.label
-      : `${menitAturan} mnt terakhir Sesi 1`
-  };
-  const batasDetik = aturan.durasiMenit * 60;
+  const label = aturanBase && aturanBase.durasiMenit === menitAturan
+    ? aturanBase.label
+    : `${formatLabelDurasi(menitAturan)} terakhir ${sesiKe}`;
+  return { durasiMenit: menitAturan, label };
+}
 
-  if (sk.statusKategori === 'Berjalan') {
+function dapatkanDaftarSkSesi(sesiKe) {
+  const sesiDef = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  const daftar = stateMemori.sesiKategori.filter(x => x.sesiKe === sesiKe);
+  if (!sesiDef) return daftar;
+  return sesiDef.kategoriList
+    .map(kat => daftar.find(x => x.kategori === kat))
+    .filter(Boolean);
+}
+
+function dapatkanMasterTimerSesi(sesiKe) {
+  const sesiDef = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  const docs = dapatkanDaftarSkSesi(sesiKe);
+  const cfg = dapatkanPengaturanDefault();
+  const defaultDur = sesiDef ? Number(cfg[sesiDef.kunciDurasi] || sesiDef.durasiDefaultMenit || 120) : 120;
+
+  if (docs.length === 0) {
+    return {
+      sesiKe,
+      sesiDef,
+      docs: [],
+      masterSk: null,
+      statusKategori: 'Belum Mulai',
+      durasiMenit: defaultDur,
+      sisaDetik: Math.round(defaultDur * 60),
+      waktuMulai: null,
+      waktuSelesaiTarget: null,
+      persenProgres: 0
+    };
+  }
+
+  const running = docs.find(d => d.statusKategori === 'Berjalan' && d.waktuSelesaiTarget);
+  const paused = docs.find(d => d.statusKategori === 'Dijeda');
+  const done = docs.every(d => d.statusKategori === 'Selesai') ? docs[0] : null;
+  const masterSk = running || paused || done || docs[0];
+
+  const semuaDurasi = docs.map(d => Number(d.durasiMenit || 0)).filter(n => n > 0);
+  const durasiUniform = semuaDurasi.length > 0 && semuaDurasi.every(n => Math.abs(n - semuaDurasi[0]) < 0.01);
+  const durasiMenit = running || paused
+    ? Number(masterSk.durasiMenit || defaultDur)
+    : (durasiUniform ? semuaDurasi[0] : Math.max(defaultDur, ...semuaDurasi));
+
+  let sisaDetik = hitungSisaDetikTimer(masterSk);
+  if (masterSk.statusKategori === 'Belum Mulai' && !durasiUniform) {
+    sisaDetik = Math.round(durasiMenit * 60);
+  }
+
+  const totalDetik = Math.max(1, Math.round(durasiMenit * 60));
+  let persenProgres = 0;
+  if (masterSk.statusKategori === 'Selesai') {
+    persenProgres = 100;
+  } else if (masterSk.statusKategori === 'Berjalan' || masterSk.statusKategori === 'Dijeda') {
+    persenProgres = Math.min(100, Math.max(0, Math.round(((totalDetik - Math.max(0, sisaDetik)) / totalDetik) * 100)));
+  }
+
+  return {
+    sesiKe,
+    sesiDef,
+    docs,
+    masterSk,
+    statusKategori: masterSk.statusKategori || 'Belum Mulai',
+    durasiMenit,
+    sisaDetik,
+    waktuMulai: masterSk.waktuMulai || null,
+    waktuSelesaiTarget: masterSk.waktuSelesaiTarget || null,
+    persenProgres
+  };
+}
+
+function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
+  const aturan = dapatkanAturanJendelaKategori(sesiKe, kategori, sk);
+  if (!aturan) return null;
+  const batasDetik = Math.round(aturan.durasiMenit * 60);
+  const statusSesi = masterInfo ? masterInfo.statusKategori : 'Belum Mulai';
+  const sisaDetik = masterInfo ? masterInfo.sisaDetik : batasDetik;
+
+  if (statusSesi === 'Berjalan') {
     if (sisaDetik <= 0) {
-      return { kelas: 'lewat', teks: `Jendela ${aturan.label} selesai`, bannerKelas: 'peringatan', status: 'lewat', aturan };
+      return {
+        kelas: 'lewat',
+        teks: `Jendela ${aturan.label} selesai`,
+        teksStatus: 'Selesai',
+        bannerKelas: 'peringatan',
+        status: 'lewat',
+        aturan
+      };
     }
     if (sisaDetik > batasDetik) {
       const tunggu = formatCountdown(sisaDetik - batasDetik);
-      return { kelas: 'tunggu', teks: `Buka ${aturan.label} (${tunggu} lagi)`, bannerKelas: 'peringatan', status: 'tunggu', aturan };
+      return {
+        kelas: 'tunggu',
+        teks: `Buka ${aturan.label} (${tunggu} lagi)`,
+        teksStatus: `Tunggu ${tunggu}`,
+        bannerKelas: 'peringatan',
+        status: 'tunggu',
+        aturan
+      };
     }
-    return { kelas: 'aktif', teks: `Jendela Aktif · ${aturan.label}`, bannerKelas: 'sukses', status: 'aktif', aturan };
+    return {
+      kelas: 'aktif',
+      teks: `Jendela Aktif · ${aturan.label}`,
+      teksStatus: `AKTIF · ${formatCountdown(sisaDetik)}`,
+      bannerKelas: 'sukses',
+      status: 'aktif',
+      aturan
+    };
   }
-  if (sk.statusKategori === 'Dijeda') {
+  if (statusSesi === 'Dijeda') {
     if (sisaDetik <= 0) {
-      return { kelas: 'lewat', teks: `Dijeda · Waktu habis`, bannerKelas: 'peringatan', status: 'lewat', aturan };
+      return {
+        kelas: 'lewat',
+        teks: 'Dijeda · Waktu habis',
+        teksStatus: 'Waktu Habis',
+        bannerKelas: 'peringatan',
+        status: 'lewat',
+        aturan
+      };
     }
-    return { kelas: 'tunggu', teks: `Dijeda · Aturan ${aturan.label}`, bannerKelas: 'peringatan', status: 'jeda', aturan };
+    const sudahMasuk = sisaDetik <= batasDetik;
+    return {
+      kelas: 'tunggu',
+      teks: `Dijeda · Aturan ${aturan.label}`,
+      teksStatus: sudahMasuk ? `Dijeda · Aktif` : `Dijeda · Tunggu`,
+      bannerKelas: 'peringatan',
+      status: 'jeda',
+      aturan
+    };
   }
-  if (sk.statusKategori === 'Selesai') {
-    return { kelas: 'lewat', teks: `Ditutup · ${aturan.label}`, bannerKelas: 'peringatan', status: 'lewat', aturan };
+  if (statusSesi === 'Selesai') {
+    return {
+      kelas: 'lewat',
+      teks: `Ditutup · ${aturan.label}`,
+      teksStatus: 'Ditutup',
+      bannerKelas: 'peringatan',
+      status: 'lewat',
+      aturan
+    };
   }
-  return { kelas: '', teks: `Aturan: ${aturan.label} (${aturan.durasiMenit} mnt)`, bannerKelas: '', status: 'belum', aturan };
+  return {
+    kelas: '',
+    teks: `Aturan: ${aturan.label} (${aturan.durasiMenit} mnt)`,
+    teksStatus: 'Belum Mulai',
+    bannerKelas: '',
+    status: 'belum',
+    aturan
+  };
+}
+
+function evaluasiJendelaSesi1(sk, sisaDetik) {
+  if (!sk) return null;
+  const master = dapatkanMasterTimerSesi(sk.sesiKe);
+  const info = {
+    statusKategori: master.statusKategori,
+    sisaDetik: typeof sisaDetik === 'number' ? sisaDetik : master.sisaDetik
+  };
+  return evaluasiJendelaKategoriSesi(sk.sesiKe, sk.kategori, info, sk);
 }
 
 function evaluasiStatusJendelaSesi1(sk, sisaDetik) {
   return evaluasiJendelaSesi1(sk, sisaDetik);
+}
+
+function daftarFaseTerurutSesi(sesiDef, master) {
+  return sesiDef.kategoriList
+    .map(kat => {
+      const sk = master.docs.find(x => x.kategori === kat) || null;
+      const ev = evaluasiJendelaKategoriSesi(sesiDef.sesiKe, kat, master, sk);
+      return { kat, sk, ev };
+    })
+    .sort((a, b) => (b.ev?.aturan?.durasiMenit || 0) - (a.ev?.aturan?.durasiMenit || 0));
+}
+
+function teksRingkasFaseAktifSesi(sesiDef, master, faseList) {
+  if (master.statusKategori === 'Belum Mulai') {
+    return 'Siap dijalankan — klik Mulai untuk menjalankan seluruh kategori otomatis.';
+  }
+  if (master.statusKategori === 'Selesai') {
+    return `${sesiDef.sesiKe} telah ditandai selesai.`;
+  }
+  if (master.statusKategori === 'Berjalan' && master.sisaDetik <= 0) {
+    return `Waktu ${sesiDef.sesiKe} telah habis. Silakan klik Selesai atau Reset.`;
+  }
+  const aktifList = faseList.filter(f => f.ev && f.ev.status === 'aktif');
+  const tungguList = faseList.filter(f => f.ev && f.ev.status === 'tunggu');
+  if (master.statusKategori === 'Dijeda') {
+    const masukJeda = faseList.filter(f => f.ev && master.sisaDetik <= (f.ev.aturan.durasiMenit * 60));
+    if (masukJeda.length > 0) {
+      return `Dijeda saat kategori aktif: ${masukJeda.map(x => x.kat).join(', ')}.`;
+    }
+    return `Dijeda pada fase awal ${sesiDef.sesiKe}.`;
+  }
+  if (aktifList.length > 0) {
+    const berikutnya = tungguList[0];
+    const infoNext = berikutnya
+      ? ` • Berikutnya: ${berikutnya.kat} (${formatCountdown(Math.max(0, master.sisaDetik - berikutnya.ev.aturan.durasiMenit * 60))})`
+      : '';
+    return `Kategori Aktif: ${aktifList.map(x => x.kat).join(', ')}${infoNext}`;
+  }
+  if (tungguList.length > 0) {
+    const pertama = tungguList[0];
+    const sisaTunggu = formatCountdown(Math.max(0, master.sisaDetik - pertama.ev.aturan.durasiMenit * 60));
+    return `Fase Awal Sesi • ${pertama.kat} dibuka dalam ${sisaTunggu}`;
+  }
+  return `${sesiDef.sesiKe} sedang berjalan.`;
 }
 
 function renderBannerJendelaSesi1() {
@@ -2285,30 +2632,28 @@ function renderBannerJendelaSesi1() {
   }
   const sesi = $('dnc-tangkapan-sesi')?.value || 'Sesi 1';
   const kat = $('dnc-tangkapan-kategori')?.value || 'SS';
-  if (sesi !== 'Sesi 1' || !ATURAN_JENDELA_SESI_1[kat]) {
+  const master = dapatkanMasterTimerSesi(sesi);
+  const sk = master.docs.find(x => x.kategori === kat) || null;
+  const evalJ = evaluasiJendelaKategoriSesi(sesi, kat, master, sk);
+  if (!evalJ) {
     banner.className = 'dnc-info-jendela-banner dnc-disembunyikan';
     banner.innerHTML = '';
     return;
   }
 
-  const sk = stateMemori.sesiKategori.find(x => x.sesiKe === 'Sesi 1' && x.kategori === kat);
-  const sisa = sk ? hitungSisaDetikTimer(sk) : ATURAN_JENDELA_SESI_1[kat].durasiMenit * 60;
-  const evalJ = sk
-    ? evaluasiStatusJendelaSesi1(sk, sisa)
-    : { bannerKelas: '', status: 'belum', aturan: ATURAN_JENDELA_SESI_1[kat] };
-
+  const sisa = master.sisaDetik;
   let pesan = '';
   if (evalJ.status === 'aktif') {
-    pesan = `<strong>Jendela Sesi 1 — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu penimbangan: <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>.`;
+    pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu penimbangan: <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>.`;
   } else if (evalJ.status === 'tunggu') {
     const tunggu = formatCountdown(Math.max(0, sisa - evalJ.aturan.durasiMenit * 60));
-    pesan = `<strong>Belum Masuk Jendela ${esc(kat)}:</strong> Kategori ini berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi).`;
+    pesan = `<strong>Belum Masuk Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Kategori ini berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi).`;
   } else if (evalJ.status === 'jeda') {
-    pesan = `<strong>Timer Sesi 1 — ${esc(kat)} Sedang Dijeda</strong> (sisa <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>). Aturan berlaku: ${esc(evalJ.aturan.label)}.`;
+    pesan = `<strong>Timer ${esc(sesi)} Sedang Dijeda</strong> (sisa <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>). Aturan ${esc(kat)}: ${esc(evalJ.aturan.label)}.`;
   } else if (evalJ.status === 'lewat') {
-    pesan = `<strong>Perhatian:</strong> Timer Sesi 1 — ${esc(kat)} (${esc(evalJ.aturan.label)}) telah habis atau ditandai selesai.`;
+    pesan = `<strong>Perhatian:</strong> Timer ${esc(sesi)} — ${esc(kat)} (${esc(evalJ.aturan.label)}) telah habis atau ditandai selesai.`;
   } else {
-    pesan = `<strong>Aturan Jendela Sesi 1 — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (${evalJ.aturan.durasiMenit} menit). Timer kategori ini belum dimulai.`;
+    pesan = `<strong>Aturan Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (${evalJ.aturan.durasiMenit} menit). Timer ${esc(sesi)} belum dimulai.`;
   }
 
   banner.className = `dnc-info-jendela-banner${evalJ.bannerKelas ? ' ' + evalJ.bannerKelas : ''}`;
@@ -2320,108 +2665,152 @@ function renderTimerSesiM3() {
   if (!wadah) return;
 
   wadah.innerHTML = STRUKTUR_SESI_STANDAR.map(sesiDef => {
-    const itemsHtml = sesiDef.kategoriList.map(kat => {
-      const sk = stateMemori.sesiKategori.find(x => x.sesiKe === sesiDef.sesiKe && x.kategori === kat);
-      if (!sk) return '';
+    const master = dapatkanMasterTimerSesi(sesiDef.sesiKe);
+    const faseList = daftarFaseTerurutSesi(sesiDef, master);
+    const sisa = master.sisaDetik;
+    const seg = formatSegmenCountdown(sisa);
 
-      const sisa = hitungSisaDetikTimer(sk);
-      const seg = formatSegmenCountdown(sisa);
-      let cls = '';
-      let statusLabel = sk.statusKategori || 'Belum Mulai';
-      let badgeCls = 'dnc-badge-netral';
+    let cls = '';
+    let statusLabel = master.statusKategori || 'Belum Mulai';
+    let badgeCls = 'dnc-badge-netral';
 
-      if (sk.statusKategori === 'Berjalan') {
-        if (sisa <= 0) {
-          cls = 'habis';
-          statusLabel = 'Waktu Habis';
-          badgeCls = 'dnc-badge-peringatan';
-        } else {
-          cls = 'berjalan';
-          badgeCls = 'dnc-badge-primer';
-        }
-      } else if (sk.statusKategori === 'Dijeda') {
-        cls = 'jeda';
-        statusLabel = 'Dijeda';
-        badgeCls = 'dnc-badge-info';
-      } else if (sk.statusKategori === 'Selesai') {
-        cls = 'selesai';
-        badgeCls = 'dnc-badge-sukses';
-      }
-
-      const labelDur = formatLabelDurasi(sk.durasiMenit);
-      let infoMulai = `Durasi: ${labelDur}`;
-      if (sk.statusKategori === 'Berjalan' && sk.waktuMulai) {
-        infoMulai = `Mulai ${formatJam(sk.waktuMulai)} • Target ${formatJam(sk.waktuSelesaiTarget)}`;
-      } else if (sk.statusKategori === 'Dijeda') {
-        infoMulai = `Dijeda • Sisa ${formatCountdown(sisa)} dari ${labelDur}`;
-      } else if (sk.statusKategori === 'Selesai') {
-        infoMulai = `Selesai • Durasi diatur ${labelDur}`;
-      }
-
-      const evalS1 = evaluasiStatusJendelaSesi1(sk, sisa);
-      const pillHtml = evalS1
-        ? `<div class="dnc-timer-aturan-pill ${evalS1.kelas}" data-timer-pill>${esc(evalS1.teks)}</div>`
-        : '';
-
-      let tombolAksi = '';
-      if (sk.statusKategori === 'Berjalan') {
-        tombolAksi = `
-          <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="jeda-timer" data-id="${esc(sk.id)}">Jeda</button>
-          <button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="selesai-timer" data-id="${esc(sk.id)}">Selesai</button>
-          <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-timer" data-id="${esc(sk.id)}">Reset</button>`;
-      } else if (sk.statusKategori === 'Dijeda') {
-        tombolAksi = `
-          <button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="lanjut-timer" data-id="${esc(sk.id)}">Lanjutkan</button>
-          <button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="selesai-timer" data-id="${esc(sk.id)}">Selesai</button>
-          <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-timer" data-id="${esc(sk.id)}">Reset</button>`;
-      } else if (sk.statusKategori === 'Selesai') {
-        tombolAksi = `
-          <button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="mulai-timer" data-id="${esc(sk.id)}">Mulai Ulang</button>
-          <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-timer" data-id="${esc(sk.id)}">Reset</button>`;
+    if (master.statusKategori === 'Berjalan') {
+      if (sisa <= 0) {
+        cls = 'habis';
+        statusLabel = 'Waktu Habis';
+        badgeCls = 'dnc-badge-peringatan';
       } else {
-        tombolAksi = `<button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="mulai-timer" data-id="${esc(sk.id)}">Mulai</button>`;
+        cls = 'berjalan';
+        badgeCls = 'dnc-badge-primer';
       }
+    } else if (master.statusKategori === 'Dijeda') {
+      cls = 'jeda';
+      statusLabel = 'Dijeda';
+      badgeCls = 'dnc-badge-info';
+    } else if (master.statusKategori === 'Selesai') {
+      cls = 'selesai';
+      badgeCls = 'dnc-badge-sukses';
+    }
 
+    const labelDur = formatLabelDurasi(master.durasiMenit);
+    let infoMulai = `Total Durasi: ${labelDur}`;
+    if (master.statusKategori === 'Berjalan' && master.waktuMulai) {
+      infoMulai = `Mulai ${formatJam(master.waktuMulai)} • Target Selesai ${formatJam(master.waktuSelesaiTarget)}`;
+    } else if (master.statusKategori === 'Dijeda') {
+      infoMulai = `Dijeda • Sisa ${formatCountdown(sisa)} dari ${labelDur}`;
+    } else if (master.statusKategori === 'Selesai') {
+      infoMulai = `Selesai • Total durasi ${labelDur}`;
+    }
+
+    const infoFaseAktif = teksRingkasFaseAktifSesi(sesiDef, master, faseList);
+
+    let tombolAksi = '';
+    if (master.statusKategori === 'Berjalan') {
+      tombolAksi = `
+        <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="jeda-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Jeda</button>
+        <button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="selesai-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Selesai</button>
+        <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Reset</button>`;
+    } else if (master.statusKategori === 'Dijeda') {
+      tombolAksi = `
+        <button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="lanjut-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Lanjutkan</button>
+        <button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="selesai-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Selesai</button>
+        <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Reset</button>`;
+    } else if (master.statusKategori === 'Selesai') {
+      tombolAksi = `
+        <button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="mulai-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Mulai Ulang</button>
+        <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="reset-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Reset</button>`;
+    } else {
+      tombolAksi = `<button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="mulai-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Mulai ${esc(sesiDef.sesiKe)}</button>`;
+    }
+
+    const timelineHtml = faseList.map(({ kat, ev }) => {
+      const faseCls = ev?.kelas || '';
+      const aturanTeks = ev?.aturan?.label || 'Sepanjang sesi';
+      const statusFaseTeks = ev?.teksStatus || 'Belum Mulai';
       return `
-        <div class="dnc-item-timer ${cls}" data-timer-id="${esc(sk.id)}">
-          <div class="dnc-timer-atas">
-            <span class="dnc-timer-kategori">${esc(kat)}</span>
-            <span class="dnc-badge ${badgeCls}" data-timer-badge>${esc(statusLabel)}</span>
+        <div class="dnc-fase-item ${faseCls}" data-fase-sesi="${esc(sesiDef.sesiKe)}" data-fase-kat="${esc(kat)}">
+          <div class="dnc-fase-info">
+            <span class="dnc-fase-nama">${esc(kat)}</span>
+            <span class="dnc-fase-aturan">${esc(aturanTeks)}</span>
           </div>
-          ${pillHtml}
-          <div class="dnc-timer-segmen" data-timer-clock>
-            <div class="dnc-timer-kotak">
-              <strong data-timer-jam>${esc(seg.jam)}</strong>
-              <span class="dnc-timer-satuan">Jam</span>
-            </div>
-            <span class="dnc-timer-pisah">:</span>
-            <div class="dnc-timer-kotak">
-              <strong data-timer-menit>${esc(seg.menit)}</strong>
-              <span class="dnc-timer-satuan">Menit</span>
-            </div>
-            <span class="dnc-timer-pisah">:</span>
-            <div class="dnc-timer-kotak">
-              <strong data-timer-detik>${esc(seg.detik)}</strong>
-              <span class="dnc-timer-satuan">Detik</span>
-            </div>
-          </div>
-          <div class="dnc-timer-meta">${esc(infoMulai)}</div>
-          <div class="dnc-timer-aksi">
-            ${tombolAksi}
-            <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="set-durasi-timer" data-id="${esc(sk.id)}">Atur Durasi</button>
-          </div>
+          <span class="dnc-fase-status" data-fase-status>${esc(statusFaseTeks)}</span>
         </div>`;
     }).join('');
 
     return `
-      <div class="dnc-kartu-sesi">
+      <div class="dnc-kartu-sesi" data-kartu-sesi="${esc(sesiDef.sesiKe)}">
         <div class="dnc-sesi-judul">
           <span>${esc(sesiDef.sesiKe)}</span>
-          <span class="dnc-badge dnc-badge-info">${sesiDef.kategoriList.length} Kategori</span>
+          <span class="dnc-badge dnc-badge-info">${esc(labelDur)} · ${sesiDef.kategoriList.length} Kategori</span>
         </div>
-        ${itemsHtml}
+
+        <div class="dnc-sesi-master ${cls}" data-sesi-master="${esc(sesiDef.sesiKe)}">
+          <div class="dnc-timer-atas">
+            <span class="dnc-timer-kategori">Timer Utama ${esc(sesiDef.sesiKe)}</span>
+            <span class="dnc-badge ${badgeCls}" data-sesi-badge>${esc(statusLabel)}</span>
+          </div>
+
+          <div class="dnc-timer-segmen">
+            <div class="dnc-timer-kotak">
+              <strong data-sesi-jam>${esc(seg.jam)}</strong>
+              <span class="dnc-timer-satuan">Jam</span>
+            </div>
+            <span class="dnc-timer-pisah">:</span>
+            <div class="dnc-timer-kotak">
+              <strong data-sesi-menit>${esc(seg.menit)}</strong>
+              <span class="dnc-timer-satuan">Menit</span>
+            </div>
+            <span class="dnc-timer-pisah">:</span>
+            <div class="dnc-timer-kotak">
+              <strong data-sesi-detik>${esc(seg.detik)}</strong>
+              <span class="dnc-timer-satuan">Detik</span>
+            </div>
+          </div>
+
+          <div class="dnc-sesi-progres" aria-hidden="true">
+            <div class="dnc-sesi-progres-isi" data-sesi-progres style="width:${master.persenProgres}%;"></div>
+          </div>
+
+          <div class="dnc-sesi-aktif-info" data-sesi-aktif-info>${esc(infoFaseAktif)}</div>
+          <div class="dnc-timer-meta">${esc(infoMulai)}</div>
+
+          <div class="dnc-timer-aksi">
+            ${tombolAksi}
+            <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="set-durasi-sesi" data-sesi="${esc(sesiDef.sesiKe)}">Atur Durasi</button>
+          </div>
+        </div>
+
+        <div class="dnc-sesi-timeline">
+          <div class="dnc-sesi-timeline-judul">Timeline Kategori Otomatis</div>
+          ${timelineHtml}
+        </div>
       </div>`;
   }).join('');
+}
+
+function sinkronkanBaselineFaseTimer() {
+  const lombaId = stateMemori.lombaAktifM3;
+  if (!lombaId) return;
+  for (const sesiDef of STRUKTUR_SESI_STANDAR) {
+    const master = dapatkanMasterTimerSesi(sesiDef.sesiKe);
+    const sesiKey = `${lombaId}__${sesiDef.sesiKe}__SESI_HABIS`;
+    stateMemori.statusFaseSebelumnya[sesiKey] = (master.statusKategori === 'Berjalan' && master.sisaDetik <= 0) ? 'habis' : master.statusKategori;
+    const faseList = daftarFaseTerurutSesi(sesiDef, master);
+    for (const { kat, ev } of faseList) {
+      const fKey = `${lombaId}__${sesiDef.sesiKe}__${kat}`;
+      stateMemori.statusFaseSebelumnya[fKey] = ev ? ev.status : 'belum';
+    }
+  }
+}
+
+function hapusTrackerNotifSesi(lombaId, sesiKe) {
+  const prefix = `${lombaId}__${sesiKe}__`;
+  Object.keys(stateMemori.notifTimerTerkirim).forEach(k => {
+    if (k.startsWith(prefix)) delete stateMemori.notifTimerTerkirim[k];
+  });
+  Object.keys(stateMemori.statusFaseSebelumnya).forEach(k => {
+    if (k.startsWith(prefix)) delete stateMemori.statusFaseSebelumnya[k];
+  });
 }
 
 function aktifkanIntervalTimerM3() {
@@ -2430,204 +2819,377 @@ function aktifkanIntervalTimerM3() {
     stateMemori.timerIntervalId = null;
   }
   stateMemori.timerIntervalId = setInterval(() => {
-    if (stateMemori.menuAktif !== 'DNC-M3') return;
+    const lombaId = stateMemori.lombaAktifM3;
+    if (!lombaId) return;
+
     let adaBerjalan = false;
-    for (const sk of stateMemori.sesiKategori) {
-      if (sk.statusKategori !== 'Berjalan' || !sk.waktuSelesaiTarget) continue;
+    for (const sesiDef of STRUKTUR_SESI_STANDAR) {
+      const master = dapatkanMasterTimerSesi(sesiDef.sesiKe);
+      if (master.statusKategori !== 'Berjalan' || !master.waktuSelesaiTarget) continue;
       adaBerjalan = true;
-      const box = document.querySelector(`[data-timer-id="${sk.id}"]`);
-      if (!box) continue;
-      const jamEl = box.querySelector('[data-timer-jam]');
-      const mntEl = box.querySelector('[data-timer-menit]');
-      const dtkEl = box.querySelector('[data-timer-detik]');
-      const badge = box.querySelector('[data-timer-badge]');
-      const pill = box.querySelector('[data-timer-pill]');
-      const sisa = hitungSisaDetikTimer(sk);
+
+      const sisa = master.sisaDetik;
       const seg = formatSegmenCountdown(sisa);
-      if (jamEl) jamEl.textContent = seg.jam;
-      if (mntEl) mntEl.textContent = seg.menit;
-      if (dtkEl) dtkEl.textContent = seg.detik;
+      const faseList = daftarFaseTerurutSesi(sesiDef, master);
 
-      if (sisa <= 0) {
-        if (badge) {
-          badge.textContent = 'Waktu Habis';
-          badge.className = 'dnc-badge dnc-badge-peringatan';
+      // Update tampilan DOM jika halaman M3 aktif
+      if (stateMemori.menuAktif === 'DNC-M3') {
+        const box = document.querySelector(`[data-sesi-master="${sesiDef.sesiKe}"]`);
+        if (box) {
+          const jamEl = box.querySelector('[data-sesi-jam]');
+          const mntEl = box.querySelector('[data-sesi-menit]');
+          const dtkEl = box.querySelector('[data-sesi-detik]');
+          const badge = box.querySelector('[data-sesi-badge]');
+          const prog = box.querySelector('[data-sesi-progres]');
+          const infoEl = box.querySelector('[data-sesi-aktif-info]');
+
+          if (jamEl) jamEl.textContent = seg.jam;
+          if (mntEl) mntEl.textContent = seg.menit;
+          if (dtkEl) dtkEl.textContent = seg.detik;
+          if (prog) prog.style.width = `${master.persenProgres}%`;
+          if (infoEl) infoEl.textContent = teksRingkasFaseAktifSesi(sesiDef, master, faseList);
+
+          if (sisa <= 0) {
+            if (badge) {
+              badge.textContent = 'Waktu Habis';
+              badge.className = 'dnc-badge dnc-badge-peringatan';
+            }
+            box.className = 'dnc-sesi-master habis';
+          } else {
+            if (badge) {
+              badge.textContent = 'Berjalan';
+              badge.className = 'dnc-badge dnc-badge-primer';
+            }
+            box.className = 'dnc-sesi-master berjalan';
+          }
         }
-        box.className = 'dnc-item-timer habis';
-      } else {
-        box.className = 'dnc-item-timer berjalan';
+
+        const kartu = document.querySelector(`[data-kartu-sesi="${sesiDef.sesiKe}"]`);
+        if (kartu) {
+          for (const { kat, ev } of faseList) {
+            const item = kartu.querySelector(`[data-fase-kat="${kat}"]`);
+            if (!item || !ev) continue;
+            item.className = `dnc-fase-item ${ev.kelas || ''}`;
+            const stEl = item.querySelector('[data-fase-status]');
+            if (stEl) stEl.textContent = ev.teksStatus;
+          }
+        }
       }
 
-      if (pill) {
-        const evalS1 = evaluasiStatusJendelaSesi1(sk, sisa);
-        if (evalS1) {
-          pill.className = `dnc-timer-aturan-pill ${evalS1.kelas}`;
-          pill.textContent = evalS1.teks;
+      // Deteksi perpindahan kategori otomatis (tunggu/belum -> aktif)
+      for (const { kat, ev } of faseList) {
+        if (!ev) continue;
+        const fKey = `${lombaId}__${sesiDef.sesiKe}__${kat}`;
+        const prev = stateMemori.statusFaseSebelumnya[fKey];
+        const notifKey = `${fKey}__${master.waktuMulai || 'run'}`;
+        if ((prev === 'tunggu' || prev === 'belum') && ev.status === 'aktif' && !stateMemori.notifTimerTerkirim[notifKey]) {
+          stateMemori.notifTimerTerkirim[notifKey] = true;
+          const labelDurasi = formatLabelDurasi(ev.aturan.durasiMenit);
+          picuNotifikasiPerpindahanTimer({
+            judul: `${sesiDef.sesiKe}: Kategori ${kat} Dimulai!`,
+            pesan: `Memasuki ${ev.aturan.label}. Penimbangan kategori ${kat} resmi dibuka (sisa ${formatCountdown(sisa)}).`,
+            teksSuara: `Perhatian. ${sesiDef.sesiKe} memasuki kategori ${kat}. Sisa waktu ${labelDurasi}. Penimbangan kategori ${kat} resmi dibuka.`,
+            jenisBel: 'pindah',
+            selesaiSesi: false
+          });
         }
+        stateMemori.statusFaseSebelumnya[fKey] = ev.status;
       }
+
+      // Deteksi waktu sesi berakhir (sisa <= 0)
+      const sesiKey = `${lombaId}__${sesiDef.sesiKe}__SESI_HABIS`;
+      const prevSesi = stateMemori.statusFaseSebelumnya[sesiKey];
+      const notifSesiKey = `${sesiKey}__${master.waktuMulai || 'run'}`;
+      if (prevSesi !== 'habis' && sisa <= 0 && !stateMemori.notifTimerTerkirim[notifSesiKey]) {
+        stateMemori.notifTimerTerkirim[notifSesiKey] = true;
+        picuNotifikasiPerpindahanTimer({
+          judul: `Waktu ${sesiDef.sesiKe} Telah Habis!`,
+          pesan: `Seluruh kategori pada ${sesiDef.sesiKe} telah selesai. Silakan tuntaskan penimbangan akhir.`,
+          teksSuara: `Perhatian. Waktu ${sesiDef.sesiKe} telah berakhir. Silakan selesaikan penimbangan akhir.`,
+          jenisBel: 'selesai',
+          selesaiSesi: true
+        });
+      }
+      stateMemori.statusFaseSebelumnya[sesiKey] = sisa <= 0 ? 'habis' : 'Berjalan';
     }
-    if (adaBerjalan) renderBannerJendelaSesi1();
+
+    if (adaBerjalan && stateMemori.menuAktif === 'DNC-M3') {
+      renderBannerJendelaSesi1();
+    }
   }, 1000);
 }
 
-async function aksiMulaiTimer(skId) {
-  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk) return;
-  const mulai = new Date();
-  const target = new Date(mulai.getTime() + Number(sk.durasiMenit || 120) * 60000);
-  await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
-    waktuMulai: mulai.toISOString(),
-    waktuSelesaiTarget: target.toISOString(),
-    sisaDetikJeda: null,
-    statusKategori: 'Berjalan'
-  });
-  await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast(`Timer ${sk.sesiKe} - ${sk.kategori} dimulai (${sk.durasiMenit} menit).`);
+async function pastikanDokumenSesiAda(sesiKe) {
+  const lombaId = stateMemori.lombaAktifM3;
+  if (!lombaId) return [];
+  const sesiDef = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  if (!sesiDef) return [];
+  const cfg = dapatkanPengaturanDefault();
+  const durDefault = Number(cfg[sesiDef.kunciDurasi] || sesiDef.durasiDefaultMenit || 120);
+
+  let docs = dapatkanDaftarSkSesi(sesiKe);
+  for (const kat of sesiDef.kategoriList) {
+    if (!docs.some(d => d.kategori === kat)) {
+      const aturanJ = ATURAN_JENDELA_SESI[sesiKe]?.[kat] || null;
+      const created = await dbCreate(COLLECTIONS.SESI_KATEGORI, {
+        lombaId,
+        sesiKe,
+        kategori: kat,
+        durasiMenit: durDefault,
+        aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+        waktuMulai: null,
+        waktuSelesaiTarget: null,
+        sisaDetikJeda: null,
+        statusKategori: 'Belum Mulai'
+      });
+      stateMemori.sesiKategori.push(created);
+    }
+  }
+  return dapatkanDaftarSkSesi(sesiKe);
 }
 
-async function aksiJedaTimer(skId) {
-  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk || sk.statusKategori !== 'Berjalan') return;
-  const sisa = Math.max(0, hitungSisaDetikTimer(sk));
-  await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+async function aksiMulaiSesi(sesiKe) {
+  if (!stateMemori.lombaAktifM3) {
+    tampilkanToast('Pilih jadwal lomba terlebih dahulu.', 'info');
+    return;
+  }
+  bukaKunciAudioTimer();
+  const docs = await pastikanDokumenSesiAda(sesiKe);
+  if (docs.length === 0) return;
+
+  const master = dapatkanMasterTimerSesi(sesiKe);
+  const durasiMenit = Number(master.durasiMenit || 120);
+  const mulai = new Date();
+  const target = new Date(mulai.getTime() + durasiMenit * 60000);
+
+  hapusTrackerNotifSesi(stateMemori.lombaAktifM3, sesiKe);
+
+  await Promise.all(docs.map(sk => {
+    const aturanJ = dapatkanAturanJendelaKategori(sesiKe, sk.kategori, sk);
+    return dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+      durasiMenit,
+      aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+      waktuMulai: mulai.toISOString(),
+      waktuSelesaiTarget: target.toISOString(),
+      sisaDetikJeda: null,
+      statusKategori: 'Berjalan'
+    });
+  }));
+
+  await muatDetailLombaM3(stateMemori.lombaAktifM3);
+  const labelDur = formatLabelDurasi(durasiMenit);
+  picuNotifikasiPerpindahanTimer({
+    judul: `${sesiKe} Dimulai (${labelDur})`,
+    pesan: `Timer utama ${sesiKe} berjalan otomatis. Notifikasi akan berbunyi saat setiap kategori terbuka.`,
+    teksSuara: `Perhatian. ${sesiKe} dimulai dengan durasi ${labelDur}.`,
+    jenisBel: 'mulai',
+    selesaiSesi: false
+  });
+}
+
+async function aksiJedaSesi(sesiKe) {
+  const docs = dapatkanDaftarSkSesi(sesiKe);
+  if (docs.length === 0) return;
+  const master = dapatkanMasterTimerSesi(sesiKe);
+  if (master.statusKategori !== 'Berjalan') return;
+  const sisa = Math.max(0, master.sisaDetik);
+
+  await Promise.all(docs.map(sk => dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
     sisaDetikJeda: sisa,
     waktuSelesaiTarget: null,
     statusKategori: 'Dijeda'
-  });
+  })));
   await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast(`Timer ${sk.sesiKe} - ${sk.kategori} dijeda (sisa ${formatCountdown(sisa)}).`, 'info');
+  tampilkanToast(`Timer ${sesiKe} dijeda (sisa ${formatCountdown(sisa)}).`, 'info');
 }
 
-async function aksiLanjutTimer(skId) {
-  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk || sk.statusKategori !== 'Dijeda') return;
-  const sisa = Math.max(0, hitungSisaDetikTimer(sk));
+async function aksiLanjutSesi(sesiKe) {
+  bukaKunciAudioTimer();
+  const docs = dapatkanDaftarSkSesi(sesiKe);
+  if (docs.length === 0) return;
+  const master = dapatkanMasterTimerSesi(sesiKe);
+  if (master.statusKategori !== 'Dijeda') return;
+  const sisa = Math.max(0, master.sisaDetik);
   if (sisa <= 0) {
     tampilkanToast('Sisa waktu sudah habis. Gunakan Reset atau Mulai Ulang.', 'info');
     return;
   }
   const now = new Date();
   const target = new Date(now.getTime() + sisa * 1000);
-  await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+
+  await Promise.all(docs.map(sk => dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
     waktuMulai: sk.waktuMulai || now.toISOString(),
     waktuSelesaiTarget: target.toISOString(),
     sisaDetikJeda: null,
     statusKategori: 'Berjalan'
-  });
+  })));
   await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast(`Timer ${sk.sesiKe} - ${sk.kategori} dilanjutkan.`);
+  tampilkanToast(`Timer ${sesiKe} dilanjutkan (sisa ${formatCountdown(sisa)}).`);
 }
 
-async function aksiResetTimer(skId) {
-  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk) return;
-  await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+async function aksiResetSesi(sesiKe) {
+  const docs = dapatkanDaftarSkSesi(sesiKe);
+  if (docs.length === 0) return;
+  const master = dapatkanMasterTimerSesi(sesiKe);
+  hapusTrackerNotifSesi(stateMemori.lombaAktifM3, sesiKe);
+
+  await Promise.all(docs.map(sk => dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+    durasiMenit: master.durasiMenit,
     waktuMulai: null,
     waktuSelesaiTarget: null,
     sisaDetikJeda: null,
     statusKategori: 'Belum Mulai'
-  });
+  })));
   await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast(`Timer ${sk.sesiKe} - ${sk.kategori} direset ke ${sk.durasiMenit} menit.`, 'info');
+  tampilkanToast(`Timer ${sesiKe} direset ke ${formatLabelDurasi(master.durasiMenit)}.`, 'info');
+}
+
+async function aksiSelesaiSesi(sesiKe) {
+  const docs = dapatkanDaftarSkSesi(sesiKe);
+  if (docs.length === 0) return;
+  await Promise.all(docs.map(sk => dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+    waktuSelesaiTarget: null,
+    sisaDetikJeda: 0,
+    statusKategori: 'Selesai'
+  })));
+  await muatDetailLombaM3(stateMemori.lombaAktifM3);
+  tampilkanToast(`${sesiKe} ditandai selesai.`);
+}
+
+async function aksiMulaiTimer(skId) {
+  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
+  if (sk) return aksiMulaiSesi(sk.sesiKe);
+}
+
+async function aksiJedaTimer(skId) {
+  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
+  if (sk) return aksiJedaSesi(sk.sesiKe);
+}
+
+async function aksiLanjutTimer(skId) {
+  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
+  if (sk) return aksiLanjutSesi(sk.sesiKe);
+}
+
+async function aksiResetTimer(skId) {
+  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
+  if (sk) return aksiResetSesi(sk.sesiKe);
 }
 
 async function aksiSelesaiTimer(skId) {
   const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk) return;
-  await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
-    waktuSelesaiTarget: null,
-    sisaDetikJeda: 0,
-    statusKategori: 'Selesai'
-  });
-  await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast(`Timer ${sk.sesiKe} - ${sk.kategori} ditandai selesai.`);
+  if (sk) return aksiSelesaiSesi(sk.sesiKe);
 }
 
-async function terapkanAturanSesi1() {
+async function terapkanJadwal3Sesi() {
   if (!stateMemori.lombaAktifM3) {
     tampilkanToast('Pilih jadwal lomba terlebih dahulu.', 'info');
     return;
   }
-  const daftarKat = Object.keys(ATURAN_JENDELA_SESI_1);
-  for (const kat of daftarKat) {
-    const menit = ATURAN_JENDELA_SESI_1[kat].durasiMenit;
-    const sk = stateMemori.sesiKategori.find(x => x.sesiKe === 'Sesi 1' && x.kategori === kat);
-    if (sk) {
-      const patch = {
-        durasiMenit: menit,
-        aturanMulaiAkhirMenit: menit
-      };
-      if (sk.statusKategori === 'Berjalan' && sk.waktuMulai) {
-        patch.waktuSelesaiTarget = new Date(keTimestampMs(sk.waktuMulai) + menit * 60000).toISOString();
-        patch.sisaDetikJeda = null;
-      } else if (sk.statusKategori === 'Dijeda') {
-        patch.sisaDetikJeda = menit * 60;
+  const lombaId = stateMemori.lombaAktifM3;
+
+  for (const sesiDef of STRUKTUR_SESI_STANDAR) {
+    const durSesi = sesiDef.durasiDefaultMenit;
+    const master = dapatkanMasterTimerSesi(sesiDef.sesiKe);
+
+    for (const kat of sesiDef.kategoriList) {
+      const aturanJ = ATURAN_JENDELA_SESI[sesiDef.sesiKe]?.[kat] || null;
+      const menitJendela = aturanJ ? aturanJ.durasiMenit : null;
+      const sk = stateMemori.sesiKategori.find(x => x.sesiKe === sesiDef.sesiKe && x.kategori === kat);
+
+      if (sk) {
+        const patch = {
+          durasiMenit: durSesi,
+          aturanMulaiAkhirMenit: menitJendela
+        };
+        if (master.statusKategori === 'Berjalan' && master.waktuMulai) {
+          patch.waktuMulai = master.waktuMulai;
+          patch.waktuSelesaiTarget = new Date(keTimestampMs(master.waktuMulai) + durSesi * 60000).toISOString();
+          patch.sisaDetikJeda = null;
+          patch.statusKategori = 'Berjalan';
+        } else if (master.statusKategori === 'Dijeda') {
+          patch.sisaDetikJeda = Math.min(Math.max(0, master.sisaDetik), durSesi * 60);
+          patch.waktuSelesaiTarget = null;
+          patch.statusKategori = 'Dijeda';
+        }
+        await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, patch);
+      } else {
+        await dbCreate(COLLECTIONS.SESI_KATEGORI, {
+          lombaId,
+          sesiKe: sesiDef.sesiKe,
+          kategori: kat,
+          durasiMenit: durSesi,
+          aturanMulaiAkhirMenit: menitJendela,
+          waktuMulai: master.statusKategori === 'Berjalan' ? master.waktuMulai : null,
+          waktuSelesaiTarget: master.statusKategori === 'Berjalan' && master.waktuMulai
+            ? new Date(keTimestampMs(master.waktuMulai) + durSesi * 60000).toISOString()
+            : null,
+          sisaDetikJeda: master.statusKategori === 'Dijeda' ? Math.min(Math.max(0, master.sisaDetik), durSesi * 60) : null,
+          statusKategori: master.statusKategori === 'Selesai' ? 'Selesai' : (master.statusKategori || 'Belum Mulai')
+        });
       }
-      await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, patch);
-    } else {
-      await dbCreate(COLLECTIONS.SESI_KATEGORI, {
-        lombaId: stateMemori.lombaAktifM3,
-        sesiKe: 'Sesi 1',
-        kategori: kat,
-        durasiMenit: menit,
-        aturanMulaiAkhirMenit: menit,
-        waktuMulai: null,
-        waktuSelesaiTarget: null,
-        sisaDetikJeda: null,
-        statusKategori: 'Belum Mulai'
-      });
     }
   }
-  await muatDetailLombaM3(stateMemori.lombaAktifM3);
-  tampilkanToast('Aturan Sesi 1 diterapkan: SS (120 mnt), Induk Bintang (90 mnt), Induk Ekstra (60 mnt).');
+
+  await muatDetailLombaM3(lombaId);
+  tampilkanToast('Jadwal 3 sesi diterapkan: Sesi 1 (3 jam), Sesi 2 (2 jam), Sesi 3 (2 jam).');
+}
+
+async function terapkanAturanSesi1() {
+  return await terapkanJadwal3Sesi();
 }
 
 async function aksiTerapkanAturanSesi1() {
-  return await terapkanAturanSesi1();
+  return await terapkanJadwal3Sesi();
 }
 
-function bukaModalDurasiTimer(skId) {
-  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
-  if (!sk) return;
+async function bukaModalDurasiSesi(sesiKe) {
+  if (!stateMemori.lombaAktifM3) return;
+  const sesiDef = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  if (!sesiDef) return;
+  const docs = await pastikanDokumenSesiAda(sesiKe);
+  const master = dapatkanMasterTimerSesi(sesiKe);
 
-  const totalDetikAwal = Math.max(0, Math.round(Number(sk.durasiMenit || 0) * 60));
+  const totalDetikAwal = Math.max(0, Math.round(Number(master.durasiMenit || 0) * 60));
   const segDur = formatSegmenCountdown(totalDetikAwal);
-  const sedangAktif = sk.statusKategori === 'Berjalan' || sk.statusKategori === 'Dijeda';
-  const sisaDetikAwal = Math.max(0, hitungSisaDetikTimer(sk));
+  const sedangAktif = master.statusKategori === 'Berjalan' || master.statusKategori === 'Dijeda';
+  const sisaDetikAwal = Math.max(0, master.sisaDetik);
   const segSisa = formatSegmenCountdown(sisaDetikAwal);
 
   const fields = [
-    { name: 'durJam', label: 'Durasi — Jam', type: 'number', required: false, min: 0, step: 1, value: Number(segDur.jam), help: 'Isi durasi penuh dalam format Jam, Menit, dan Detik.' },
-    { name: 'durMenit', label: 'Durasi — Menit', type: 'number', required: false, min: 0, step: 1, value: Number(segDur.menit) },
-    { name: 'durDetik', label: 'Durasi — Detik', type: 'number', required: false, min: 0, step: 1, value: Number(segDur.detik) }
+    { name: 'durJam', label: `Total Durasi ${sesiKe} — Jam`, type: 'number', required: false, min: 0, step: 1, value: Number(segDur.jam), help: 'Mengatur total durasi sesi untuk semua kategori di dalam sesi ini.' },
+    { name: 'durMenit', label: `Total Durasi ${sesiKe} — Menit`, type: 'number', required: false, min: 0, step: 1, value: Number(segDur.menit) },
+    { name: 'durDetik', label: `Total Durasi ${sesiKe} — Detik`, type: 'number', required: false, min: 0, step: 1, value: Number(segDur.detik) }
   ];
 
   if (sedangAktif) {
     fields.push(
-      { name: 'sesuaikanSisa', label: `Sesuaikan sisa waktu aktif saat ini (status: ${sk.statusKategori})`, type: 'checkbox', value: true, help: 'Jika dicentang, hitungan mundur langsung mengikuti Sisa Jam/Menit/Detik di bawah.' },
+      { name: 'sesuaikanSisa', label: `Sesuaikan sisa waktu aktif saat ini (status: ${master.statusKategori})`, type: 'checkbox', value: true, help: 'Jika dicentang, hitungan mundur langsung mengikuti Sisa Jam/Menit/Detik di bawah.' },
       { name: 'sisaJam', label: 'Sisa Waktu — Jam', type: 'number', required: false, min: 0, step: 1, value: Number(segSisa.jam) },
       { name: 'sisaMenit', label: 'Sisa Waktu — Menit', type: 'number', required: false, min: 0, step: 1, value: Number(segSisa.menit) },
       { name: 'sisaDetik', label: 'Sisa Waktu — Detik', type: 'number', required: false, min: 0, step: 1, value: Number(segSisa.detik) }
     );
   }
 
-  if (sk.sesiKe === 'Sesi 1') {
-    const aturanDef = ATURAN_JENDELA_SESI_1[sk.kategori]?.durasiMenit || 0;
+  sesiDef.kategoriList.forEach((kat, idx) => {
+    const sk = docs.find(x => x.kategori === kat);
+    const aturanDef = ATURAN_JENDELA_SESI[sesiKe]?.[kat]?.durasiMenit || 0;
+    const nilaiSaatIni = Number(sk?.aturanMulaiAkhirMenit || aturanDef);
     fields.push({
-      name: 'aturanMulaiAkhirMenit',
-      label: 'Aturan Jendela Akhir Sesi 1 (Menit)',
+      name: `aturanKat_${idx}`,
+      label: `Jendela Kategori ${kat} (Menit Terakhir)`,
       type: 'number',
       required: false,
       min: 0,
       step: 1,
-      value: Number(sk.aturanMulaiAkhirMenit || aturanDef),
-      help: 'Kosongkan atau isi 0 untuk menonaktifkan penanda jendela akhir. Standar: SS 120, Induk Bintang 90, Induk Ekstra 60.'
+      value: nilaiSaatIni,
+      help: `Kategori ${kat} akan otomatis aktif pada ${nilaiSaatIni || aturanDef} menit terakhir ${sesiKe}.`
     });
-  }
+  });
 
   bukaModalFormDnc({
-    judul: `Atur Durasi ${sk.sesiKe} - ${sk.kategori}`,
-    teksSimpan: 'Simpan Durasi',
+    judul: `Atur Durasi & Jadwal ${sesiKe}`,
+    teksSimpan: 'Simpan Pengaturan Sesi',
     fields,
     onSubmit: async val => {
       const dJam = Math.max(0, Math.floor(Number(val.durJam || 0)));
@@ -2635,16 +3197,11 @@ function bukaModalDurasiTimer(skId) {
       const dDtk = Math.max(0, Math.floor(Number(val.durDetik || 0)));
       const totalDurDetik = (dJam * 3600) + (dMnt * 60) + dDtk;
       if (totalDurDetik <= 0) {
-        throw new Error('Total durasi harus lebih dari 0 detik.');
+        throw new Error('Total durasi sesi harus lebih dari 0 detik.');
       }
 
       const durasiMenitBaru = Number((totalDurDetik / 60).toFixed(4));
-      const patch = { durasiMenit: durasiMenitBaru };
-
-      if (sk.sesiKe === 'Sesi 1') {
-        const menitAturan = Math.max(0, Math.floor(Number(val.aturanMulaiAkhirMenit || 0)));
-        patch.aturanMulaiAkhirMenit = menitAturan > 0 ? menitAturan : null;
-      }
+      const basePatch = { durasiMenit: durasiMenitBaru };
 
       if (sedangAktif) {
         if (val.sesuaikanSisa) {
@@ -2652,28 +3209,43 @@ function bukaModalDurasiTimer(skId) {
           const sMnt = Math.max(0, Math.floor(Number(val.sisaMenit || 0)));
           const sDtk = Math.max(0, Math.floor(Number(val.sisaDetik || 0)));
           const totalSisaDetik = (sJam * 3600) + (sMnt * 60) + sDtk;
-          if (sk.statusKategori === 'Berjalan') {
+          if (master.statusKategori === 'Berjalan') {
             const now = Date.now();
-            patch.waktuSelesaiTarget = new Date(now + totalSisaDetik * 1000).toISOString();
-            patch.waktuMulai = sk.waktuMulai || new Date(now).toISOString();
-            patch.sisaDetikJeda = null;
+            basePatch.waktuSelesaiTarget = new Date(now + totalSisaDetik * 1000).toISOString();
+            basePatch.waktuMulai = master.waktuMulai || new Date(now).toISOString();
+            basePatch.sisaDetikJeda = null;
           } else {
-            patch.sisaDetikJeda = totalSisaDetik;
-            patch.waktuSelesaiTarget = null;
+            basePatch.sisaDetikJeda = totalSisaDetik;
+            basePatch.waktuSelesaiTarget = null;
           }
-        } else if (sk.statusKategori === 'Berjalan' && sk.waktuMulai) {
-          patch.waktuSelesaiTarget = new Date(keTimestampMs(sk.waktuMulai) + totalDurDetik * 1000).toISOString();
-          patch.sisaDetikJeda = null;
-        } else if (sk.statusKategori === 'Dijeda') {
-          patch.sisaDetikJeda = Math.min(sisaDetikAwal, totalDurDetik);
+        } else if (master.statusKategori === 'Berjalan' && master.waktuMulai) {
+          basePatch.waktuSelesaiTarget = new Date(keTimestampMs(master.waktuMulai) + totalDurDetik * 1000).toISOString();
+          basePatch.sisaDetikJeda = null;
+        } else if (master.statusKategori === 'Dijeda') {
+          basePatch.sisaDetikJeda = Math.min(sisaDetikAwal, totalDurDetik);
         }
       }
 
-      await dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, patch);
+      await Promise.all(sesiDef.kategoriList.map((kat, idx) => {
+        const sk = docs.find(x => x.kategori === kat);
+        if (!sk) return Promise.resolve();
+        const menitAturan = Math.max(0, Math.floor(Number(val[`aturanKat_${idx}`] || 0)));
+        return dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
+          ...basePatch,
+          aturanMulaiAkhirMenit: menitAturan > 0 ? menitAturan : null
+        });
+      }));
+
+      hapusTrackerNotifSesi(stateMemori.lombaAktifM3, sesiKe);
       await muatDetailLombaM3(stateMemori.lombaAktifM3);
-      tampilkanToast(`Durasi ${sk.sesiKe} - ${sk.kategori} diatur ke ${formatLabelDurasi(durasiMenitBaru)}.`);
+      tampilkanToast(`Durasi & jadwal ${sesiKe} diatur ke ${formatLabelDurasi(durasiMenitBaru)}.`);
     }
   });
+}
+
+function bukaModalDurasiTimer(skId) {
+  const sk = stateMemori.sesiKategori.find(x => x.id === skId);
+  if (sk) return bukaModalDurasiSesi(sk.sesiKe);
 }
 
 function renderPreviewPoinTangkapan() {
@@ -4207,6 +4779,12 @@ function pasangEventListenerDnc() {
     else if (act === 'hapus-jadwal') hapusJadwalLomba(id);
     else if (act === 'edit-pemancing') bukaFormPemancing(stateMemori.pemancing.find(p => p.id === id));
     else if (act === 'hapus-pemancing') hapusPemancing(id);
+    else if (act === 'mulai-sesi') denganLoading(btn, '...', () => aksiMulaiSesi(btn.dataset.sesi));
+    else if (act === 'jeda-sesi') denganLoading(btn, '...', () => aksiJedaSesi(btn.dataset.sesi));
+    else if (act === 'lanjut-sesi') denganLoading(btn, '...', () => aksiLanjutSesi(btn.dataset.sesi));
+    else if (act === 'reset-sesi') denganLoading(btn, '...', () => aksiResetSesi(btn.dataset.sesi));
+    else if (act === 'selesai-sesi') denganLoading(btn, '...', () => aksiSelesaiSesi(btn.dataset.sesi));
+    else if (act === 'set-durasi-sesi') bukaModalDurasiSesi(btn.dataset.sesi);
     else if (act === 'mulai-timer') denganLoading(btn, '...', () => aksiMulaiTimer(id));
     else if (act === 'jeda-timer') denganLoading(btn, '...', () => aksiJedaTimer(id));
     else if (act === 'lanjut-timer') denganLoading(btn, '...', () => aksiLanjutTimer(id));
@@ -4286,7 +4864,11 @@ function pasangEventListenerDnc() {
 
   // Tombol, Form & Filter Menu M3
   $('dnc-btn-refresh-m3').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m3'), 'Memuat...', () => muatDataM3(true)));
-  $('dnc-btn-terapkan-aturan-s1')?.addEventListener('click', () => denganLoading($('dnc-btn-terapkan-aturan-s1'), 'Menerapkan...', terapkanAturanSesi1));
+  $('dnc-btn-terapkan-aturan-s1')?.addEventListener('click', () => denganLoading($('dnc-btn-terapkan-aturan-s1'), 'Menerapkan...', terapkanJadwal3Sesi));
+  $('dnc-btn-toggle-suara-timer')?.addEventListener('click', toggleSuaraTimer);
+  $('dnc-btn-tes-suara-timer')?.addEventListener('click', ujiSuaraNotifikasiTimer);
+  $('dnc-banner-notif-tutup')?.addEventListener('click', tutupBannerNotifKategori);
+  perbaruiTombolSuaraTimer();
   $('dnc-btn-cetak-juara').addEventListener('click', () => {
     document.querySelector('[data-tab-target="m3-juara"]')?.click();
     setTimeout(() => window.print(), 150);

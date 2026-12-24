@@ -2437,6 +2437,238 @@ svg.dnc-ikon-besar {
   border-left-color: var(--accent);
 }
 
+/* --- Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4) --- */
+.dnc-hadiah-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.dnc-hadiah-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.dnc-hadiah-kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--primary);
+}
+.dnc-hadiah-kpi-card.panitia::before { background: var(--warning); }
+.dnc-hadiah-kpi-card.bersih {
+  background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%);
+  border-color: #BFDBFE;
+}
+.dnc-hadiah-kpi-card.bersih::before { background: var(--success); }
+.dnc-hadiah-kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dnc-hadiah-kpi-nilai {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.dnc-hadiah-kpi-card.panitia .dnc-hadiah-kpi-nilai { color: var(--warning); }
+.dnc-hadiah-kpi-card.bersih .dnc-hadiah-kpi-nilai { color: var(--success); }
+.dnc-hadiah-kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+.dnc-hadiah-param-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+.dnc-hadiah-param-inline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.dnc-hadiah-param-inline .dnc-input { flex: 1; min-width: 0; }
+
+.dnc-hadiah-kontrol-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.dnc-hadiah-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dnc-hadiah-switch:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.dnc-hadiah-switch input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.dnc-hadiah-switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+.dnc-hadiah-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.2s ease;
+}
+.dnc-hadiah-switch input[type="checkbox"]:checked + .dnc-hadiah-switch-track { background: var(--primary); }
+.dnc-hadiah-switch input[type="checkbox"]:checked + .dnc-hadiah-switch-track::after { transform: translateX(18px); }
+.dnc-hadiah-switch input[type="checkbox"]:focus-visible + .dnc-hadiah-switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.dnc-hadiah-switch-teks { display: flex; flex-direction: column; line-height: 1.25; }
+.dnc-hadiah-switch-teks strong { font-size: 13px; color: var(--text-main); }
+.dnc-hadiah-switch-teks span { font-size: 11.5px; color: var(--text-muted); }
+
+.dnc-hadiah-pembulatan-grup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dnc-hadiah-pembulatan-grup label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+.dnc-hadiah-pembulatan-grup .dnc-select { width: auto; min-width: 196px; }
+
+.dnc-hadiah-validasi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.dnc-hadiah-validasi.aman {
+  background: var(--success-soft);
+  border-color: #86EFAC;
+  color: #166534;
+}
+.dnc-hadiah-validasi.peringatan {
+  background: var(--warning-soft);
+  border-color: #FCD34D;
+  color: #92400E;
+}
+.dnc-hadiah-validasi.bahaya {
+  background: var(--danger-soft);
+  border-color: #FCA5A5;
+  color: #991B1B;
+}
+.dnc-hadiah-validasi-detail { font-size: 12px; font-weight: 500; opacity: 0.92; }
+
+.dnc-hadiah-input-sel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.dnc-hadiah-input-sel .dnc-input {
+  height: 36px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+}
+.dnc-hadiah-input-sel.angka .dnc-input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dnc-hadiah-input-prefix,
+.dnc-hadiah-input-suffix {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.dnc-hadiah-row-takterduga { background: #FFFBEB; }
+.dnc-hadiah-row-takterduga:hover td { background: #FEF3C7; }
+.dnc-hadiah-tag-auto {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--warning-soft);
+  color: #92400E;
+  border: 1px solid #FDE68A;
+  white-space: nowrap;
+}
+.dnc-hadiah-total-row td {
+  background: var(--primary-soft) !important;
+  border-top: 2px solid #93C5FD;
+  font-weight: 800;
+  color: var(--text-main);
+  font-size: 14px;
+}
+.dnc-hadiah-aksi-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.dnc-hadiah-aksi-kanan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* --- Cetak Laporan --- */
 .dnc-judul-cetak {
   display: none;
@@ -2522,6 +2754,15 @@ svg.dnc-ikon-besar {
 
   .dnc-login-panel-form {
     padding: 32px 28px;
+  }
+
+  .dnc-hadiah-kpi-grid,
+  .dnc-hadiah-param-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dnc-hadiah-kpi-card.bersih {
+    grid-column: 1 / -1;
   }
 }
 
@@ -3025,6 +3266,71 @@ svg.dnc-ikon-besar {
     font-size: 11px;
     padding: 4px 8px;
   }
+
+  /* Sub-Tab Perhitungan Hadiah di HP */
+  .dnc-hadiah-kpi-grid,
+  .dnc-hadiah-param-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .dnc-hadiah-kpi-nilai { font-size: 20px; }
+  .dnc-hadiah-param-inline,
+  .dnc-hadiah-kontrol-bar,
+  .dnc-hadiah-pembulatan-grup,
+  .dnc-hadiah-aksi-bar,
+  .dnc-hadiah-aksi-kanan {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .dnc-hadiah-switch { width: 100%; min-height: 48px; }
+  .dnc-hadiah-pembulatan-grup .dnc-select,
+  .dnc-hadiah-param-inline .dnc-tombol,
+  .dnc-hadiah-aksi-bar .dnc-tombol {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+  .dnc-hadiah-input-sel { max-width: 100%; justify-content: flex-end; }
+  .dnc-hadiah-input-sel .dnc-input {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .dnc-tabel tfoot,
+  .dnc-tabel tfoot tr,
+  .dnc-tabel tfoot td {
+    display: block;
+    width: 100%;
+  }
+  .dnc-tabel tfoot tr.dnc-hadiah-total-row {
+    background: var(--primary-soft);
+    border: 1px solid #93C5FD;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-top: 4px;
+  }
+  .dnc-tabel tfoot tr.dnc-hadiah-total-row td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-top: none;
+    border-bottom: 1px dashed #93C5FD;
+    text-align: right;
+  }
+  .dnc-tabel tfoot tr.dnc-hadiah-total-row td:last-child { border-bottom: none; }
+  .dnc-tabel tfoot tr.dnc-hadiah-total-row td::before {
+    content: attr(data-label);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--primary-hover);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+  }
+  .dnc-tabel tfoot tr.dnc-hadiah-total-row td.dnc-hadiah-total-kosong { display: none; }
 
   .dnc-footer {
     margin-top: 20px;

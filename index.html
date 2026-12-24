@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261224b">
+  <link rel="stylesheet" href="./style.css?v=20261224c">
 </head>
 <body>
 
@@ -1123,6 +1123,7 @@
             <button type="button" class="dnc-tab-btn aktif" data-tab-target="m4-klasemen">Klasemen Poin Series</button>
             <button type="button" class="dnc-tab-btn" data-tab-target="m4-series">Periode Series Event</button>
             <button type="button" class="dnc-tab-btn" data-tab-target="m4-event">Bobot &amp; Rincian Per Event</button>
+            <button type="button" class="dnc-tab-btn" data-tab-target="m4-hadiah">Perhitungan Hadiah</button>
           </div>
 
           <div id="panel-m4-klasemen" class="dnc-tab-panel aktif" data-tab-group="m4">
@@ -1240,6 +1241,138 @@
                     <tr><td colspan="5" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-m4-hadiah" class="dnc-tab-panel" data-tab-group="m4">
+            <div class="dnc-hadiah-kpi-grid">
+              <div class="dnc-hadiah-kpi-card">
+                <span class="dnc-hadiah-kpi-label">Total Saldo (Bruto)</span>
+                <strong id="dnc-hadiah-kpi-bruto" class="dnc-hadiah-kpi-nilai dnc-tabular">Rp 0</strong>
+                <span class="dnc-hadiah-kpi-sub">Jumlah Event &times; Biaya Event &times; Total Lapak</span>
+              </div>
+              <div class="dnc-hadiah-kpi-card panitia">
+                <span id="dnc-hadiah-kpi-panitia-label" class="dnc-hadiah-kpi-label">Potongan Panitia (10%)</span>
+                <strong id="dnc-hadiah-kpi-panitia" class="dnc-hadiah-kpi-nilai dnc-tabular">Rp 0</strong>
+                <span class="dnc-hadiah-kpi-sub">Alokasi biaya operasional &amp; penyelenggaraan</span>
+              </div>
+              <div class="dnc-hadiah-kpi-card bersih">
+                <span class="dnc-hadiah-kpi-label">Saldo Bersih (Prize Pool)</span>
+                <strong id="dnc-hadiah-kpi-bersih" class="dnc-hadiah-kpi-nilai dnc-tabular">Rp 0</strong>
+                <span class="dnc-hadiah-kpi-sub">Dana akhir yang dibagi ke seluruh kategori hadiah</span>
+              </div>
+            </div>
+
+            <div class="dnc-kartu" style="margin-bottom:16px;">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Parameter Sumber Dana Hadiah Tahunan</h2>
+                  <p class="dnc-kartu-sub">Ubah angka di bawah untuk menghitung ulang total saldo dan distribusi seluruh kategori secara langsung.</p>
+                </div>
+              </div>
+
+              <div class="dnc-hadiah-param-grid">
+                <div class="dnc-grup-field" style="margin-bottom:0;">
+                  <label class="dnc-label" for="dnc-hadiah-jumlah-event">Jumlah Event</label>
+                  <div class="dnc-hadiah-param-inline">
+                    <input type="number" id="dnc-hadiah-jumlah-event" class="dnc-input dnc-tabular" min="0" step="1" value="312" inputmode="numeric">
+                    <button type="button" id="dnc-btn-sinkron-event-hadiah" class="dnc-tombol dnc-tombol-sekunder" title="Sinkronkan dengan jumlah event aktual dari jadwal lomba">
+                      <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                      <span>Sinkron</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="dnc-grup-field" style="margin-bottom:0;">
+                  <label class="dnc-label" for="dnc-hadiah-biaya-event">Biaya per Event (Rp)</label>
+                  <input type="number" id="dnc-hadiah-biaya-event" class="dnc-input dnc-tabular" min="0" step="1000" value="20000" inputmode="numeric">
+                </div>
+
+                <div class="dnc-grup-field" style="margin-bottom:0;">
+                  <label class="dnc-label" for="dnc-hadiah-total-lapak">Total Lapak</label>
+                  <input type="number" id="dnc-hadiah-total-lapak" class="dnc-input dnc-tabular" min="0" step="1" value="60" inputmode="numeric">
+                </div>
+
+                <div class="dnc-grup-field" style="margin-bottom:0;">
+                  <label class="dnc-label" for="dnc-hadiah-persen-panitia">Potongan Panitia (%)</label>
+                  <input type="number" id="dnc-hadiah-persen-panitia" class="dnc-input dnc-tabular" min="0" max="100" step="0.01" value="10" inputmode="decimal">
+                </div>
+              </div>
+
+              <div class="dnc-hadiah-kontrol-bar">
+                <label class="dnc-hadiah-switch" for="dnc-hadiah-auto-balance">
+                  <input type="checkbox" id="dnc-hadiah-auto-balance" checked>
+                  <span class="dnc-hadiah-switch-track" aria-hidden="true"></span>
+                  <span class="dnc-hadiah-switch-teks">
+                    <strong>Auto-Balance Biaya Tak Terduga</strong>
+                    <span>Otomatis menyerap sisa atau selisih pembulatan agar total pas 100%</span>
+                  </span>
+                </label>
+
+                <div class="dnc-hadiah-pembulatan-grup">
+                  <label for="dnc-hadiah-pembulatan">Pembulatan Nominal:</label>
+                  <select id="dnc-hadiah-pembulatan" class="dnc-select">
+                    <option value="0">Tanpa Pembulatan</option>
+                    <option value="50000">Kelipatan Rp 50.000</option>
+                    <option value="100000">Kelipatan Rp 100.000</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="dnc-kartu">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Distribusi Kategori Hadiah Tahunan</h2>
+                  <p class="dnc-kartu-sub">Edit <strong>Persentase (%)</strong> atau <strong>Nominal (Rp)</strong> secara dua arah. Seluruh baris otomatis tersinkron ke Saldo Bersih.</p>
+                </div>
+              </div>
+
+              <div id="dnc-hadiah-validasi-box" class="dnc-hadiah-validasi aman" role="status" aria-live="polite">
+                <span>Memuat perhitungan hadiah...</span>
+              </div>
+
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th style="width:56px;">No</th>
+                      <th>Kategori Hadiah</th>
+                      <th style="width:190px;">Persentase (%)</th>
+                      <th style="width:220px;">Nominal Hadiah (Rp)</th>
+                      <th style="width:100px;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-hadiah">
+                    <tr><td colspan="5" class="dnc-tabel-kosong">Memuat kategori hadiah...</td></tr>
+                  </tbody>
+                  <tfoot>
+                    <tr class="dnc-hadiah-total-row">
+                      <td colspan="2" class="dnc-hadiah-total-kosong">Total Distribusi Hadiah</td>
+                      <td id="dnc-hadiah-total-persen" data-label="Total Persentase" class="dnc-tabular" style="text-align:right;">0,00%</td>
+                      <td id="dnc-hadiah-total-nominal" data-label="Total Nominal" class="dnc-tabular" style="text-align:right;">Rp 0</td>
+                      <td class="dnc-hadiah-total-kosong"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="dnc-hadiah-aksi-bar">
+                <button type="button" id="dnc-btn-tambah-hadiah" class="dnc-tombol dnc-tombol-sekunder">
+                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                  <span>Tambah Kategori</span>
+                </button>
+                <div class="dnc-hadiah-aksi-kanan">
+                  <button type="button" id="dnc-btn-reset-hadiah" class="dnc-tombol dnc-tombol-sekunder">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                    <span>Reset Preset Default</span>
+                  </button>
+                  <button type="button" id="dnc-btn-simpan-hadiah" class="dnc-tombol dnc-tombol-primer">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
+                    <span>Simpan Konfigurasi</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1773,6 +1906,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261224b"></script>
+  <script type="module" src="./app.js?v=20261224c"></script>
 </body>
 </html>

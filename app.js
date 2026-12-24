@@ -342,7 +342,8 @@ const stateMemori = {
   audioCtxTimer: null,
   statusFaseSebelumnya: {},
   notifTimerTerkirim: {},
-  draftGambarLogin: ''
+  draftGambarLogin: '',
+  hadiahTahunan: null
 };
 
 function tandaiSemuaKotor(...menus) {
@@ -1192,6 +1193,28 @@ if (IS_PREVIEW) {
         defaultPoinInduk1: 5,
         defaultPoinInduk2: 4,
         defaultPoinInduk3: 3
+      },
+      {
+        id: 'hadiah_tahunan',
+        dibuat: new Date().toISOString(),
+        jumlahEvent: 312,
+        biayaEvent: 20000,
+        totalLapak: 60,
+        persenPanitia: 10,
+        autoBalance: true,
+        pembulatan: 0,
+        kategori: [
+          { id: 'hd-1', nama: 'Juara 1 Klasemen Poin', persen: 25, nominal: 84240000, isTakTerduga: false },
+          { id: 'hd-2', nama: 'Juara 2 Klasemen Poin', persen: 18, nominal: 60652800, isTakTerduga: false },
+          { id: 'hd-3', nama: 'Juara 3 Klasemen Poin', persen: 13, nominal: 43804800, isTakTerduga: false },
+          { id: 'hd-4', nama: 'Juara 4 Klasemen Poin', persen: 9, nominal: 30326400, isTakTerduga: false },
+          { id: 'hd-5', nama: 'Juara 5 Klasemen Poin', persen: 7, nominal: 23587200, isTakTerduga: false },
+          { id: 'hd-6', nama: 'Harapan 1–5 (Total)', persen: 10, nominal: 33696000, isTakTerduga: false },
+          { id: 'hd-7', nama: 'Ikan Induk Terberat Tahunan', persen: 6, nominal: 20217600, isTakTerduga: false },
+          { id: 'hd-8', nama: 'Nominasi Total Korang Tahunan', persen: 4, nominal: 13478400, isTakTerduga: false },
+          { id: 'hd-9', nama: 'Doorprize & Apresiasi Peserta', persen: 3, nominal: 10108800, isTakTerduga: false },
+          { id: 'hd-10', nama: 'Biaya Tak Terduga', persen: 5, nominal: 16848000, isTakTerduga: true }
+        ]
       }
     ],
     series_event: [
@@ -4120,16 +4143,18 @@ function renderPapanJuaraM3() {
 // ===== BLOK: DNC_M4_EVENT_POIN =====
 async function muatDataM4(paksa = false) {
   if (sudahDimuat['DNC-M4'] && !paksa) return;
-  const [jadwal, pemancing, tangkapan, seriesEvent] = await Promise.all([
+  const [jadwal, pemancing, tangkapan, seriesEvent, hadiahDoc] = await Promise.all([
     dbList(COLLECTIONS.JADWAL, { limit: 200 }),
     dbList(COLLECTIONS.PEMANCING, { limit: 300 }),
     dbList(COLLECTIONS.TANGKAPAN, { limit: 400 }),
-    dbList(COLLECTIONS.SERIES, { limit: 100 })
+    dbList(COLLECTIONS.SERIES, { limit: 100 }),
+    dbGetById(COLLECTIONS.PENGATURAN, DOC_HADIAH_TAHUNAN).catch(() => null)
   ]);
   stateMemori.jadwal = jadwal;
   stateMemori.pemancing = pemancing;
   stateMemori.tangkapan = tangkapan;
   stateMemori.seriesEvent = seriesEvent;
+  stateMemori.hadiahTahunan = normalisasiKonfigurasiHadiah(hadiahDoc);
 
   isiFilterTahunKlasemen();
   isiFilterSeriesKlasemen();
@@ -4137,6 +4162,7 @@ async function muatDataM4(paksa = false) {
   renderTabelSeriesM4();
   renderKlasemenM4();
   renderDetailEventM4();
+  renderKalkulatorHadiahM4();
   sudahDimuat['DNC-M4'] = true;
 }
 
@@ -4602,6 +4628,489 @@ function bukaModalBobotEvent() {
       await muatDataM4(true);
       tampilkanToast('Bobot poin Induk 1–3 dan klasemen event berhasil diperbarui.');
     }
+  });
+}
+
+// --- Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4) ---
+const DOC_HADIAH_TAHUNAN = 'hadiah_tahunan';
+
+function buatPresetHadiahDefault() {
+  const dasar = {
+    jumlahEvent: 312,
+    biayaEvent: 20000,
+    totalLapak: 60,
+    persenPanitia: 10,
+    autoBalance: true,
+    pembulatan: 0,
+    kategori: [
+      { id: 'hd-1', nama: 'Juara 1 Klasemen Poin', persen: 25, nominal: 0, isTakTerduga: false },
+      { id: 'hd-2', nama: 'Juara 2 Klasemen Poin', persen: 18, nominal: 0, isTakTerduga: false },
+      { id: 'hd-3', nama: 'Juara 3 Klasemen Poin', persen: 13, nominal: 0, isTakTerduga: false },
+      { id: 'hd-4', nama: 'Juara 4 Klasemen Poin', persen: 9, nominal: 0, isTakTerduga: false },
+      { id: 'hd-5', nama: 'Juara 5 Klasemen Poin', persen: 7, nominal: 0, isTakTerduga: false },
+      { id: 'hd-6', nama: 'Harapan 1–5 (Total)', persen: 10, nominal: 0, isTakTerduga: false },
+      { id: 'hd-7', nama: 'Ikan Induk Terberat Tahunan', persen: 6, nominal: 0, isTakTerduga: false },
+      { id: 'hd-8', nama: 'Nominasi Total Korang Tahunan', persen: 4, nominal: 0, isTakTerduga: false },
+      { id: 'hd-9', nama: 'Doorprize & Apresiasi Peserta', persen: 3, nominal: 0, isTakTerduga: false },
+      { id: 'hd-10', nama: 'Biaya Tak Terduga', persen: 5, nominal: 0, isTakTerduga: true }
+    ]
+  };
+  hitungUlangSemuaHadiah(dasar);
+  return dasar;
+}
+
+function normalisasiKonfigurasiHadiah(doc) {
+  if (!doc || !Array.isArray(doc.kategori) || doc.kategori.length === 0) {
+    return buatPresetHadiahDefault();
+  }
+  const pembulatanValid = [0, 50000, 100000];
+  const pembulatanNum = Number(doc.pembulatan || 0);
+  const cfg = {
+    jumlahEvent: Math.max(0, Math.round(Number(doc.jumlahEvent ?? 312) || 0)),
+    biayaEvent: Math.max(0, Math.round(Number(doc.biayaEvent ?? 20000) || 0)),
+    totalLapak: Math.max(0, Math.round(Number(doc.totalLapak ?? 60) || 0)),
+    persenPanitia: Math.min(100, Math.max(0, Number(doc.persenPanitia ?? 10) || 0)),
+    autoBalance: doc.autoBalance !== false,
+    pembulatan: pembulatanValid.includes(pembulatanNum) ? pembulatanNum : 0,
+    kategori: doc.kategori.map((item, idx) => {
+      const nama = String(item?.nama || `Kategori ${idx + 1}`).trim();
+      const isTT = Boolean(item?.isTakTerduga) || /^biaya\s+tak\s+terduga$/i.test(nama);
+      return {
+        id: String(item?.id || `hd-${idx + 1}`),
+        nama,
+        persen: Math.max(0, Number(item?.persen || 0)),
+        nominal: Math.max(0, Math.round(Number(item?.nominal || 0))),
+        isTakTerduga: isTT
+      };
+    })
+  };
+  pastikanBarisTakTerduga(cfg);
+  hitungUlangSemuaHadiah(cfg);
+  return cfg;
+}
+
+function dapatkanKonfigurasiHadiahAktif() {
+  if (!stateMemori.hadiahTahunan) {
+    stateMemori.hadiahTahunan = buatPresetHadiahDefault();
+  }
+  return stateMemori.hadiahTahunan;
+}
+
+function pastikanBarisTakTerduga(cfg) {
+  if (!cfg || !Array.isArray(cfg.kategori)) return;
+  let idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
+  if (idxTT < 0) {
+    idxTT = cfg.kategori.findIndex(k => /^biaya\s+tak\s+terduga$/i.test(String(k.nama || '').trim()));
+    if (idxTT >= 0) cfg.kategori[idxTT].isTakTerduga = true;
+  }
+  if (idxTT < 0 && cfg.autoBalance) {
+    cfg.kategori.push({
+      id: buatIdAcak('hd'),
+      nama: 'Biaya Tak Terduga',
+      persen: 0,
+      nominal: 0,
+      isTakTerduga: true
+    });
+    idxTT = cfg.kategori.length - 1;
+  }
+  if (idxTT >= 0) {
+    cfg.kategori.forEach((k, i) => {
+      k.isTakTerduga = i === idxTT;
+    });
+  }
+}
+
+function hitungRingkasanDanaHadiah(cfg) {
+  const jumlahEvent = Math.max(0, Math.round(Number(cfg.jumlahEvent) || 0));
+  const biayaEvent = Math.max(0, Math.round(Number(cfg.biayaEvent) || 0));
+  const totalLapak = Math.max(0, Math.round(Number(cfg.totalLapak) || 0));
+  const persenPanitia = Math.min(100, Math.max(0, Number(cfg.persenPanitia) || 0));
+  const totalBruto = jumlahEvent * biayaEvent * totalLapak;
+  const potonganPanitia = Math.round(totalBruto * (persenPanitia / 100));
+  const saldoBersih = Math.max(0, totalBruto - potonganPanitia);
+  return { jumlahEvent, biayaEvent, totalLapak, persenPanitia, totalBruto, potonganPanitia, saldoBersih };
+}
+
+function bulatkanNominalHadiah(nilai, kelipatan) {
+  const n = Math.max(0, Number(nilai) || 0);
+  const step = Number(kelipatan) || 0;
+  if (step <= 0) return Math.round(n);
+  return Math.round(n / step) * step;
+}
+
+function formatPersenId(angka) {
+  const n = Number(angka || 0);
+  return `${n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+}
+
+function formatInputPersen(angka) {
+  const n = Number(angka || 0);
+  return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+}
+
+function hitungAutoBalanceHadiah(cfg) {
+  const ringkas = hitungRingkasanDanaHadiah(cfg);
+  if (!cfg.autoBalance) return ringkas;
+
+  pastikanBarisTakTerduga(cfg);
+  const idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
+  if (idxTT < 0) return ringkas;
+
+  let sumNominalLain = 0;
+  let sumPersenLain = 0;
+  cfg.kategori.forEach((item, idx) => {
+    if (idx === idxTT) return;
+    sumNominalLain += Math.max(0, Math.round(Number(item.nominal) || 0));
+    sumPersenLain += Math.max(0, Number(item.persen) || 0);
+  });
+
+  const sisaNominal = ringkas.saldoBersih - sumNominalLain;
+  if (ringkas.saldoBersih <= 0) {
+    cfg.kategori[idxTT].nominal = 0;
+    cfg.kategori[idxTT].persen = Math.max(0, Number((100 - sumPersenLain).toFixed(2)));
+  } else if (sisaNominal < 0) {
+    cfg.kategori[idxTT].nominal = 0;
+    cfg.kategori[idxTT].persen = 0;
+  } else {
+    cfg.kategori[idxTT].nominal = Math.round(sisaNominal);
+    cfg.kategori[idxTT].persen = Math.max(0, Number((100 - sumPersenLain).toFixed(2)));
+  }
+  return ringkas;
+}
+
+function hitungUlangSemuaHadiah(cfg) {
+  const ringkas = hitungRingkasanDanaHadiah(cfg);
+  const step = Number(cfg.pembulatan) || 0;
+  if (cfg.autoBalance) pastikanBarisTakTerduga(cfg);
+
+  cfg.kategori.forEach(item => {
+    if (cfg.autoBalance && item.isTakTerduga) return;
+    const persen = Math.max(0, Number(item.persen) || 0);
+    const nomMentah = (ringkas.saldoBersih * persen) / 100;
+    const nomFinal = bulatkanNominalHadiah(nomMentah, step);
+    item.nominal = nomFinal;
+    if (step > 0 && ringkas.saldoBersih > 0) {
+      item.persen = Number(((nomFinal / ringkas.saldoBersih) * 100).toFixed(2));
+    }
+  });
+
+  if (cfg.autoBalance) {
+    hitungAutoBalanceHadiah(cfg);
+  }
+  return ringkas;
+}
+
+function hitungTotalDistribusiHadiah(cfg) {
+  const ringkas = hitungRingkasanDanaHadiah(cfg);
+  let totalNominal = 0;
+  let totalPersen = 0;
+  let totalNominalNonTT = 0;
+  let totalPersenNonTT = 0;
+  cfg.kategori.forEach(item => {
+    const nom = Math.max(0, Math.round(Number(item.nominal) || 0));
+    const prs = Math.max(0, Number(item.persen) || 0);
+    totalNominal += nom;
+    totalPersen += prs;
+    if (!item.isTakTerduga) {
+      totalNominalNonTT += nom;
+      totalPersenNonTT += prs;
+    }
+  });
+  totalPersen = Number(totalPersen.toFixed(2));
+  const selisihNominal = ringkas.saldoBersih - totalNominal;
+  const selisihPersen = Number((100 - totalPersen).toFixed(2));
+  const kelebihanAuto = cfg.autoBalance && ringkas.saldoBersih > 0 && totalNominalNonTT > ringkas.saldoBersih;
+  return {
+    ...ringkas,
+    totalNominal,
+    totalPersen,
+    totalNominalNonTT,
+    totalPersenNonTT: Number(totalPersenNonTT.toFixed(2)),
+    selisihNominal,
+    selisihPersen,
+    kelebihanAuto
+  };
+}
+
+function renderRingkasanDanValidasiHadiahM4() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  const stat = hitungTotalDistribusiHadiah(cfg);
+
+  if ($('dnc-hadiah-kpi-bruto')) $('dnc-hadiah-kpi-bruto').textContent = formatRupiah(stat.totalBruto);
+  if ($('dnc-hadiah-kpi-panitia-label')) {
+    const lblPersen = Number.isInteger(stat.persenPanitia)
+      ? String(stat.persenPanitia)
+      : stat.persenPanitia.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    $('dnc-hadiah-kpi-panitia-label').textContent = `Potongan Panitia (${lblPersen}%)`;
+  }
+  if ($('dnc-hadiah-kpi-panitia')) $('dnc-hadiah-kpi-panitia').textContent = formatRupiah(stat.potonganPanitia);
+  if ($('dnc-hadiah-kpi-bersih')) $('dnc-hadiah-kpi-bersih').textContent = formatRupiah(stat.saldoBersih);
+
+  if ($('dnc-hadiah-total-persen')) $('dnc-hadiah-total-persen').textContent = formatPersenId(stat.totalPersen);
+  if ($('dnc-hadiah-total-nominal')) $('dnc-hadiah-total-nominal').textContent = formatRupiah(stat.totalNominal);
+
+  const box = $('dnc-hadiah-validasi-box');
+  if (!box) return stat;
+
+  box.classList.remove('aman', 'peringatan', 'bahaya');
+  if (stat.saldoBersih <= 0) {
+    box.classList.add('peringatan');
+    box.innerHTML = `
+      <span>Saldo Bersih masih Rp 0</span>
+      <span class="dnc-hadiah-validasi-detail">Isi Jumlah Event, Biaya per Event, dan Total Lapak di atas untuk menghitung nominal hadiah.</span>
+    `;
+  } else if (stat.kelebihanAuto || stat.selisihNominal < -1 || stat.totalPersen > 100.05) {
+    const lebihRp = Math.max(0, stat.totalNominal - stat.saldoBersih);
+    const lebihPrs = Math.max(0, Number((stat.totalPersen - 100).toFixed(2)));
+    box.classList.add('bahaya');
+    box.innerHTML = `
+      <span>Alokasi Melebihi 100% (Defisit ${esc(formatRupiah(lebihRp))})</span>
+      <span class="dnc-hadiah-validasi-detail">Kelebihan ${esc(formatPersenId(lebihPrs))} dari Saldo Bersih. Kurangi persentase atau nominal kategori lain agar bisa disimpan.</span>
+    `;
+  } else if (Math.abs(stat.selisihNominal) <= 1 && Math.abs(stat.totalPersen - 100) <= 0.05) {
+    box.classList.add('aman');
+    const ket = cfg.autoBalance
+      ? 'Auto-Balance aktif: Biaya Tak Terduga otomatis menyerap sisa dana & selisih pembulatan.'
+      : 'Seluruh Saldo Bersih terdistribusi tepat 100%.';
+    box.innerHTML = `
+      <span>Distribusi Hadiah Pas 100% (${esc(formatRupiah(stat.totalNominal))})</span>
+      <span class="dnc-hadiah-validasi-detail">${esc(ket)}</span>
+    `;
+  } else {
+    const sisaRp = Math.max(0, stat.selisihNominal);
+    const sisaPrs = Math.max(0, stat.selisihPersen);
+    box.classList.add('peringatan');
+    box.innerHTML = `
+      <span>Sisa Dana Belum Teralokasi: ${esc(formatRupiah(sisaRp))}</span>
+      <span class="dnc-hadiah-validasi-detail">Total saat ini ${esc(formatPersenId(stat.totalPersen))} (kurang ${esc(formatPersenId(sisaPrs))}). Tambah alokasi atau aktifkan Auto-Balance.</span>
+    `;
+  }
+  return stat;
+}
+
+function sinkronkanInputTabelHadiahM4(skipEl = null) {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  const tbody = $('dnc-tabel-hadiah');
+  if (!tbody) return;
+
+  cfg.kategori.forEach((item, idx) => {
+    const inpPersen = tbody.querySelector(`input[data-hadiah-field="persen"][data-idx="${idx}"]`);
+    const inpNominal = tbody.querySelector(`input[data-hadiah-field="nominal"][data-idx="${idx}"]`);
+    if (inpPersen && inpPersen !== skipEl) {
+      inpPersen.value = String(formatInputPersen(item.persen));
+    }
+    if (inpNominal && inpNominal !== skipEl) {
+      inpNominal.value = String(Math.max(0, Math.round(Number(item.nominal) || 0)));
+    }
+  });
+  renderRingkasanDanValidasiHadiahM4();
+}
+
+function renderTabelHadiahM4() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  const tbody = $('dnc-tabel-hadiah');
+  if (!tbody) return;
+
+  if (!cfg.kategori.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="dnc-tabel-kosong">Belum ada kategori hadiah. Klik "Tambah Kategori" untuk menambahkan.</td></tr>';
+    renderRingkasanDanValidasiHadiahM4();
+    return;
+  }
+
+  tbody.innerHTML = cfg.kategori.map((item, idx) => {
+    const isAutoRow = Boolean(cfg.autoBalance && item.isTakTerduga);
+    const rowCls = item.isTakTerduga ? ' class="dnc-hadiah-row-takterduga"' : '';
+    const readonlyAttr = isAutoRow ? ' readonly tabindex="-1"' : '';
+    const badgeAuto = isAutoRow ? '<span class="dnc-hadiah-tag-auto">Auto-Balance</span>' : '';
+    const tombolHapus = isAutoRow
+      ? '<span class="dnc-hadiah-tag-auto">Terkunci</span>'
+      : `<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-hapus-hadiah="${idx}" aria-label="Hapus kategori ${esc(item.nama)}">
+           <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trash"></use></svg>
+           <span>Hapus</span>
+         </button>`;
+
+    return `
+      <tr${rowCls}>
+        <td data-label="No" class="dnc-tabular"><strong>${idx + 1}</strong></td>
+        <td data-label="Kategori Hadiah">
+          <div class="dnc-hadiah-input-sel">
+            <input type="text" class="dnc-input" data-hadiah-field="nama" data-idx="${idx}" value="${esc(item.nama)}" placeholder="Nama kategori hadiah">
+            ${badgeAuto}
+          </div>
+        </td>
+        <td data-label="Persentase (%)">
+          <div class="dnc-hadiah-input-sel angka">
+            <input type="number" class="dnc-input dnc-tabular" data-hadiah-field="persen" data-idx="${idx}" min="0" max="100" step="0.01" inputmode="decimal" value="${formatInputPersen(item.persen)}"${readonlyAttr}>
+            <span class="dnc-hadiah-input-suffix">%</span>
+          </div>
+        </td>
+        <td data-label="Nominal Hadiah (Rp)">
+          <div class="dnc-hadiah-input-sel angka">
+            <span class="dnc-hadiah-input-prefix">Rp</span>
+            <input type="number" class="dnc-input dnc-tabular" data-hadiah-field="nominal" data-idx="${idx}" min="0" step="1000" inputmode="numeric" value="${Math.max(0, Math.round(Number(item.nominal) || 0))}"${readonlyAttr}>
+          </div>
+        </td>
+        <td data-label="Aksi" class="dnc-sel-aksi">${tombolHapus}</td>
+      </tr>
+    `;
+  }).join('');
+
+  renderRingkasanDanValidasiHadiahM4();
+}
+
+function renderKalkulatorHadiahM4() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  if ($('dnc-hadiah-jumlah-event')) $('dnc-hadiah-jumlah-event').value = String(cfg.jumlahEvent);
+  if ($('dnc-hadiah-biaya-event')) $('dnc-hadiah-biaya-event').value = String(cfg.biayaEvent);
+  if ($('dnc-hadiah-total-lapak')) $('dnc-hadiah-total-lapak').value = String(cfg.totalLapak);
+  if ($('dnc-hadiah-persen-panitia')) $('dnc-hadiah-persen-panitia').value = String(cfg.persenPanitia);
+  if ($('dnc-hadiah-auto-balance')) $('dnc-hadiah-auto-balance').checked = Boolean(cfg.autoBalance);
+  if ($('dnc-hadiah-pembulatan')) $('dnc-hadiah-pembulatan').value = String(cfg.pembulatan || 0);
+  renderTabelHadiahM4();
+}
+
+function perbaruiParameterHadiahDariForm() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  cfg.jumlahEvent = Math.max(0, Math.round(Number($('dnc-hadiah-jumlah-event')?.value || 0)));
+  cfg.biayaEvent = Math.max(0, Math.round(Number($('dnc-hadiah-biaya-event')?.value || 0)));
+  cfg.totalLapak = Math.max(0, Math.round(Number($('dnc-hadiah-total-lapak')?.value || 0)));
+  cfg.persenPanitia = Math.min(100, Math.max(0, Number($('dnc-hadiah-persen-panitia')?.value || 0)));
+  cfg.pembulatan = Number($('dnc-hadiah-pembulatan')?.value || 0);
+  hitungUlangSemuaHadiah(cfg);
+  sinkronkanInputTabelHadiahM4();
+}
+
+async function sinkronkanJumlahEventHadiahM4() {
+  await denganLoading($('dnc-btn-sinkron-event-hadiah'), 'Menyinkronkan...', async () => {
+    const daftarJadwal = stateMemori.jadwal.length > 0
+      ? stateMemori.jadwal
+      : await dbList(COLLECTIONS.JADWAL, { limit: 200 });
+    stateMemori.jadwal = daftarJadwal;
+
+    if (!daftarJadwal.length) {
+      tampilkanToast('Belum ada data jadwal lomba di database untuk disinkronkan.', 'info');
+      return;
+    }
+
+    const jmlEventKhusus = daftarJadwal.filter(j => j.jenisLomba === 'Event Khusus').length;
+    const nilaiBaru = jmlEventKhusus > 0 ? jmlEventKhusus : daftarJadwal.length;
+    const cfg = dapatkanKonfigurasiHadiahAktif();
+    cfg.jumlahEvent = nilaiBaru;
+    if ($('dnc-hadiah-jumlah-event')) $('dnc-hadiah-jumlah-event').value = String(nilaiBaru);
+    hitungUlangSemuaHadiah(cfg);
+    sinkronkanInputTabelHadiahM4();
+
+    if (jmlEventKhusus > 0) {
+      tampilkanToast(`Jumlah Event disinkronkan: ${jmlEventKhusus} jadwal Event Khusus (dari total ${daftarJadwal.length} jadwal).`);
+    } else {
+      tampilkanToast(`Belum ada jadwal Event Khusus; disinkronkan dengan ${daftarJadwal.length} total jadwal lomba.`, 'info');
+    }
+  });
+}
+
+function tambahKategoriHadiahM4() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  const baru = {
+    id: buatIdAcak('hd'),
+    nama: `Kategori Hadiah ${cfg.kategori.length + 1}`,
+    persen: 0,
+    nominal: 0,
+    isTakTerduga: false
+  };
+  const idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
+  if (idxTT >= 0) {
+    cfg.kategori.splice(idxTT, 0, baru);
+  } else {
+    cfg.kategori.push(baru);
+  }
+  if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
+  renderTabelHadiahM4();
+  const targetIdx = idxTT >= 0 ? idxTT : cfg.kategori.length - 1;
+  const inpNama = $('dnc-tabel-hadiah')?.querySelector(`input[data-hadiah-field="nama"][data-idx="${targetIdx}"]`);
+  if (inpNama) {
+    inpNama.focus();
+    inpNama.select();
+  }
+}
+
+function hapusKategoriHadiahM4(idx) {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  const item = cfg.kategori[idx];
+  if (!item) return;
+  if (cfg.autoBalance && item.isTakTerduga) {
+    tampilkanToast('Matikan Auto-Balance terlebih dahulu jika ingin menghapus Biaya Tak Terduga.', 'info');
+    return;
+  }
+  cfg.kategori.splice(idx, 1);
+  if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
+  renderTabelHadiahM4();
+  tampilkanToast(`Kategori "${item.nama}" dihapus dari daftar.`, 'info');
+}
+
+function resetPresetHadiahM4() {
+  bukaKonfirmasi(
+    'Reset Preset Default Hadiah',
+    'Kembalikan seluruh parameter (312 event, Rp 20.000, 60 lapak, panitia 10%) dan 10 kategori hadiah ke preset bawaan (total 100%)?',
+    'Reset Preset',
+    () => {
+      stateMemori.hadiahTahunan = buatPresetHadiahDefault();
+      renderKalkulatorHadiahM4();
+      tampilkanToast('Preset default hadiah dimuat. Klik "Simpan Konfigurasi" untuk menyimpan ke database.', 'info');
+    }
+  );
+}
+
+async function simpanKonfigurasiHadiahM4() {
+  const cfg = dapatkanKonfigurasiHadiahAktif();
+  if (!cfg.kategori.length) {
+    tampilkanToast('Tambahkan minimal 1 kategori hadiah sebelum menyimpan.', 'error');
+    return;
+  }
+
+  for (let i = 0; i < cfg.kategori.length; i++) {
+    const namaBersih = String(cfg.kategori[i].nama || '').trim();
+    if (!namaBersih) {
+      tampilkanToast(`Nama kategori pada baris ke-${i + 1} tidak boleh kosong.`, 'error');
+      const inp = $('dnc-tabel-hadiah')?.querySelector(`input[data-hadiah-field="nama"][data-idx="${i}"]`);
+      inp?.focus();
+      return;
+    }
+    cfg.kategori[i].nama = namaBersih;
+  }
+
+  const stat = hitungTotalDistribusiHadiah(cfg);
+  if (stat.saldoBersih > 0 && (stat.kelebihanAuto || stat.selisihNominal < -1 || stat.totalPersen > 100.05)) {
+    tampilkanToast('Total alokasi hadiah melebihi 100% / Saldo Bersih. Sesuaikan nilai terlebih dahulu.', 'error');
+    return;
+  }
+
+  const payload = {
+    jumlahEvent: stat.jumlahEvent,
+    biayaEvent: stat.biayaEvent,
+    totalLapak: stat.totalLapak,
+    persenPanitia: stat.persenPanitia,
+    autoBalance: Boolean(cfg.autoBalance),
+    pembulatan: Number(cfg.pembulatan || 0),
+    totalBruto: stat.totalBruto,
+    potonganPanitia: stat.potonganPanitia,
+    saldoBersih: stat.saldoBersih,
+    totalPersen: stat.totalPersen,
+    totalNominal: stat.totalNominal,
+    kategori: cfg.kategori.map((k, idx) => ({
+      id: k.id || `hd-${idx + 1}`,
+      nama: k.nama,
+      persen: formatInputPersen(k.persen),
+      nominal: Math.max(0, Math.round(Number(k.nominal) || 0)),
+      isTakTerduga: Boolean(k.isTakTerduga)
+    })),
+    diperbarui: new Date().toISOString()
+  };
+
+  await denganLoading($('dnc-btn-simpan-hadiah'), 'Menyimpan...', async () => {
+    const saved = await dbCreate(COLLECTIONS.PENGATURAN, payload, DOC_HADIAH_TAHUNAN);
+    stateMemori.hadiahTahunan = normalisasiKonfigurasiHadiah(saved);
+    renderKalkulatorHadiahM4();
+    tampilkanToast('Konfigurasi Perhitungan Hadiah Tahunan berhasil disimpan.');
   });
 }
 
@@ -5634,6 +6143,81 @@ function pasangEventListenerDnc() {
       rows.map((r, i) => [i + 1, r.kodePemancing, r.namaPemancing, r.jumlahEvent, r.induk1Count, r.induk2Count, r.induk3Count, r.totalBerat.toFixed(3), r.totalPoin])
     );
     tampilkanToast('File CSV klasemen series berhasil diunduh.');
+  });
+
+  // Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4)
+  ['dnc-hadiah-jumlah-event', 'dnc-hadiah-biaya-event', 'dnc-hadiah-total-lapak', 'dnc-hadiah-persen-panitia'].forEach(idInp => {
+    $(idInp)?.addEventListener('input', perbaruiParameterHadiahDariForm);
+  });
+  $('dnc-hadiah-pembulatan')?.addEventListener('change', perbaruiParameterHadiahDariForm);
+  $('dnc-hadiah-auto-balance')?.addEventListener('change', e => {
+    const cfg = dapatkanKonfigurasiHadiahAktif();
+    cfg.autoBalance = Boolean(e.target.checked);
+    if (cfg.autoBalance) {
+      pastikanBarisTakTerduga(cfg);
+      hitungAutoBalanceHadiah(cfg);
+    }
+    renderTabelHadiahM4();
+  });
+  $('dnc-btn-sinkron-event-hadiah')?.addEventListener('click', sinkronkanJumlahEventHadiahM4);
+  $('dnc-btn-tambah-hadiah')?.addEventListener('click', tambahKategoriHadiahM4);
+  $('dnc-btn-reset-hadiah')?.addEventListener('click', resetPresetHadiahM4);
+  $('dnc-btn-simpan-hadiah')?.addEventListener('click', simpanKonfigurasiHadiahM4);
+
+  $('dnc-tabel-hadiah')?.addEventListener('input', e => {
+    const el = e.target;
+    if (!el || !el.dataset || !el.dataset.hadiahField) return;
+    const idx = Number(el.dataset.idx);
+    const field = el.dataset.hadiahField;
+    const cfg = dapatkanKonfigurasiHadiahAktif();
+    const item = cfg.kategori[idx];
+    if (!item) return;
+
+    if (field === 'nama') {
+      item.nama = el.value;
+      return;
+    }
+    if (cfg.autoBalance && item.isTakTerduga) return;
+
+    const ringkas = hitungRingkasanDanaHadiah(cfg);
+    if (field === 'persen') {
+      const p = Math.max(0, Number(el.value) || 0);
+      item.persen = p;
+      item.nominal = bulatkanNominalHadiah((ringkas.saldoBersih * p) / 100, cfg.pembulatan);
+      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
+      sinkronkanInputTabelHadiahM4(el);
+    } else if (field === 'nominal') {
+      const nom = Math.max(0, Math.round(Number(el.value) || 0));
+      item.nominal = nom;
+      item.persen = ringkas.saldoBersih > 0 ? Number(((nom / ringkas.saldoBersih) * 100).toFixed(2)) : 0;
+      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
+      sinkronkanInputTabelHadiahM4(el);
+    }
+  });
+
+  $('dnc-tabel-hadiah')?.addEventListener('change', e => {
+    const el = e.target;
+    if (!el || !el.dataset || el.dataset.hadiahField !== 'nominal') return;
+    const idx = Number(el.dataset.idx);
+    const cfg = dapatkanKonfigurasiHadiahAktif();
+    const item = cfg.kategori[idx];
+    if (!item || (cfg.autoBalance && item.isTakTerduga)) return;
+
+    const step = Number(cfg.pembulatan) || 0;
+    if (step > 0) {
+      const ringkas = hitungRingkasanDanaHadiah(cfg);
+      const nomBulat = bulatkanNominalHadiah(Number(el.value) || 0, step);
+      item.nominal = nomBulat;
+      item.persen = ringkas.saldoBersih > 0 ? Number(((nomBulat / ringkas.saldoBersih) * 100).toFixed(2)) : 0;
+      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
+      sinkronkanInputTabelHadiahM4();
+    }
+  });
+
+  $('dnc-tabel-hadiah')?.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-hapus-hadiah]');
+    if (!btn) return;
+    hapusKategoriHadiahM4(Number(btn.dataset.hapusHadiah));
   });
 
   // Tombol, Form & Filter Menu M5

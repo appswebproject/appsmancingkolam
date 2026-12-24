@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261224d">
+  <link rel="stylesheet" href="./style.css?v=20261224e">
 </head>
 <body>
 
@@ -477,10 +477,27 @@
                 </div>
               </div>
 
+              <div id="dnc-bulk-bar-jadwal" class="dnc-bulk-bar dnc-disembunyikan" role="region" aria-label="Aksi hapus massal jadwal lomba">
+                <div class="dnc-bulk-info">
+                  <strong id="dnc-bulk-count-jadwal">0</strong>
+                  <span>jadwal lomba dipilih</span>
+                </div>
+                <div class="dnc-bulk-aksi">
+                  <button type="button" id="dnc-btn-batal-pilih-jadwal" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil">Batal Pilih</button>
+                  <button type="button" id="dnc-btn-hapus-massal-jadwal" class="dnc-tombol dnc-tombol-bahaya dnc-tombol-kecil">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trash"></use></svg>
+                    <span>Hapus Terpilih</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="dnc-pembungkus-tabel">
                 <table class="dnc-tabel">
                   <thead>
                     <tr>
+                      <th id="dnc-th-pilih-jadwal" class="dnc-kol-pilih dnc-disembunyikan">
+                        <input type="checkbox" id="dnc-check-all-jadwal" class="dnc-check-pilih" aria-label="Pilih semua jadwal lomba">
+                      </th>
                       <th>Kode</th>
                       <th>Nama Lomba</th>
                       <th>Sesi</th>
@@ -493,7 +510,7 @@
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-jadwal">
-                    <tr><td colspan="9" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="10" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -519,10 +536,27 @@
                 </div>
               </div>
 
+              <div id="dnc-bulk-bar-pemancing" class="dnc-bulk-bar dnc-disembunyikan" role="region" aria-label="Aksi hapus massal data pemancing">
+                <div class="dnc-bulk-info">
+                  <strong id="dnc-bulk-count-pemancing">0</strong>
+                  <span>pemancing dipilih</span>
+                </div>
+                <div class="dnc-bulk-aksi">
+                  <button type="button" id="dnc-btn-batal-pilih-pemancing" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil">Batal Pilih</button>
+                  <button type="button" id="dnc-btn-hapus-massal-pemancing" class="dnc-tombol dnc-tombol-bahaya dnc-tombol-kecil">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trash"></use></svg>
+                    <span>Hapus Terpilih</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="dnc-pembungkus-tabel">
                 <table class="dnc-tabel">
                   <thead>
                     <tr>
+                      <th id="dnc-th-pilih-pemancing" class="dnc-kol-pilih dnc-disembunyikan">
+                        <input type="checkbox" id="dnc-check-all-pemancing" class="dnc-check-pilih" aria-label="Pilih semua data pemancing">
+                      </th>
                       <th>Kode</th>
                       <th>Nama Pemancing</th>
                       <th>Nomor HP</th>
@@ -532,7 +566,7 @@
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-pemancing">
-                    <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1250,7 +1284,7 @@
               <div class="dnc-hadiah-kpi-card">
                 <span class="dnc-hadiah-kpi-label">Total Saldo (Bruto)</span>
                 <strong id="dnc-hadiah-kpi-bruto" class="dnc-hadiah-kpi-nilai dnc-tabular">Rp 0</strong>
-                <span class="dnc-hadiah-kpi-sub">Jumlah Event &times; Biaya Event &times; Total Lapak</span>
+                <span id="dnc-hadiah-kpi-bruto-sub" class="dnc-hadiah-kpi-sub">Jumlah Event &times; Biaya Event &times; Total Lapak</span>
               </div>
               <div class="dnc-hadiah-kpi-card panitia">
                 <span id="dnc-hadiah-kpi-panitia-label" class="dnc-hadiah-kpi-label">Potongan Panitia (10%)</span>
@@ -1274,10 +1308,10 @@
 
               <div class="dnc-hadiah-param-grid">
                 <div class="dnc-grup-field" style="margin-bottom:0;">
-                  <label class="dnc-label" for="dnc-hadiah-jumlah-event">Jumlah Event</label>
+                  <label class="dnc-label" for="dnc-hadiah-jumlah-event">Jumlah Event Khusus</label>
                   <div class="dnc-hadiah-param-inline">
                     <input type="number" id="dnc-hadiah-jumlah-event" class="dnc-input dnc-tabular" min="0" step="1" value="312" inputmode="numeric">
-                    <button type="button" id="dnc-btn-sinkron-event-hadiah" class="dnc-tombol dnc-tombol-sekunder" title="Sinkronkan dengan jumlah event aktual dari jadwal lomba">
+                    <button type="button" id="dnc-btn-sinkron-event-hadiah" class="dnc-tombol dnc-tombol-sekunder" title="Sinkronkan jumlah Event Khusus &amp; realita lapak terisi dari jadwal lomba">
                       <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
                       <span>Sinkron</span>
                     </button>
@@ -1290,8 +1324,14 @@
                 </div>
 
                 <div class="dnc-grup-field" style="margin-bottom:0;">
-                  <label class="dnc-label" for="dnc-hadiah-total-lapak">Total Lapak</label>
-                  <input type="number" id="dnc-hadiah-total-lapak" class="dnc-input dnc-tabular" min="0" step="1" value="60" inputmode="numeric">
+                  <label class="dnc-label" for="dnc-hadiah-total-lapak">Total Lapak / Event</label>
+                  <div class="dnc-hadiah-param-inline">
+                    <input type="number" id="dnc-hadiah-total-lapak" class="dnc-input dnc-tabular" min="0" step="0.01" value="60" inputmode="decimal">
+                    <button type="button" id="dnc-btn-sinkron-lapak-hadiah" class="dnc-tombol dnc-tombol-sekunder" title="Sinkronkan rata-rata lapak terisi aktual pada seluruh Event Khusus">
+                      <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                      <span>Realita</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div class="dnc-grup-field" style="margin-bottom:0;">
@@ -1299,6 +1339,8 @@
                   <input type="number" id="dnc-hadiah-persen-panitia" class="dnc-input dnc-tabular" min="0" max="100" step="0.01" value="10" inputmode="decimal">
                 </div>
               </div>
+
+              <div id="dnc-hadiah-info-realita" class="dnc-hadiah-realita-box dnc-disembunyikan" role="status" aria-live="polite"></div>
 
               <div class="dnc-hadiah-kontrol-bar">
                 <span class="dnc-hadiah-badge-kunci">
@@ -1919,6 +1961,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261224d"></script>
+  <script type="module" src="./app.js?v=20261224e"></script>
 </body>
 </html>

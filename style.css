@@ -2668,6 +2668,76 @@ svg.dnc-ikon-besar {
   align-items: center;
   gap: 8px;
 }
+.dnc-hadiah-badge-kunci {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  border: 1px solid #BFDBFE;
+  white-space: nowrap;
+}
+.dnc-hadiah-terkunci .dnc-hadiah-nilai-tetap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+.dnc-hadiah-terkunci .dnc-hadiah-nilai-tetap.persen {
+  color: var(--primary-hover);
+}
+.dnc-hadiah-terkunci .dnc-hadiah-nilai-tetap.nominal {
+  color: var(--success);
+  font-weight: 800;
+}
+.dnc-hadiah-terkunci .dnc-hadiah-nama-tetap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.dnc-hadiah-row-poin td {
+  background: #F8FAFC;
+}
+.dnc-hadiah-row-poin:hover td {
+  background: var(--primary-soft);
+}
+.dnc-hadiah-tag-kunci {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  border: 1px solid #BFDBFE;
+  white-space: nowrap;
+}
+
+/* --- Penanda Akses Input-Only (Non-Admin) --- */
+.dnc-akses-terkunci-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  white-space: nowrap;
+}
 
 /* --- Cetak Laporan --- */
 .dnc-judul-cetak {
@@ -3331,6 +3401,20 @@ svg.dnc-ikon-besar {
     text-align: left;
   }
   .dnc-tabel tfoot tr.dnc-hadiah-total-row td.dnc-hadiah-total-kosong { display: none; }
+  .dnc-hadiah-badge-kunci {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    min-height: 44px;
+  }
+  .dnc-hadiah-terkunci .dnc-hadiah-nilai-tetap {
+    width: auto;
+  }
+  .dnc-hadiah-terkunci .dnc-hadiah-nama-tetap {
+    justify-content: flex-end;
+    text-align: right;
+  }
 
   .dnc-footer {
     margin-top: 20px;

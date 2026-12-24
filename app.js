@@ -364,7 +364,8 @@ function dapatkanPengaturanDefault() {
     defaultDurasiSesi3Menit: 120,
     defaultPoinInduk1: 5,
     defaultPoinInduk2: 4,
-    defaultPoinInduk3: 3
+    defaultPoinInduk3: 3,
+    defaultPoinTotalBerat: 2
   };
   return stateMemori.pengaturan ? { ...base, ...stateMemori.pengaturan } : base;
 }
@@ -605,7 +606,7 @@ function dapatkanSeriesUntukLomba(lomba) {
 
 function dapatkanBobotPoinEvent(lomba, series = null) {
   if (!lomba || lomba.jenisLomba !== 'Event Khusus') {
-    return { poinInduk1: 0, poinInduk2: 0, poinInduk3: 0 };
+    return { poinInduk1: 0, poinInduk2: 0, poinInduk3: 0, poinTotalBerat: 0 };
   }
   const cfg = dapatkanPengaturanDefault();
   const sr = series || dapatkanSeriesUntukLomba(lomba);
@@ -624,7 +625,8 @@ function dapatkanBobotPoinEvent(lomba, series = null) {
   return {
     poinInduk1: ambil(lomba.poinInduk1, sr?.poinInduk1, cfg.defaultPoinInduk1, 5),
     poinInduk2: ambil(lomba.poinInduk2, sr?.poinInduk2, cfg.defaultPoinInduk2, 4),
-    poinInduk3: ambil(lomba.poinInduk3, sr?.poinInduk3, cfg.defaultPoinInduk3, 3)
+    poinInduk3: ambil(lomba.poinInduk3, sr?.poinInduk3, cfg.defaultPoinInduk3, 3),
+    poinTotalBerat: ambil(lomba.poinTotalBerat, sr?.poinTotalBerat, cfg.defaultPoinTotalBerat, 2)
   };
 }
 
@@ -671,13 +673,15 @@ function hitungNominasiSemuaSesi(lomba, daftarTangkapanLomba, daftarSk = null) {
 function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
   const bobot = dapatkanBobotPoinEvent(lomba, series);
   const daftarSkLomba = (lomba && stateMemori.lombaAktifM3 === lomba.id) ? stateMemori.sesiKategori : null;
-  const nominasi = hitungNominasiSemuaSesi(lomba, daftarTangkapanLomba || [], daftarSkLomba);
+  const daftarTgk = Array.isArray(daftarTangkapanLomba) ? daftarTangkapanLomba : [];
+  const nominasi = hitungNominasiSemuaSesi(lomba, daftarTgk, daftarSkLomba);
   const poinByTangkapanId = new Map();
   const poinByPemancingId = new Map();
   const podiumList = [];
+  const totalBeratPodiumList = [];
 
   if (!lomba || lomba.jenisLomba !== 'Event Khusus') {
-    return { bobot, nominasi, podiumList, poinByTangkapanId, poinByPemancingId };
+    return { bobot, nominasi, podiumList, totalBeratPodiumList, poinByTangkapanId, poinByPemancingId };
   }
 
   const tabelPoin = { 1: bobot.poinInduk1, 2: bobot.poinInduk2, 3: bobot.poinInduk3 };
@@ -685,7 +689,7 @@ function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
     const poin = Number(tabelPoin[item.peringkatInduk] || 0);
     const entry = { ...item, poinEvent: poin };
     podiumList.push(entry);
-    poinByTangkapanId.set(item.id, poin);
+    poinByTangkapanId.set(item.id, Number(((poinByTangkapanId.get(item.id) || 0) + poin).toFixed(2)));
     const keyPmc = item.pemancingId || item.namaPemancing;
     if (keyPmc) {
       const prev = poinByPemancingId.get(keyPmc);
@@ -693,13 +697,16 @@ function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
         poinByPemancingId.set(keyPmc, {
           peringkatInduk: item.peringkatInduk,
           daftarPeringkat: [item.peringkatInduk],
+          totalBeratCount: 0,
+          daftarTotalBeratSesi: [],
           poinEvent: poin,
           beratTerbaik: item.beratKg,
+          beratTotalTerbaik: 0,
           tangkapanId: item.id
         });
       } else {
         prev.daftarPeringkat.push(item.peringkatInduk);
-        prev.peringkatInduk = Math.min(prev.peringkatInduk, item.peringkatInduk);
+        prev.peringkatInduk = prev.peringkatInduk > 0 ? Math.min(prev.peringkatInduk, item.peringkatInduk) : item.peringkatInduk;
         prev.poinEvent = Number((prev.poinEvent + poin).toFixed(2));
         if (item.beratKg > prev.beratTerbaik) {
           prev.beratTerbaik = item.beratKg;
@@ -708,7 +715,68 @@ function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
       }
     }
   }
-  return { bobot, nominasi, podiumList, poinByTangkapanId, poinByPemancingId };
+
+  // Poin Total Berat Terbanyak per sesi (Pemenang Total C: Total Korang + Titipan terberat Lapak A vs Lapak B)
+  const poinTB = Number(bobot.poinTotalBerat || 0);
+  if (poinTB > 0) {
+    for (const sesiKe of nominasi.sesiUrut) {
+      const nomSesi = nominasi.nominasiPerSesi[sesiKe];
+      const pemenangTB = nomSesi?.pemenangC;
+      if (!pemenangTB || !(Number(pemenangTB.totalBerat || 0) > 0)) continue;
+
+      const keyPmc = pemenangTB.pemancingId || pemenangTB.namaPemancing;
+      if (!keyPmc) continue;
+
+      const kandidatTgk = daftarTgk.filter(t => {
+        if (t.sesiKe !== sesiKe) return false;
+        const kT = t.pemancingId || t.namaPemancingSnapshot;
+        if (kT !== keyPmc) return false;
+        const st = nominasi.statusMap.get(t.id);
+        return dapatkanJenisTimbang(t) === 'Total Korang' || Boolean(st?.isTitipan);
+      }).sort((a, b) => {
+        const aKorang = dapatkanJenisTimbang(a) === 'Total Korang' ? 1 : 0;
+        const bKorang = dapatkanJenisTimbang(b) === 'Total Korang' ? 1 : 0;
+        if (bKorang !== aKorang) return bKorang - aKorang;
+        return Number(b.beratKg || 0) - Number(a.beratKg || 0);
+      });
+      const tgkRef = kandidatTgk[0] || null;
+      if (tgkRef) {
+        poinByTangkapanId.set(tgkRef.id, Number(((poinByTangkapanId.get(tgkRef.id) || 0) + poinTB).toFixed(2)));
+      }
+
+      totalBeratPodiumList.push({
+        sesiKe,
+        pemancingId: pemenangTB.pemancingId || keyPmc,
+        namaPemancing: pemenangTB.namaPemancing || '-',
+        blokLapak: pemenangTB.blokLapak || '-',
+        nomorLapak: pemenangTB.nomorLapak || '-',
+        totalBerat: Number(pemenangTB.totalBerat || 0),
+        poinEvent: poinTB,
+        tangkapanId: tgkRef?.id || ''
+      });
+
+      const prev = poinByPemancingId.get(keyPmc);
+      if (!prev) {
+        poinByPemancingId.set(keyPmc, {
+          peringkatInduk: 0,
+          daftarPeringkat: [],
+          totalBeratCount: 1,
+          daftarTotalBeratSesi: [sesiKe],
+          poinEvent: poinTB,
+          beratTerbaik: 0,
+          beratTotalTerbaik: Number(pemenangTB.totalBerat || 0),
+          tangkapanId: tgkRef?.id || ''
+        });
+      } else {
+        prev.totalBeratCount = Number(prev.totalBeratCount || 0) + 1;
+        prev.daftarTotalBeratSesi = [...(prev.daftarTotalBeratSesi || []), sesiKe];
+        prev.poinEvent = Number((prev.poinEvent + poinTB).toFixed(2));
+        prev.beratTotalTerbaik = Math.max(Number(prev.beratTotalTerbaik || 0), Number(pemenangTB.totalBerat || 0));
+      }
+    }
+  }
+
+  return { bobot, nominasi, podiumList, totalBeratPodiumList, poinByTangkapanId, poinByPemancingId };
 }
 
 async function sinkronkanPoinEventLomba(lombaId) {
@@ -1227,8 +1295,9 @@ if (IS_PREVIEW) {
         poinInduk1: 5,
         poinInduk2: 4,
         poinInduk3: 3,
+        poinTotalBerat: 2,
         statusSeries: 'Aktif',
-        catatan: 'Akumulasi poin podium Induk 1 (5 poin), Induk 2 (4 poin), Induk 3 (3 poin).'
+        catatan: 'Akumulasi poin podium Induk 1 (5 poin), Induk 2 (4 poin), Induk 3 (3 poin), dan Total Berat Terbanyak (2 poin).'
       }
     ],
     pengguna: [
@@ -1275,6 +1344,7 @@ if (IS_PREVIEW) {
         poinInduk1: 5,
         poinInduk2: 4,
         poinInduk3: 3,
+        poinTotalBerat: 2,
         statusLomba: 'Berlangsung'
       },
       {
@@ -1290,6 +1360,7 @@ if (IS_PREVIEW) {
         poinInduk1: 0,
         poinInduk2: 0,
         poinInduk3: 0,
+        poinTotalBerat: 0,
         statusLomba: 'Selesai'
       }
     ],
@@ -1689,6 +1760,20 @@ function apakahRoleDiizinkan(profil) {
   return Boolean(profil && ROLE_VALID_LIST.includes(profil.role) && profil.statusAktif === true);
 }
 
+function apakahAdminOwner() {
+  return Boolean(penggunaAktif && penggunaAktif.role === 'Admin' && penggunaAktif.statusAktif !== false);
+}
+
+function wajibAdminOwner(aksi = 'mengubah atau menghapus data') {
+  if (apakahAdminOwner()) return true;
+  tampilkanToast(`Akses dibatasi: hanya Admin (Pemilik) yang dapat ${aksi}.`, 'error');
+  return false;
+}
+
+function htmlTagAksesAdmin() {
+  return '<span class="dnc-akses-terkunci-tag">Khusus Admin</span>';
+}
+
 function terapkanAksesTabM5(role = 'Admin') {
   const tabDiizinkan = tabM5DiizinkanUntukRole(role);
   const tombolTabs = Array.from(document.querySelectorAll('.dnc-tabs[data-tab-group="m5"] .dnc-tab-btn[data-tab-target]'));
@@ -1729,6 +1814,17 @@ function terapkanAksesRoleUI(role = 'Admin') {
   }
 
   terapkanAksesTabM5(role);
+
+  // Kunci kontrol ubah/simpan khusus Admin (Pemilik) pada M4
+  const isAdmin = role === 'Admin';
+  $('dnc-btn-ubah-bobot-event')?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  ['dnc-btn-simpan-hadiah', 'dnc-btn-reset-hadiah', 'dnc-btn-sinkron-event-hadiah'].forEach(idBtn => {
+    $(idBtn)?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  });
+  ['dnc-hadiah-jumlah-event', 'dnc-hadiah-biaya-event', 'dnc-hadiah-total-lapak', 'dnc-hadiah-persen-panitia', 'dnc-hadiah-pembulatan'].forEach(idInp => {
+    const el = $(idInp);
+    if (el) el.disabled = !isAdmin;
+  });
 }
 
 function tampilkanLayarLogin(pesanError = '') {
@@ -2130,13 +2226,15 @@ function renderTabelJadwal() {
         const sr = dapatkanSeriesUntukLomba(j);
         const bb = dapatkanBobotPoinEvent(j, sr);
         const labelSr = sr ? `<div class="dnc-bantuan-field" style="margin-top:2px;">${esc(sr.namaSeries)}</div>` : '';
-        return `<div><span class="dnc-tabular">Induk 1/2/3: <strong>${formatPoin(bb.poinInduk1)} / ${formatPoin(bb.poinInduk2)} / ${formatPoin(bb.poinInduk3)}</strong></span>${labelSr}</div>`;
+        return `<div><span class="dnc-tabular">Induk 1/2/3: <strong>${formatPoin(bb.poinInduk1)} / ${formatPoin(bb.poinInduk2)} / ${formatPoin(bb.poinInduk3)}</strong> · TB: <strong>${formatPoin(bb.poinTotalBerat)}</strong></span>${labelSr}</div>`;
       })(),
       `<span class="dnc-badge ${kelasBadgeStatusLomba(j.statusLomba)}">${esc(j.statusLomba)}</span>`,
-      `<div class="dnc-aksi-tumpuk">
-         <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-jadwal" data-id="${esc(j.id)}">Ubah</button>
-         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-jadwal" data-id="${esc(j.id)}">Hapus</button>
-       </div>`
+      apakahAdminOwner()
+        ? `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-jadwal" data-id="${esc(j.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-jadwal" data-id="${esc(j.id)}">Hapus</button>
+           </div>`
+        : htmlTagAksesAdmin()
     ]
   );
 }
@@ -2158,15 +2256,18 @@ function renderTabelPemancing() {
       esc(p.nomorHp || '-'),
       esc(p.komunitas || '-'),
       esc(p.catatan || '-'),
-      `<div class="dnc-aksi-tumpuk">
-         <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-pemancing" data-id="${esc(p.id)}">Ubah</button>
-         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-pemancing" data-id="${esc(p.id)}">Hapus</button>
-       </div>`
+      apakahAdminOwner()
+        ? `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-pemancing" data-id="${esc(p.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-pemancing" data-id="${esc(p.id)}">Hapus</button>
+           </div>`
+        : htmlTagAksesAdmin()
     ]
   );
 }
 
 function bukaFormJadwal(existing = null) {
+  if (existing && !wajibAdminOwner('mengubah jadwal lomba')) return;
   const cfg = dapatkanPengaturanDefault();
   const isEdit = Boolean(existing);
   const thn = tahunSekarang();
@@ -2187,7 +2288,8 @@ function bukaFormJadwal(existing = null) {
     : {
         poinInduk1: Number(cfg.defaultPoinInduk1 ?? 5),
         poinInduk2: Number(cfg.defaultPoinInduk2 ?? 4),
-        poinInduk3: Number(cfg.defaultPoinInduk3 ?? 3)
+        poinInduk3: Number(cfg.defaultPoinInduk3 ?? 3),
+        poinTotalBerat: Number(cfg.defaultPoinTotalBerat ?? 2)
       };
 
   bukaModalFormDnc({
@@ -2216,6 +2318,7 @@ function bukaFormJadwal(existing = null) {
       { name: 'poinInduk1', label: 'Poin Juara Induk 1 (Default 5)', type: 'number', min: 0, step: '1', value: existing && existing.jenisLomba === 'Event Khusus' ? bobotAwal.poinInduk1 : (cfg.defaultPoinInduk1 ?? 5) },
       { name: 'poinInduk2', label: 'Poin Juara Induk 2 (Default 4)', type: 'number', min: 0, step: '1', value: existing && existing.jenisLomba === 'Event Khusus' ? bobotAwal.poinInduk2 : (cfg.defaultPoinInduk2 ?? 4) },
       { name: 'poinInduk3', label: 'Poin Juara Induk 3 (Default 3)', type: 'number', min: 0, step: '1', value: existing && existing.jenisLomba === 'Event Khusus' ? bobotAwal.poinInduk3 : (cfg.defaultPoinInduk3 ?? 3) },
+      { name: 'poinTotalBerat', label: 'Poin Total Berat Terbanyak (Default 2)', type: 'number', min: 0, step: '1', value: existing && existing.jenisLomba === 'Event Khusus' ? bobotAwal.poinTotalBerat : (cfg.defaultPoinTotalBerat ?? 2) },
       { name: 'statusLomba', label: 'Status Lomba', type: 'select', required: true, value: existing ? existing.statusLomba : 'Terjadwal', options: ['Terjadwal', 'Berlangsung', 'Selesai'] }
     ],
     onRender: wadah => {
@@ -2230,9 +2333,10 @@ function bukaFormJadwal(existing = null) {
         const defaults = {
           poinInduk1: Number(cfg.defaultPoinInduk1 ?? 5),
           poinInduk2: Number(cfg.defaultPoinInduk2 ?? 4),
-          poinInduk3: Number(cfg.defaultPoinInduk3 ?? 3)
+          poinInduk3: Number(cfg.defaultPoinInduk3 ?? 3),
+          poinTotalBerat: Number(cfg.defaultPoinTotalBerat ?? 2)
         };
-        ['poinInduk1', 'poinInduk2', 'poinInduk3'].forEach(nm => {
+        ['poinInduk1', 'poinInduk2', 'poinInduk3', 'poinTotalBerat'].forEach(nm => {
           const inp = wadah.querySelector(`[name="${nm}"]`);
           if (!inp) return;
           inp.disabled = !isEv;
@@ -2247,9 +2351,11 @@ function bukaFormJadwal(existing = null) {
           const p1 = wadah.querySelector('[name="poinInduk1"]');
           const p2 = wadah.querySelector('[name="poinInduk2"]');
           const p3 = wadah.querySelector('[name="poinInduk3"]');
+          const ptb = wadah.querySelector('[name="poinTotalBerat"]');
           if (p1) p1.value = sr.poinInduk1 ?? 5;
           if (p2) p2.value = sr.poinInduk2 ?? 4;
           if (p3) p3.value = sr.poinInduk3 ?? 3;
+          if (ptb) ptb.value = sr.poinTotalBerat ?? 2;
         });
       }
       jenisEl.addEventListener('change', syncPoin);
@@ -2274,6 +2380,7 @@ function bukaFormJadwal(existing = null) {
         poinInduk1: isEvent ? Math.max(0, Number(val.poinInduk1 || 0)) : 0,
         poinInduk2: isEvent ? Math.max(0, Number(val.poinInduk2 || 0)) : 0,
         poinInduk3: isEvent ? Math.max(0, Number(val.poinInduk3 || 0)) : 0,
+        poinTotalBerat: isEvent ? Math.max(0, Number(val.poinTotalBerat || 0)) : 0,
         statusLomba: val.statusLomba
       };
 
@@ -2334,6 +2441,7 @@ function bukaFormJadwal(existing = null) {
 }
 
 async function hapusJadwalLomba(id) {
+  if (!wajibAdminOwner('menghapus jadwal lomba')) return;
   const target = stateMemori.jadwal.find(j => j.id === id);
   if (!target) return;
   bukaKonfirmasi(
@@ -2362,6 +2470,7 @@ async function hapusJadwalLomba(id) {
 }
 
 function bukaFormPemancing(existing = null) {
+  if (existing && !wajibAdminOwner('mengubah data pemancing')) return;
   const isEdit = Boolean(existing);
   const defaultKode = kodeOtomatis(stateMemori.pemancing, 'kodePemancing', 'PMC-');
   bukaModalFormDnc({
@@ -2399,6 +2508,7 @@ function bukaFormPemancing(existing = null) {
 }
 
 async function hapusPemancing(id) {
+  if (!wajibAdminOwner('menghapus data pemancing')) return;
   const target = stateMemori.pemancing.find(p => p.id === id);
   if (!target) return;
   bukaKonfirmasi(
@@ -2526,7 +2636,7 @@ async function muatDetailLombaM3(lombaId) {
     const sr = dapatkanSeriesUntukLomba(lomba);
     const bb = dapatkanBobotPoinEvent(lomba, sr);
     const infoEvent = lomba.jenisLomba === 'Event Khusus'
-      ? `Event Khusus${sr ? ` (${sr.namaSeries})` : ''} • Poin Induk 1: ${formatPoin(bb.poinInduk1)} / Induk 2: ${formatPoin(bb.poinInduk2)} / Induk 3: ${formatPoin(bb.poinInduk3)}`
+      ? `Event Khusus${sr ? ` (${sr.namaSeries})` : ''} • Poin Induk 1: ${formatPoin(bb.poinInduk1)} / Induk 2: ${formatPoin(bb.poinInduk2)} / Induk 3: ${formatPoin(bb.poinInduk3)} / Total Berat: ${formatPoin(bb.poinTotalBerat)}`
       : 'Lomba Reguler (tanpa akumulasi poin Series Event)';
     $('dnc-info-lomba-m3').innerHTML = `<strong>${esc(lomba.namaLomba)}</strong> <span class="dnc-badge ${kelasBadgeSesiLomba(lomba.sesiLomba)}" style="vertical-align:middle;margin:0 4px;">${esc(labelSesiLomba)}</span> (${esc(formatTanggal(lomba.tanggalLomba))}) • ${esc(infoEvent)}`;
     $('dnc-cetak-judul-juara').innerHTML = `<h2 style="margin:0;">Hasil Juara: ${esc(lomba.namaLomba)} (${esc(labelSesiLomba)})</h2><p style="margin:4px 0 0;">Tanggal: ${esc(formatTanggal(lomba.tanggalLomba))} | Status: ${esc(lomba.statusLomba)}</p>`;
@@ -3613,7 +3723,7 @@ function renderPreviewPoinTangkapan() {
     : 'Evaluasi per sesi: masuk Induk 1–3 durasi penuh sesi (sisanya otomatis jadi Ikan Titipan ke Korang sesi ini); nominasi kategori dihitung otomatis sesuai jendela waktu berjalan.';
   if (lomba.jenisLomba === 'Event Khusus') {
     const bb = dapatkanBobotPoinEvent(lomba);
-    el.innerHTML = `Poin Series Event otomatis dari podium: <strong>Induk 1 = ${esc(formatPoin(bb.poinInduk1))}</strong>, <strong>Induk 2 = ${esc(formatPoin(bb.poinInduk2))}</strong>, <strong>Induk 3 = ${esc(formatPoin(bb.poinInduk3))} poin</strong> · ${esc(catatanJenis)}`;
+    el.innerHTML = `Poin Series Event otomatis: <strong>Induk 1 = ${esc(formatPoin(bb.poinInduk1))}</strong>, <strong>Induk 2 = ${esc(formatPoin(bb.poinInduk2))}</strong>, <strong>Induk 3 = ${esc(formatPoin(bb.poinInduk3))}</strong>, <strong>Total Berat Terbanyak = ${esc(formatPoin(bb.poinTotalBerat))} poin</strong> · ${esc(catatanJenis)}`;
   } else {
     el.textContent = `Lomba Reguler (0 poin event) · ${catatanJenis}`;
   }
@@ -3687,10 +3797,12 @@ function renderTabelTangkapanM3() {
       esc(t.nomorLapak),
       `<span class="dnc-tabular"><strong>${esc(formatBerat(t.beratKg))}</strong></span>`,
       `<span class="dnc-tabular">${esc(formatPoin(lombaAktif?.jenisLomba === 'Event Khusus' ? (poinByTangkapanId.get(t.id) || 0) : 0))}</span>`,
-      `<div class="dnc-aksi-tumpuk">
-         <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-tangkapan" data-id="${esc(t.id)}">Ubah</button>
-         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-tangkapan" data-id="${esc(t.id)}">Hapus</button>
-       </div>`
+      apakahAdminOwner()
+        ? `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-tangkapan" data-id="${esc(t.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-tangkapan" data-id="${esc(t.id)}">Hapus</button>
+           </div>`
+        : htmlTagAksesAdmin()
     ];
     return `<tr>${cells.map((cellHtml, cIdx) => {
       const cls = kolomLabels[cIdx] === 'Aksi' ? ' class="dnc-sel-aksi"' : '';
@@ -3727,10 +3839,12 @@ function renderTabelTangkapanM3() {
           esc(t.nomorLapak),
           `<span class="dnc-tabular"><strong>${esc(formatBerat(t.beratKg))}</strong></span>`,
           `<span class="dnc-tabular">${esc(formatPoin(lombaAktif?.jenisLomba === 'Event Khusus' ? (poinByTangkapanId.get(t.id) || 0) : 0))}</span>`,
-          `<div class="dnc-aksi-tumpuk">
-             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-tangkapan" data-id="${esc(t.id)}">Ubah</button>
-             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-tangkapan" data-id="${esc(t.id)}">Hapus</button>
-           </div>`
+          apakahAdminOwner()
+            ? `<div class="dnc-aksi-tumpuk">
+                 <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-tangkapan" data-id="${esc(t.id)}">Ubah</button>
+                 <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-tangkapan" data-id="${esc(t.id)}">Hapus</button>
+               </div>`
+            : htmlTagAksesAdmin()
         ];
       },
       'Belum ada tangkapan tercatat pada lomba ini.'
@@ -4289,6 +4403,7 @@ function hitungKlasemenSeries({ seriesId = 'ALL_YEAR', tahun = tahunSekarang() }
           induk1Count: 0,
           induk2Count: 0,
           induk3Count: 0,
+          totalBeratCount: 0,
           totalIkan: 0,
           totalBerat: 0,
           totalPoin: 0
@@ -4300,14 +4415,15 @@ function hitungKlasemenSeries({ seriesId = 'ALL_YEAR', tahun = tahunSekarang() }
       row.totalBerat = Number((row.totalBerat + pEv.beratEvent).toFixed(3));
       const podium = poinByPemancingId.get(key);
       if (podium) {
-        const daftarRank = Array.isArray(podium.daftarPeringkat) && podium.daftarPeringkat.length > 0
+        const daftarRank = Array.isArray(podium.daftarPeringkat)
           ? podium.daftarPeringkat
-          : [podium.peringkatInduk];
+          : (podium.peringkatInduk > 0 ? [podium.peringkatInduk] : []);
         for (const rk of daftarRank) {
           if (rk === 1) row.induk1Count += 1;
           else if (rk === 2) row.induk2Count += 1;
           else if (rk === 3) row.induk3Count += 1;
         }
+        row.totalBeratCount += Number(podium.totalBeratCount || 0);
         row.totalPoin = Number((row.totalPoin + Number(podium.poinEvent || 0)).toFixed(2));
       }
     }
@@ -4320,6 +4436,7 @@ function hitungKlasemenSeries({ seriesId = 'ALL_YEAR', tahun = tahunSekarang() }
       if (b.induk1Count !== a.induk1Count) return b.induk1Count - a.induk1Count;
       if (b.induk2Count !== a.induk2Count) return b.induk2Count - a.induk2Count;
       if (b.induk3Count !== a.induk3Count) return b.induk3Count - a.induk3Count;
+      if (b.totalBeratCount !== a.totalBeratCount) return b.totalBeratCount - a.totalBeratCount;
       if (b.totalBerat !== a.totalBerat) return b.totalBerat - a.totalBerat;
       return b.jumlahEvent - a.jumlahEvent;
     });
@@ -4345,6 +4462,7 @@ function renderKlasemenM4() {
   const p1 = seriesObj ? Number(seriesObj.poinInduk1 ?? 5) : Number(cfg.defaultPoinInduk1 ?? 5);
   const p2 = seriesObj ? Number(seriesObj.poinInduk2 ?? 4) : Number(cfg.defaultPoinInduk2 ?? 4);
   const p3 = seriesObj ? Number(seriesObj.poinInduk3 ?? 3) : Number(cfg.defaultPoinInduk3 ?? 3);
+  const pTB = seriesObj ? Number(seriesObj.poinTotalBerat ?? 2) : Number(cfg.defaultPoinTotalBerat ?? 2);
 
   const infoBox = $('dnc-info-aturan-series');
   if (infoBox) {
@@ -4358,10 +4476,11 @@ function renderKlasemenM4() {
             <span class="dnc-badge dnc-badge-peringatan">Induk 1: ${formatPoin(p1)} poin</span>
             <span class="dnc-badge dnc-badge-primer">Induk 2: ${formatPoin(p2)} poin</span>
             <span class="dnc-badge dnc-badge-info">Induk 3: ${formatPoin(p3)} poin</span>
+            <span class="dnc-badge dnc-badge-sukses">Total Berat: ${formatPoin(pTB)} poin</span>
           </div>
         </div>`;
     } else {
-      infoBox.innerHTML = `Akumulasi seluruh <strong>Event Khusus Tahun ${thn}</strong> (${eventsTerkait.length} event) · Aturan default: <strong>Induk 1 = ${formatPoin(p1)} poin</strong>, <strong>Induk 2 = ${formatPoin(p2)} poin</strong>, <strong>Induk 3 = ${formatPoin(p3)} poin</strong>.`;
+      infoBox.innerHTML = `Akumulasi seluruh <strong>Event Khusus Tahun ${thn}</strong> (${eventsTerkait.length} event) · Aturan default: <strong>Induk 1 = ${formatPoin(p1)} poin</strong>, <strong>Induk 2 = ${formatPoin(p2)} poin</strong>, <strong>Induk 3 = ${formatPoin(p3)} poin</strong>, <strong>Total Berat Terbanyak = ${formatPoin(pTB)} poin</strong>.`;
     }
   }
 
@@ -4379,12 +4498,13 @@ function renderKlasemenM4() {
     if (r.induk1Count > 0) bagian.push(`<span class="dnc-badge dnc-badge-peringatan">I1 ×${r.induk1Count}</span>`);
     if (r.induk2Count > 0) bagian.push(`<span class="dnc-badge dnc-badge-primer">I2 ×${r.induk2Count}</span>`);
     if (r.induk3Count > 0) bagian.push(`<span class="dnc-badge dnc-badge-info">I3 ×${r.induk3Count}</span>`);
+    if (r.totalBeratCount > 0) bagian.push(`<span class="dnc-badge dnc-badge-sukses">TB ×${r.totalBeratCount}</span>`);
     return bagian.length > 0 ? `<div class="dnc-aksi-grup">${bagian.join('')}</div>` : '<span class="dnc-bantuan-field">-</span>';
   };
 
   renderTabelDnc(
     'dnc-tabel-klasemen',
-    ['Peringkat', 'Kode', 'Pemancing', 'Jumlah Event', 'Podium Induk (1/2/3)', 'Total Berat (kg)', 'Total Poin'],
+    ['Peringkat', 'Kode', 'Pemancing', 'Jumlah Event', 'Podium (Induk 1/2/3 & Total Berat)', 'Total Berat (kg)', 'Total Poin'],
     klasemen,
     r => [
       `<span class="dnc-badge ${r.peringkat <= 3 ? 'dnc-badge-peringatan' : 'dnc-badge-netral'}">#${r.peringkat}</span>`,
@@ -4405,7 +4525,7 @@ function renderTabelSeriesM4() {
   const daftar = urutkanSeriesEvent(stateMemori.seriesEvent);
   renderTabelDnc(
     'dnc-tabel-series',
-    ['Nama Series', 'Periode Tanggal', 'Aturan Poin (Induk 1/2/3)', 'Jumlah Event', 'Status', 'Aksi'],
+    ['Nama Series', 'Periode Tanggal', 'Aturan Poin (Induk 1/2/3 & Total Berat)', 'Jumlah Event', 'Status', 'Aksi'],
     daftar,
     s => {
       const jumlahEv = dapatkanEventDalamFilterSeries(s.id, tahunSekarang()).length;
@@ -4414,16 +4534,19 @@ function renderTabelSeriesM4() {
         : s.statusSeries === 'Selesai'
           ? 'dnc-badge-netral'
           : 'dnc-badge-info';
+      const aksiAdmin = apakahAdminOwner()
+        ? `<button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-series" data-id="${esc(s.id)}">Ubah</button>
+           <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-series" data-id="${esc(s.id)}">Hapus</button>`
+        : '';
       return [
         `<strong>${esc(s.namaSeries)}</strong>${s.catatan ? `<div class="dnc-bantuan-field">${esc(s.catatan)}</div>` : ''}`,
         `<span class="dnc-tabular">${esc(formatTanggal(s.tanggalMulai))} – ${esc(formatTanggal(s.tanggalSelesai))}</span>`,
-        `<span class="dnc-tabular"><strong>${formatPoin(s.poinInduk1 ?? 5)}</strong> / <strong>${formatPoin(s.poinInduk2 ?? 4)}</strong> / <strong>${formatPoin(s.poinInduk3 ?? 3)}</strong> poin</span>`,
+        `<span class="dnc-tabular"><strong>${formatPoin(s.poinInduk1 ?? 5)}</strong> / <strong>${formatPoin(s.poinInduk2 ?? 4)}</strong> / <strong>${formatPoin(s.poinInduk3 ?? 3)}</strong> · TB: <strong>${formatPoin(s.poinTotalBerat ?? 2)}</strong> poin</span>`,
         `<span class="dnc-tabular">${jumlahEv} event</span>`,
         `<span class="dnc-badge ${clsStatus}">${esc(s.statusSeries || 'Aktif')}</span>`,
         `<div class="dnc-aksi-tumpuk">
            <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="pilih-series" data-id="${esc(s.id)}">Klasemen</button>
-           <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-series" data-id="${esc(s.id)}">Ubah</button>
-           <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-series" data-id="${esc(s.id)}">Hapus</button>
+           ${aksiAdmin}
          </div>`
       ];
     },
@@ -4432,6 +4555,7 @@ function renderTabelSeriesM4() {
 }
 
 function bukaFormSeriesEvent(existing = null) {
+  if (existing && !wajibAdminOwner('mengubah periode series event')) return;
   const isEdit = Boolean(existing);
   const cfg = dapatkanPengaturanDefault();
   const thn = tahunSekarang();
@@ -4445,6 +4569,7 @@ function bukaFormSeriesEvent(existing = null) {
       { name: 'poinInduk1', label: 'Poin Juara Induk 1', type: 'number', required: true, min: 0, step: '1', value: existing ? (existing.poinInduk1 ?? 5) : (cfg.defaultPoinInduk1 ?? 5) },
       { name: 'poinInduk2', label: 'Poin Juara Induk 2', type: 'number', required: true, min: 0, step: '1', value: existing ? (existing.poinInduk2 ?? 4) : (cfg.defaultPoinInduk2 ?? 4) },
       { name: 'poinInduk3', label: 'Poin Juara Induk 3', type: 'number', required: true, min: 0, step: '1', value: existing ? (existing.poinInduk3 ?? 3) : (cfg.defaultPoinInduk3 ?? 3) },
+      { name: 'poinTotalBerat', label: 'Poin Total Berat Terbanyak', type: 'number', required: true, min: 0, step: '1', value: existing ? (existing.poinTotalBerat ?? 2) : (cfg.defaultPoinTotalBerat ?? 2) },
       { name: 'statusSeries', label: 'Status Periode', type: 'select', required: true, value: existing ? (existing.statusSeries || 'Aktif') : 'Aktif', options: ['Aktif', 'Selesai', 'Draf'] },
       { name: 'catatan', label: 'Catatan (Opsional)', type: 'textarea', value: existing ? (existing.catatan || '') : '', placeholder: 'Contoh: Hadiah utama akhir periode untuk juara klasemen.' }
     ],
@@ -4462,6 +4587,7 @@ function bukaFormSeriesEvent(existing = null) {
         poinInduk1: Math.max(0, Number(val.poinInduk1 || 0)),
         poinInduk2: Math.max(0, Number(val.poinInduk2 || 0)),
         poinInduk3: Math.max(0, Number(val.poinInduk3 || 0)),
+        poinTotalBerat: Math.max(0, Number(val.poinTotalBerat || 0)),
         statusSeries: val.statusSeries || 'Aktif',
         catatan: val.catatan || ''
       };
@@ -4481,6 +4607,7 @@ function bukaFormSeriesEvent(existing = null) {
 }
 
 function hapusSeriesEvent(id) {
+  if (!wajibAdminOwner('menghapus periode series event')) return;
   const target = stateMemori.seriesEvent.find(s => s.id === id);
   if (!target) return;
   bukaKonfirmasi(
@@ -4504,8 +4631,8 @@ function renderDetailEventM4() {
   const box = $('dnc-bobot-event-info');
 
   if (!ev) {
-    box.innerHTML = 'Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat periode series, aturan poin Induk 1–3, serta rincian perolehan tiap pemancing.';
-    renderTabelDnc('dnc-tabel-riwayat-poin-event', ['Peringkat Event', 'Pemancing', 'Status Podium Induk', 'Berat Terbaik (kg)', 'Poin Event'], []);
+    box.innerHTML = 'Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat periode series, aturan poin Induk 1–3 &amp; Total Berat Terbanyak, serta rincian perolehan tiap pemancing.';
+    renderTabelDnc('dnc-tabel-riwayat-poin-event', ['Peringkat Event', 'Pemancing', 'Status Podium & Total Berat', 'Berat Terbaik (kg)', 'Poin Event'], []);
     return;
   }
 
@@ -4518,13 +4645,14 @@ function renderDetailEventM4() {
       <div>
         <h4 style="margin:0 0 4px;">${esc(ev.namaLomba)} (${esc(formatTanggal(ev.tanggalLomba))})</h4>
         <div class="dnc-bantuan-field">
-          Periode Series: <strong>${esc(sr ? sr.namaSeries : 'Belum terhubung periode series')}</strong> · Poin otomatis diberikan kepada peraih <strong>Juara Induk 1, 2, dan 3</strong>.
+          Periode Series: <strong>${esc(sr ? sr.namaSeries : 'Belum terhubung periode series')}</strong> · Poin otomatis diberikan kepada peraih <strong>Juara Induk 1, 2, 3</strong> dan <strong>Total Berat Terbanyak</strong>.
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <span class="dnc-badge dnc-badge-peringatan">Induk 1: ${formatPoin(bobot.poinInduk1)} poin</span>
         <span class="dnc-badge dnc-badge-primer">Induk 2: ${formatPoin(bobot.poinInduk2)} poin</span>
         <span class="dnc-badge dnc-badge-info">Induk 3: ${formatPoin(bobot.poinInduk3)} poin</span>
+        <span class="dnc-badge dnc-badge-sukses">Total Berat: ${formatPoin(bobot.poinTotalBerat)} poin</span>
       </div>
     </div>`;
 
@@ -4537,8 +4665,10 @@ function renderDetailEventM4() {
         key,
         nama: t.namaPemancingSnapshot || '-',
         beratTerbaik: 0,
+        beratTotalTerbaik: 0,
         peringkatInduk: 0,
         daftarPeringkat: [],
+        totalBeratCount: 0,
         poinEvent: 0
       });
     }
@@ -4550,9 +4680,11 @@ function renderDetailEventM4() {
     const podium = poinByPemancingId.get(key);
     if (podium) {
       r.peringkatInduk = podium.peringkatInduk;
-      r.daftarPeringkat = Array.isArray(podium.daftarPeringkat) ? podium.daftarPeringkat : [podium.peringkatInduk];
+      r.daftarPeringkat = Array.isArray(podium.daftarPeringkat) ? podium.daftarPeringkat : (podium.peringkatInduk > 0 ? [podium.peringkatInduk] : []);
+      r.totalBeratCount = Number(podium.totalBeratCount || 0);
       r.poinEvent = podium.poinEvent;
-      r.beratTerbaik = Math.max(r.beratTerbaik, podium.beratTerbaik);
+      r.beratTerbaik = Math.max(r.beratTerbaik, Number(podium.beratTerbaik || 0));
+      r.beratTotalTerbaik = Math.max(r.beratTotalTerbaik, Number(podium.beratTotalTerbaik || 0));
     }
   }
 
@@ -4560,29 +4692,35 @@ function renderDetailEventM4() {
     if (b.poinEvent !== a.poinEvent) return b.poinEvent - a.poinEvent;
     if (a.peringkatInduk && !b.peringkatInduk) return -1;
     if (!a.peringkatInduk && b.peringkatInduk) return 1;
-    return b.beratTerbaik - a.beratTerbaik;
+    if (b.totalBeratCount !== a.totalBeratCount) return b.totalBeratCount - a.totalBeratCount;
+    return Math.max(b.beratTerbaik, b.beratTotalTerbaik) - Math.max(a.beratTerbaik, a.beratTotalTerbaik);
   });
 
   renderTabelDnc(
     'dnc-tabel-riwayat-poin-event',
-    ['Peringkat Event', 'Pemancing', 'Status Podium Induk', 'Berat Terbaik (kg)', 'Poin Event'],
+    ['Peringkat Event', 'Pemancing', 'Status Podium & Total Berat', 'Berat Terbaik (kg)', 'Poin Event'],
     rows,
     (r, i) => {
       const daftarRk = r.daftarPeringkat && r.daftarPeringkat.length > 0 ? r.daftarPeringkat : (r.peringkatInduk ? [r.peringkatInduk] : []);
-      const badgePodium = daftarRk.length > 0
-        ? `<div class="dnc-aksi-grup">${daftarRk.map(rk => (
-            rk === 1
-              ? '<span class="dnc-badge dnc-badge-peringatan">Juara Induk 1</span>'
-              : rk === 2
-                ? '<span class="dnc-badge dnc-badge-primer">Juara Induk 2</span>'
-                : '<span class="dnc-badge dnc-badge-info">Juara Induk 3</span>'
-          )).join('')}</div>`
+      const badges = daftarRk.map(rk => (
+        rk === 1
+          ? '<span class="dnc-badge dnc-badge-peringatan">Juara Induk 1</span>'
+          : rk === 2
+            ? '<span class="dnc-badge dnc-badge-primer">Juara Induk 2</span>'
+            : '<span class="dnc-badge dnc-badge-info">Juara Induk 3</span>'
+      ));
+      if (r.totalBeratCount > 0) {
+        badges.push(`<span class="dnc-badge dnc-badge-sukses">Total Berat Terbanyak${r.totalBeratCount > 1 ? ` ×${r.totalBeratCount}` : ''}</span>`);
+      }
+      const badgePodium = badges.length > 0
+        ? `<div class="dnc-aksi-grup">${badges.join('')}</div>`
         : '<span class="dnc-badge dnc-badge-netral">Peserta</span>';
+      const beratTampil = r.beratTerbaik > 0 ? r.beratTerbaik : r.beratTotalTerbaik;
       return [
         `<strong class="dnc-tabular">#${i + 1}</strong>`,
         `<strong>${esc(r.nama)}</strong>`,
         badgePodium,
-        `<span class="dnc-tabular">${esc(formatBerat(r.beratTerbaik))}</span>`,
+        `<span class="dnc-tabular">${esc(formatBerat(beratTampil))}</span>`,
         `<strong class="dnc-tabular" style="color:var(--primary);">${esc(formatPoin(r.poinEvent))}</strong>`
       ];
     },
@@ -4591,6 +4729,7 @@ function renderDetailEventM4() {
 }
 
 function bukaModalBobotEvent() {
+  if (!wajibAdminOwner('mengatur bobot poin event')) return;
   const ev = stateMemori.jadwal.find(j => j.id === stateMemori.eventAktifM4);
   if (!ev) {
     tampilkanToast('Pilih jadwal Event Khusus terlebih dahulu.', 'info');
@@ -4611,14 +4750,16 @@ function bukaModalBobotEvent() {
       { name: 'seriesId', label: 'Periode Series Event', type: 'select', value: ev.seriesId || '', options: opsiSeries },
       { name: 'poinInduk1', label: 'Poin Juara Induk 1', type: 'number', required: true, min: 0, step: '1', value: bb.poinInduk1 },
       { name: 'poinInduk2', label: 'Poin Juara Induk 2', type: 'number', required: true, min: 0, step: '1', value: bb.poinInduk2 },
-      { name: 'poinInduk3', label: 'Poin Juara Induk 3', type: 'number', required: true, min: 0, step: '1', value: bb.poinInduk3 }
+      { name: 'poinInduk3', label: 'Poin Juara Induk 3', type: 'number', required: true, min: 0, step: '1', value: bb.poinInduk3 },
+      { name: 'poinTotalBerat', label: 'Poin Total Berat Terbanyak', type: 'number', required: true, min: 0, step: '1', value: bb.poinTotalBerat }
     ],
     onSubmit: async val => {
       const patch = {
         seriesId: val.seriesId || '',
         poinInduk1: Math.max(0, Number(val.poinInduk1 || 0)),
         poinInduk2: Math.max(0, Number(val.poinInduk2 || 0)),
-        poinInduk3: Math.max(0, Number(val.poinInduk3 || 0))
+        poinInduk3: Math.max(0, Number(val.poinInduk3 || 0)),
+        poinTotalBerat: Math.max(0, Number(val.poinTotalBerat || 0))
       };
       await dbUpdate(COLLECTIONS.JADWAL, ev.id, patch);
       const idxLocal = stateMemori.jadwal.findIndex(j => j.id === ev.id);
@@ -4626,13 +4767,42 @@ function bukaModalBobotEvent() {
       await sinkronkanPoinEventLomba(ev.id);
       tandaiSemuaKotor('DNC-M1', 'DNC-M2', 'DNC-M3');
       await muatDataM4(true);
-      tampilkanToast('Bobot poin Induk 1–3 dan klasemen event berhasil diperbarui.');
+      tampilkanToast('Bobot poin Induk 1–3, Total Berat Terbanyak, dan klasemen event berhasil diperbarui.');
     }
   });
 }
 
 // --- Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4) ---
 const DOC_HADIAH_TAHUNAN = 'hadiah_tahunan';
+
+// 14 Kategori Hadiah Tahunan dengan persentase terkunci permanen (Total = 100%, target default Rp 336.960.000)
+const PRESET_HADIAH_TERKUNCI = Object.freeze([
+  Object.freeze({ id: 'hd-1', nama: 'Juara 1 poin terbanyak', persen: 29.677113010446345, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-2', nama: 'Juara 2 poin terbanyak', persen: 22.257834757834758, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-3', nama: 'Juara 3 poin terbanyak', persen: 14.838556505223172, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-4', nama: 'Juara 4 poin terbanyak', persen: 8.903133903133902, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-5', nama: 'Juara 5 poin terbanyak', persen: 4.451566951566951, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-6', nama: 'Juara 6 poin terbanyak', persen: 3.561253561253561, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-7', nama: 'Juara 7 poin terbanyak', persen: 2.967711301044634, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-8', nama: 'Juara 8 poin terbanyak', persen: 2.2257834757834756, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-9', nama: 'Juara 9 poin terbanyak', persen: 1.483855650522317, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-10', nama: 'Juara 10 poin terbanyak', persen: 1.483855650522317, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-11', nama: 'Juara Induk terberat (1 ikan)', persen: 3.561253561253561, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-12', nama: 'Juara total ikan terberat (akumulasi jumlah seluruh ikan 1 pemancing sesi 1)', persen: 1.7806267806267806, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-13', nama: 'Juara total ikan terberat (akumulasi jumlah seluruh ikan 1 pemancing sesi 2)', persen: 1.7806267806267806, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-14', nama: 'Biaya tak terduga', persen: 1.0268281101614434, isPoin: false, isTakTerduga: true })
+]);
+
+function buatDaftarKategoriHadiahTerkunci() {
+  return PRESET_HADIAH_TERKUNCI.map(item => ({
+    id: item.id,
+    nama: item.nama,
+    persen: item.persen,
+    nominal: 0,
+    isPoin: item.isPoin,
+    isTakTerduga: item.isTakTerduga
+  }));
+}
 
 function buatPresetHadiahDefault() {
   const dasar = {
@@ -4642,49 +4812,25 @@ function buatPresetHadiahDefault() {
     persenPanitia: 10,
     autoBalance: true,
     pembulatan: 0,
-    kategori: [
-      { id: 'hd-1', nama: 'Juara 1 Klasemen Poin', persen: 25, nominal: 0, isTakTerduga: false },
-      { id: 'hd-2', nama: 'Juara 2 Klasemen Poin', persen: 18, nominal: 0, isTakTerduga: false },
-      { id: 'hd-3', nama: 'Juara 3 Klasemen Poin', persen: 13, nominal: 0, isTakTerduga: false },
-      { id: 'hd-4', nama: 'Juara 4 Klasemen Poin', persen: 9, nominal: 0, isTakTerduga: false },
-      { id: 'hd-5', nama: 'Juara 5 Klasemen Poin', persen: 7, nominal: 0, isTakTerduga: false },
-      { id: 'hd-6', nama: 'Harapan 1–5 (Total)', persen: 10, nominal: 0, isTakTerduga: false },
-      { id: 'hd-7', nama: 'Ikan Induk Terberat Tahunan', persen: 6, nominal: 0, isTakTerduga: false },
-      { id: 'hd-8', nama: 'Nominasi Total Korang Tahunan', persen: 4, nominal: 0, isTakTerduga: false },
-      { id: 'hd-9', nama: 'Doorprize & Apresiasi Peserta', persen: 3, nominal: 0, isTakTerduga: false },
-      { id: 'hd-10', nama: 'Biaya Tak Terduga', persen: 5, nominal: 0, isTakTerduga: true }
-    ]
+    kategori: buatDaftarKategoriHadiahTerkunci()
   };
   hitungUlangSemuaHadiah(dasar);
   return dasar;
 }
 
 function normalisasiKonfigurasiHadiah(doc) {
-  if (!doc || !Array.isArray(doc.kategori) || doc.kategori.length === 0) {
-    return buatPresetHadiahDefault();
-  }
   const pembulatanValid = [0, 50000, 100000];
-  const pembulatanNum = Number(doc.pembulatan || 0);
+  const pembulatanNum = Number(doc?.pembulatan || 0);
   const cfg = {
-    jumlahEvent: Math.max(0, Math.round(Number(doc.jumlahEvent ?? 312) || 0)),
-    biayaEvent: Math.max(0, Math.round(Number(doc.biayaEvent ?? 20000) || 0)),
-    totalLapak: Math.max(0, Math.round(Number(doc.totalLapak ?? 60) || 0)),
-    persenPanitia: Math.min(100, Math.max(0, Number(doc.persenPanitia ?? 10) || 0)),
-    autoBalance: doc.autoBalance !== false,
+    jumlahEvent: Math.max(0, Math.round(Number(doc?.jumlahEvent ?? 312) || 0)),
+    biayaEvent: Math.max(0, Math.round(Number(doc?.biayaEvent ?? 20000) || 0)),
+    totalLapak: Math.max(0, Math.round(Number(doc?.totalLapak ?? 60) || 0)),
+    persenPanitia: Math.min(100, Math.max(0, Number(doc?.persenPanitia ?? 10) || 0)),
+    autoBalance: true,
     pembulatan: pembulatanValid.includes(pembulatanNum) ? pembulatanNum : 0,
-    kategori: doc.kategori.map((item, idx) => {
-      const nama = String(item?.nama || `Kategori ${idx + 1}`).trim();
-      const isTT = Boolean(item?.isTakTerduga) || /^biaya\s+tak\s+terduga$/i.test(nama);
-      return {
-        id: String(item?.id || `hd-${idx + 1}`),
-        nama,
-        persen: Math.max(0, Number(item?.persen || 0)),
-        nominal: Math.max(0, Math.round(Number(item?.nominal || 0))),
-        isTakTerduga: isTT
-      };
-    })
+    // Selalu kunci 14 kategori dan persentase permanen agar tidak bisa dimodifikasi siapa pun
+    kategori: buatDaftarKategoriHadiahTerkunci()
   };
-  pastikanBarisTakTerduga(cfg);
   hitungUlangSemuaHadiah(cfg);
   return cfg;
 }
@@ -4694,30 +4840,6 @@ function dapatkanKonfigurasiHadiahAktif() {
     stateMemori.hadiahTahunan = buatPresetHadiahDefault();
   }
   return stateMemori.hadiahTahunan;
-}
-
-function pastikanBarisTakTerduga(cfg) {
-  if (!cfg || !Array.isArray(cfg.kategori)) return;
-  let idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
-  if (idxTT < 0) {
-    idxTT = cfg.kategori.findIndex(k => /^biaya\s+tak\s+terduga$/i.test(String(k.nama || '').trim()));
-    if (idxTT >= 0) cfg.kategori[idxTT].isTakTerduga = true;
-  }
-  if (idxTT < 0 && cfg.autoBalance) {
-    cfg.kategori.push({
-      id: buatIdAcak('hd'),
-      nama: 'Biaya Tak Terduga',
-      persen: 0,
-      nominal: 0,
-      isTakTerduga: true
-    });
-    idxTT = cfg.kategori.length - 1;
-  }
-  if (idxTT >= 0) {
-    cfg.kategori.forEach((k, i) => {
-      k.isTakTerduga = i === idxTT;
-    });
-  }
 }
 
 function hitungRingkasanDanaHadiah(cfg) {
@@ -4743,59 +4865,28 @@ function formatPersenId(angka) {
   return `${n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
-function formatInputPersen(angka) {
-  const n = Number(angka || 0);
-  return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
-}
-
-function hitungAutoBalanceHadiah(cfg) {
-  const ringkas = hitungRingkasanDanaHadiah(cfg);
-  if (!cfg.autoBalance) return ringkas;
-
-  pastikanBarisTakTerduga(cfg);
-  const idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
-  if (idxTT < 0) return ringkas;
-
-  let sumNominalLain = 0;
-  let sumPersenLain = 0;
-  cfg.kategori.forEach((item, idx) => {
-    if (idx === idxTT) return;
-    sumNominalLain += Math.max(0, Math.round(Number(item.nominal) || 0));
-    sumPersenLain += Math.max(0, Number(item.persen) || 0);
-  });
-
-  const sisaNominal = ringkas.saldoBersih - sumNominalLain;
-  if (ringkas.saldoBersih <= 0) {
-    cfg.kategori[idxTT].nominal = 0;
-    cfg.kategori[idxTT].persen = Math.max(0, Number((100 - sumPersenLain).toFixed(2)));
-  } else if (sisaNominal < 0) {
-    cfg.kategori[idxTT].nominal = 0;
-    cfg.kategori[idxTT].persen = 0;
-  } else {
-    cfg.kategori[idxTT].nominal = Math.round(sisaNominal);
-    cfg.kategori[idxTT].persen = Math.max(0, Number((100 - sumPersenLain).toFixed(2)));
-  }
-  return ringkas;
-}
-
 function hitungUlangSemuaHadiah(cfg) {
   const ringkas = hitungRingkasanDanaHadiah(cfg);
   const step = Number(cfg.pembulatan) || 0;
-  if (cfg.autoBalance) pastikanBarisTakTerduga(cfg);
+  cfg.autoBalance = true;
+  cfg.kategori = buatDaftarKategoriHadiahTerkunci();
 
-  cfg.kategori.forEach(item => {
-    if (cfg.autoBalance && item.isTakTerduga) return;
-    const persen = Math.max(0, Number(item.persen) || 0);
-    const nomMentah = (ringkas.saldoBersih * persen) / 100;
+  let sumNominalLain = 0;
+  let idxTT = -1;
+  cfg.kategori.forEach((item, idx) => {
+    if (item.isTakTerduga) {
+      idxTT = idx;
+      return;
+    }
+    const nomMentah = (ringkas.saldoBersih * item.persen) / 100;
     const nomFinal = bulatkanNominalHadiah(nomMentah, step);
     item.nominal = nomFinal;
-    if (step > 0 && ringkas.saldoBersih > 0) {
-      item.persen = Number(((nomFinal / ringkas.saldoBersih) * 100).toFixed(2));
-    }
+    sumNominalLain += nomFinal;
   });
 
-  if (cfg.autoBalance) {
-    hitungAutoBalanceHadiah(cfg);
+  if (idxTT >= 0) {
+    const sisaNominal = ringkas.saldoBersih - sumNominalLain;
+    cfg.kategori[idxTT].nominal = ringkas.saldoBersih > 0 ? Math.max(0, Math.round(sisaNominal)) : 0;
   }
   return ringkas;
 }
@@ -4804,31 +4895,17 @@ function hitungTotalDistribusiHadiah(cfg) {
   const ringkas = hitungRingkasanDanaHadiah(cfg);
   let totalNominal = 0;
   let totalPersen = 0;
-  let totalNominalNonTT = 0;
-  let totalPersenNonTT = 0;
   cfg.kategori.forEach(item => {
-    const nom = Math.max(0, Math.round(Number(item.nominal) || 0));
-    const prs = Math.max(0, Number(item.persen) || 0);
-    totalNominal += nom;
-    totalPersen += prs;
-    if (!item.isTakTerduga) {
-      totalNominalNonTT += nom;
-      totalPersenNonTT += prs;
-    }
+    totalNominal += Math.max(0, Math.round(Number(item.nominal) || 0));
+    totalPersen += Math.max(0, Number(item.persen) || 0);
   });
   totalPersen = Number(totalPersen.toFixed(2));
   const selisihNominal = ringkas.saldoBersih - totalNominal;
-  const selisihPersen = Number((100 - totalPersen).toFixed(2));
-  const kelebihanAuto = cfg.autoBalance && ringkas.saldoBersih > 0 && totalNominalNonTT > ringkas.saldoBersih;
   return {
     ...ringkas,
     totalNominal,
     totalPersen,
-    totalNominalNonTT,
-    totalPersenNonTT: Number(totalPersenNonTT.toFixed(2)),
-    selisihNominal,
-    selisihPersen,
-    kelebihanAuto
+    selisihNominal
   };
 }
 
@@ -4857,53 +4934,26 @@ function renderRingkasanDanValidasiHadiahM4() {
     box.classList.add('peringatan');
     box.innerHTML = `
       <span>Saldo Bersih masih Rp 0</span>
-      <span class="dnc-hadiah-validasi-detail">Isi Jumlah Event, Biaya per Event, dan Total Lapak di atas untuk menghitung nominal hadiah.</span>
+      <span class="dnc-hadiah-validasi-detail">Isi Jumlah Event, Biaya per Event, dan Total Lapak di atas untuk menghitung nominal hadiah otomatis.</span>
     `;
-  } else if (stat.kelebihanAuto || stat.selisihNominal < -1 || stat.totalPersen > 100.05) {
+  } else if (stat.selisihNominal < -1) {
     const lebihRp = Math.max(0, stat.totalNominal - stat.saldoBersih);
-    const lebihPrs = Math.max(0, Number((stat.totalPersen - 100).toFixed(2)));
-    box.classList.add('bahaya');
-    box.innerHTML = `
-      <span>Alokasi Melebihi 100% (Defisit ${esc(formatRupiah(lebihRp))})</span>
-      <span class="dnc-hadiah-validasi-detail">Kelebihan ${esc(formatPersenId(lebihPrs))} dari Saldo Bersih. Kurangi persentase atau nominal kategori lain agar bisa disimpan.</span>
-    `;
-  } else if (Math.abs(stat.selisihNominal) <= 1 && Math.abs(stat.totalPersen - 100) <= 0.05) {
-    box.classList.add('aman');
-    const ket = cfg.autoBalance
-      ? 'Auto-Balance aktif: Biaya Tak Terduga otomatis menyerap sisa dana & selisih pembulatan.'
-      : 'Seluruh Saldo Bersih terdistribusi tepat 100%.';
-    box.innerHTML = `
-      <span>Distribusi Hadiah Pas 100% (${esc(formatRupiah(stat.totalNominal))})</span>
-      <span class="dnc-hadiah-validasi-detail">${esc(ket)}</span>
-    `;
-  } else {
-    const sisaRp = Math.max(0, stat.selisihNominal);
-    const sisaPrs = Math.max(0, stat.selisihPersen);
     box.classList.add('peringatan');
     box.innerHTML = `
-      <span>Sisa Dana Belum Teralokasi: ${esc(formatRupiah(sisaRp))}</span>
-      <span class="dnc-hadiah-validasi-detail">Total saat ini ${esc(formatPersenId(stat.totalPersen))} (kurang ${esc(formatPersenId(sisaPrs))}). Tambah alokasi atau aktifkan Auto-Balance.</span>
+      <span>Pembulatan Melebihi Saldo Bersih (${esc(formatRupiah(lebihRp))})</span>
+      <span class="dnc-hadiah-validasi-detail">Gunakan opsi "Tanpa Pembulatan (Presisi)" agar total distribusi kembali tepat sama dengan Saldo Bersih.</span>
+    `;
+  } else {
+    box.classList.add('aman');
+    const ketBulat = Number(cfg.pembulatan || 0) > 0
+      ? `Pembulatan ${formatRupiah(cfg.pembulatan)} aktif — Biaya tak terduga menyerap selisih pembulatan secara otomatis.`
+      : '14 kategori terkunci permanen (100,00%). Nominal otomatis mengikuti perubahan Saldo Bersih.';
+    box.innerHTML = `
+      <span>Distribusi Hadiah Terkunci Pas 100% (${esc(formatRupiah(stat.totalNominal))})</span>
+      <span class="dnc-hadiah-validasi-detail">${esc(ketBulat)}</span>
     `;
   }
   return stat;
-}
-
-function sinkronkanInputTabelHadiahM4(skipEl = null) {
-  const cfg = dapatkanKonfigurasiHadiahAktif();
-  const tbody = $('dnc-tabel-hadiah');
-  if (!tbody) return;
-
-  cfg.kategori.forEach((item, idx) => {
-    const inpPersen = tbody.querySelector(`input[data-hadiah-field="persen"][data-idx="${idx}"]`);
-    const inpNominal = tbody.querySelector(`input[data-hadiah-field="nominal"][data-idx="${idx}"]`);
-    if (inpPersen && inpPersen !== skipEl) {
-      inpPersen.value = String(formatInputPersen(item.persen));
-    }
-    if (inpNominal && inpNominal !== skipEl) {
-      inpNominal.value = String(Math.max(0, Math.round(Number(item.nominal) || 0)));
-    }
-  });
-  renderRingkasanDanValidasiHadiahM4();
 }
 
 function renderTabelHadiahM4() {
@@ -4911,46 +4961,34 @@ function renderTabelHadiahM4() {
   const tbody = $('dnc-tabel-hadiah');
   if (!tbody) return;
 
-  if (!cfg.kategori.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="dnc-tabel-kosong">Belum ada kategori hadiah. Klik "Tambah Kategori" untuk menambahkan.</td></tr>';
-    renderRingkasanDanValidasiHadiahM4();
-    return;
-  }
-
   tbody.innerHTML = cfg.kategori.map((item, idx) => {
-    const isAutoRow = Boolean(cfg.autoBalance && item.isTakTerduga);
-    const rowCls = item.isTakTerduga ? ' class="dnc-hadiah-row-takterduga"' : '';
-    const readonlyAttr = isAutoRow ? ' readonly tabindex="-1"' : '';
-    const badgeAuto = isAutoRow ? '<span class="dnc-hadiah-tag-auto">Auto-Balance</span>' : '';
-    const tombolHapus = isAutoRow
-      ? '<span class="dnc-hadiah-tag-auto">Terkunci</span>'
-      : `<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-hapus-hadiah="${idx}" aria-label="Hapus kategori ${esc(item.nama)}">
-           <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trash"></use></svg>
-           <span>Hapus</span>
-         </button>`;
+    const rowCls = item.isTakTerduga
+      ? ' class="dnc-hadiah-row-takterduga"'
+      : item.isPoin
+        ? ' class="dnc-hadiah-row-poin"'
+        : '';
+    const tagTambahan = item.isTakTerduga
+      ? '<span class="dnc-hadiah-tag-auto">Penyeimbang</span>'
+      : '';
 
     return `
       <tr${rowCls}>
         <td data-label="No" class="dnc-tabular"><strong>${idx + 1}</strong></td>
         <td data-label="Kategori Hadiah">
-          <div class="dnc-hadiah-input-sel">
-            <input type="text" class="dnc-input" data-hadiah-field="nama" data-idx="${idx}" value="${esc(item.nama)}" placeholder="Nama kategori hadiah">
-            ${badgeAuto}
+          <div class="dnc-hadiah-nama-tetap">
+            <span>${esc(item.nama)}</span>
+            ${tagTambahan}
           </div>
         </td>
-        <td data-label="Persentase (%)">
-          <div class="dnc-hadiah-input-sel angka">
-            <input type="number" class="dnc-input dnc-tabular" data-hadiah-field="persen" data-idx="${idx}" min="0" max="100" step="0.01" inputmode="decimal" value="${formatInputPersen(item.persen)}"${readonlyAttr}>
-            <span class="dnc-hadiah-input-suffix">%</span>
-          </div>
+        <td data-label="Persentase (%)" style="text-align:right;">
+          <span class="dnc-hadiah-nilai-tetap persen">${esc(formatPersenId(item.persen))}</span>
         </td>
-        <td data-label="Nominal Hadiah (Rp)">
-          <div class="dnc-hadiah-input-sel angka">
-            <span class="dnc-hadiah-input-prefix">Rp</span>
-            <input type="number" class="dnc-input dnc-tabular" data-hadiah-field="nominal" data-idx="${idx}" min="0" step="1000" inputmode="numeric" value="${Math.max(0, Math.round(Number(item.nominal) || 0))}"${readonlyAttr}>
-          </div>
+        <td data-label="Nominal Hadiah (Rp)" style="text-align:right;">
+          <span class="dnc-hadiah-nilai-tetap nominal">${esc(formatRupiah(item.nominal))}</span>
         </td>
-        <td data-label="Aksi" class="dnc-sel-aksi">${tombolHapus}</td>
+        <td data-label="Status">
+          <span class="dnc-hadiah-tag-kunci">Terkunci</span>
+        </td>
       </tr>
     `;
   }).join('');
@@ -4960,16 +4998,39 @@ function renderTabelHadiahM4() {
 
 function renderKalkulatorHadiahM4() {
   const cfg = dapatkanKonfigurasiHadiahAktif();
-  if ($('dnc-hadiah-jumlah-event')) $('dnc-hadiah-jumlah-event').value = String(cfg.jumlahEvent);
-  if ($('dnc-hadiah-biaya-event')) $('dnc-hadiah-biaya-event').value = String(cfg.biayaEvent);
-  if ($('dnc-hadiah-total-lapak')) $('dnc-hadiah-total-lapak').value = String(cfg.totalLapak);
-  if ($('dnc-hadiah-persen-panitia')) $('dnc-hadiah-persen-panitia').value = String(cfg.persenPanitia);
-  if ($('dnc-hadiah-auto-balance')) $('dnc-hadiah-auto-balance').checked = Boolean(cfg.autoBalance);
-  if ($('dnc-hadiah-pembulatan')) $('dnc-hadiah-pembulatan').value = String(cfg.pembulatan || 0);
+  const isAdmin = apakahAdminOwner();
+  if ($('dnc-hadiah-jumlah-event')) {
+    $('dnc-hadiah-jumlah-event').value = String(cfg.jumlahEvent);
+    $('dnc-hadiah-jumlah-event').disabled = !isAdmin;
+  }
+  if ($('dnc-hadiah-biaya-event')) {
+    $('dnc-hadiah-biaya-event').value = String(cfg.biayaEvent);
+    $('dnc-hadiah-biaya-event').disabled = !isAdmin;
+  }
+  if ($('dnc-hadiah-total-lapak')) {
+    $('dnc-hadiah-total-lapak').value = String(cfg.totalLapak);
+    $('dnc-hadiah-total-lapak').disabled = !isAdmin;
+  }
+  if ($('dnc-hadiah-persen-panitia')) {
+    $('dnc-hadiah-persen-panitia').value = String(cfg.persenPanitia);
+    $('dnc-hadiah-persen-panitia').disabled = !isAdmin;
+  }
+  if ($('dnc-hadiah-auto-balance')) {
+    $('dnc-hadiah-auto-balance').checked = true;
+    $('dnc-hadiah-auto-balance').disabled = true;
+  }
+  if ($('dnc-hadiah-pembulatan')) {
+    $('dnc-hadiah-pembulatan').value = String(cfg.pembulatan || 0);
+    $('dnc-hadiah-pembulatan').disabled = !isAdmin;
+  }
+  ['dnc-btn-simpan-hadiah', 'dnc-btn-reset-hadiah', 'dnc-btn-sinkron-event-hadiah'].forEach(idBtn => {
+    $(idBtn)?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  });
   renderTabelHadiahM4();
 }
 
 function perbaruiParameterHadiahDariForm() {
+  if (!apakahAdminOwner()) return;
   const cfg = dapatkanKonfigurasiHadiahAktif();
   cfg.jumlahEvent = Math.max(0, Math.round(Number($('dnc-hadiah-jumlah-event')?.value || 0)));
   cfg.biayaEvent = Math.max(0, Math.round(Number($('dnc-hadiah-biaya-event')?.value || 0)));
@@ -4977,10 +5038,11 @@ function perbaruiParameterHadiahDariForm() {
   cfg.persenPanitia = Math.min(100, Math.max(0, Number($('dnc-hadiah-persen-panitia')?.value || 0)));
   cfg.pembulatan = Number($('dnc-hadiah-pembulatan')?.value || 0);
   hitungUlangSemuaHadiah(cfg);
-  sinkronkanInputTabelHadiahM4();
+  renderTabelHadiahM4();
 }
 
 async function sinkronkanJumlahEventHadiahM4() {
+  if (!wajibAdminOwner('menyinkronkan parameter hadiah')) return;
   await denganLoading($('dnc-btn-sinkron-event-hadiah'), 'Menyinkronkan...', async () => {
     const daftarJadwal = stateMemori.jadwal.length > 0
       ? stateMemori.jadwal
@@ -4998,7 +5060,7 @@ async function sinkronkanJumlahEventHadiahM4() {
     cfg.jumlahEvent = nilaiBaru;
     if ($('dnc-hadiah-jumlah-event')) $('dnc-hadiah-jumlah-event').value = String(nilaiBaru);
     hitungUlangSemuaHadiah(cfg);
-    sinkronkanInputTabelHadiahM4();
+    renderTabelHadiahM4();
 
     if (jmlEventKhusus > 0) {
       tampilkanToast(`Jumlah Event disinkronkan: ${jmlEventKhusus} jadwal Event Khusus (dari total ${daftarJadwal.length} jadwal).`);
@@ -5008,99 +5070,44 @@ async function sinkronkanJumlahEventHadiahM4() {
   });
 }
 
-function tambahKategoriHadiahM4() {
-  const cfg = dapatkanKonfigurasiHadiahAktif();
-  const baru = {
-    id: buatIdAcak('hd'),
-    nama: `Kategori Hadiah ${cfg.kategori.length + 1}`,
-    persen: 0,
-    nominal: 0,
-    isTakTerduga: false
-  };
-  const idxTT = cfg.kategori.findIndex(k => k.isTakTerduga);
-  if (idxTT >= 0) {
-    cfg.kategori.splice(idxTT, 0, baru);
-  } else {
-    cfg.kategori.push(baru);
-  }
-  if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
-  renderTabelHadiahM4();
-  const targetIdx = idxTT >= 0 ? idxTT : cfg.kategori.length - 1;
-  const inpNama = $('dnc-tabel-hadiah')?.querySelector(`input[data-hadiah-field="nama"][data-idx="${targetIdx}"]`);
-  if (inpNama) {
-    inpNama.focus();
-    inpNama.select();
-  }
-}
-
-function hapusKategoriHadiahM4(idx) {
-  const cfg = dapatkanKonfigurasiHadiahAktif();
-  const item = cfg.kategori[idx];
-  if (!item) return;
-  if (cfg.autoBalance && item.isTakTerduga) {
-    tampilkanToast('Matikan Auto-Balance terlebih dahulu jika ingin menghapus Biaya Tak Terduga.', 'info');
-    return;
-  }
-  cfg.kategori.splice(idx, 1);
-  if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
-  renderTabelHadiahM4();
-  tampilkanToast(`Kategori "${item.nama}" dihapus dari daftar.`, 'info');
-}
-
 function resetPresetHadiahM4() {
+  if (!wajibAdminOwner('mereset parameter hadiah')) return;
   bukaKonfirmasi(
-    'Reset Preset Default Hadiah',
-    'Kembalikan seluruh parameter (312 event, Rp 20.000, 60 lapak, panitia 10%) dan 10 kategori hadiah ke preset bawaan (total 100%)?',
-    'Reset Preset',
+    'Reset Parameter Default Hadiah',
+    'Kembalikan seluruh parameter sumber dana ke default (312 event, Rp 20.000, 60 lapak, panitia 10%, tanpa pembulatan)? Persentase 14 kategori tetap terkunci.',
+    'Reset Parameter',
     () => {
       stateMemori.hadiahTahunan = buatPresetHadiahDefault();
       renderKalkulatorHadiahM4();
-      tampilkanToast('Preset default hadiah dimuat. Klik "Simpan Konfigurasi" untuk menyimpan ke database.', 'info');
+      tampilkanToast('Parameter default hadiah dimuat (Saldo Bersih Rp 336.960.000). Klik "Simpan Parameter" untuk menyimpan ke database.', 'info');
     }
   );
 }
 
 async function simpanKonfigurasiHadiahM4() {
+  if (!wajibAdminOwner('menyimpan parameter hadiah tahunan')) return;
   const cfg = dapatkanKonfigurasiHadiahAktif();
-  if (!cfg.kategori.length) {
-    tampilkanToast('Tambahkan minimal 1 kategori hadiah sebelum menyimpan.', 'error');
-    return;
-  }
-
-  for (let i = 0; i < cfg.kategori.length; i++) {
-    const namaBersih = String(cfg.kategori[i].nama || '').trim();
-    if (!namaBersih) {
-      tampilkanToast(`Nama kategori pada baris ke-${i + 1} tidak boleh kosong.`, 'error');
-      const inp = $('dnc-tabel-hadiah')?.querySelector(`input[data-hadiah-field="nama"][data-idx="${i}"]`);
-      inp?.focus();
-      return;
-    }
-    cfg.kategori[i].nama = namaBersih;
-  }
-
+  hitungUlangSemuaHadiah(cfg);
   const stat = hitungTotalDistribusiHadiah(cfg);
-  if (stat.saldoBersih > 0 && (stat.kelebihanAuto || stat.selisihNominal < -1 || stat.totalPersen > 100.05)) {
-    tampilkanToast('Total alokasi hadiah melebihi 100% / Saldo Bersih. Sesuaikan nilai terlebih dahulu.', 'error');
-    return;
-  }
 
   const payload = {
     jumlahEvent: stat.jumlahEvent,
     biayaEvent: stat.biayaEvent,
     totalLapak: stat.totalLapak,
     persenPanitia: stat.persenPanitia,
-    autoBalance: Boolean(cfg.autoBalance),
+    autoBalance: true,
     pembulatan: Number(cfg.pembulatan || 0),
     totalBruto: stat.totalBruto,
     potonganPanitia: stat.potonganPanitia,
     saldoBersih: stat.saldoBersih,
     totalPersen: stat.totalPersen,
     totalNominal: stat.totalNominal,
-    kategori: cfg.kategori.map((k, idx) => ({
-      id: k.id || `hd-${idx + 1}`,
+    kategori: cfg.kategori.map(k => ({
+      id: k.id,
       nama: k.nama,
-      persen: formatInputPersen(k.persen),
+      persen: k.persen,
       nominal: Math.max(0, Math.round(Number(k.nominal) || 0)),
+      isPoin: Boolean(k.isPoin),
       isTakTerduga: Boolean(k.isTakTerduga)
     })),
     diperbarui: new Date().toISOString()
@@ -5110,7 +5117,7 @@ async function simpanKonfigurasiHadiahM4() {
     const saved = await dbCreate(COLLECTIONS.PENGATURAN, payload, DOC_HADIAH_TAHUNAN);
     stateMemori.hadiahTahunan = normalisasiKonfigurasiHadiah(saved);
     renderKalkulatorHadiahM4();
-    tampilkanToast('Konfigurasi Perhitungan Hadiah Tahunan berhasil disimpan.');
+    tampilkanToast('Parameter Perhitungan Hadiah Tahunan berhasil disimpan.');
   });
 }
 
@@ -5217,15 +5224,18 @@ function renderTabelPendaftaran() {
       `<span class="dnc-tabular"><strong>${esc(formatRupiah(r.nominalBiaya))}</strong></span>`,
       esc(r.metodeBayar),
       `<span class="dnc-badge ${r.statusBayar === 'Lunas' ? 'dnc-badge-sukses' : 'dnc-badge-peringatan'}">${esc(r.statusBayar)}</span>`,
-      `<div class="dnc-aksi-tumpuk">
-         <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-daftar" data-id="${esc(r.id)}">Ubah</button>
-         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-daftar" data-id="${esc(r.id)}">Hapus</button>
-       </div>`
+      apakahAdminOwner()
+        ? `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-daftar" data-id="${esc(r.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-daftar" data-id="${esc(r.id)}">Hapus</button>
+           </div>`
+        : htmlTagAksesAdmin()
     ]
   );
 }
 
 function bukaFormPendaftaran(existing = null) {
+  if (existing && !wajibAdminOwner('mengubah data pendaftaran lomba')) return;
   if (stateMemori.jadwal.length === 0 || stateMemori.pemancing.length === 0) {
     tampilkanToast('Tambahkan jadwal lomba dan data pemancing terlebih dahulu di menu Pemancing & Jadwal.', 'info');
     return;
@@ -5330,6 +5340,7 @@ function bukaFormPendaftaran(existing = null) {
 }
 
 async function hapusPendaftaran(id) {
+  if (!wajibAdminOwner('menghapus data pendaftaran lomba')) return;
   const target = stateMemori.pendaftaran.find(r => r.id === id);
   if (!target) return;
   bukaKonfirmasi(
@@ -5429,9 +5440,11 @@ function renderTabelRiwayatKantin() {
         esc(t.detailItem),
         esc(t.metodeBayar),
         `<strong class="dnc-tabular" style="color:var(--success);">${esc(formatRupiah(t.totalNominal))}</strong>`,
-        `<div class="dnc-aksi-grup">
-           <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>
-         </div>`
+        apakahAdminOwner()
+          ? `<div class="dnc-aksi-grup">
+               <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>
+             </div>`
+          : htmlTagAksesAdmin()
       ];
     },
     q ? 'Tidak ada penjualan kantin yang cocok dengan pencarian.' : 'Belum ada penjualan kantin.'
@@ -5459,15 +5472,18 @@ function renderTabelProduk() {
       `<span class="dnc-tabular">${esc(formatRupiah(p.hargaJual))}</span>`,
       `<span class="dnc-badge ${Number(p.stok) <= 5 ? 'dnc-badge-bahaya' : 'dnc-badge-netral'}">${p.stok}</span>`,
       `<span class="dnc-badge ${p.statusAktif !== false ? 'dnc-badge-sukses' : 'dnc-badge-netral'}">${p.statusAktif !== false ? 'Aktif' : 'Nonaktif'}</span>`,
-      `<div class="dnc-aksi-tumpuk">
-         <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-produk" data-id="${esc(p.id)}">Ubah</button>
-         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-produk" data-id="${esc(p.id)}">Hapus</button>
-       </div>`
+      apakahAdminOwner()
+        ? `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-produk" data-id="${esc(p.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-produk" data-id="${esc(p.id)}">Hapus</button>
+           </div>`
+        : htmlTagAksesAdmin()
     ]
   );
 }
 
 function bukaFormProduk(existing = null) {
+  if (existing && !wajibAdminOwner('mengubah data produk kantin')) return;
   const isEdit = Boolean(existing);
   const defaultKode = kodeOtomatis(stateMemori.produk, 'kodeProduk', 'KNT-');
   bukaModalFormDnc({
@@ -5504,6 +5520,7 @@ function bukaFormProduk(existing = null) {
 }
 
 function hapusProduk(id) {
+  if (!wajibAdminOwner('menghapus produk kantin')) return;
   const target = stateMemori.produk.find(p => p.id === id);
   if (!target) return;
   bukaKonfirmasi(
@@ -5559,7 +5576,9 @@ function renderTabelArusKas() {
       const isMasuk = t.jenisArus === 'Pemasukan';
       const tombolHapus = t.referensiId
         ? `<span class="dnc-bantuan-field">Sinkron lomba</span>`
-        : `<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>`;
+        : (apakahAdminOwner()
+            ? `<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>`
+            : htmlTagAksesAdmin());
       return [
         `<span class="dnc-tabular">${esc(t.nomorTransaksi)}</span>`,
         esc(formatTanggal(t.tanggalTransaksi)),
@@ -5611,12 +5630,9 @@ function bukaFormPengeluaran() {
 }
 
 function hapusTransaksiManual(id) {
+  if (!wajibAdminOwner('menghapus transaksi keuangan')) return;
   const target = stateMemori.transaksi.find(t => t.id === id);
   if (!target) return;
-  if (penggunaAktif?.role === 'Petugas Kantin' && target.sumberKas !== 'Penjualan Kantin') {
-    tampilkanToast('Petugas Kantin hanya dapat menghapus transaksi Penjualan Kantin.', 'error');
-    return;
-  }
   if (target.referensiId) {
     tampilkanToast('Transaksi ini terhubung ke pendaftaran lomba. Ubah status bayar di tab Biaya Lomba.', 'info');
     return;
@@ -5667,6 +5683,7 @@ async function muatDataM6(paksa = false) {
   if ($('dnc-set-poin-induk1')) $('dnc-set-poin-induk1').value = c.defaultPoinInduk1 ?? 5;
   if ($('dnc-set-poin-induk2')) $('dnc-set-poin-induk2').value = c.defaultPoinInduk2 ?? 4;
   if ($('dnc-set-poin-induk3')) $('dnc-set-poin-induk3').value = c.defaultPoinInduk3 ?? 3;
+  if ($('dnc-set-poin-total-berat')) $('dnc-set-poin-total-berat').value = c.defaultPoinTotalBerat ?? 2;
 
   stateMemori.draftGambarLogin = c.gambarLogin || '';
   if ($('dnc-set-login-gambar-input')) $('dnc-set-login-gambar-input').value = '';
@@ -5704,6 +5721,7 @@ function renderTabelPengguna() {
 }
 
 function bukaFormPengguna(existing = null) {
+  if (!wajibAdminOwner('mengelola akun pengguna')) return;
   const isEdit = Boolean(existing);
   const roleAwal = existing && ROLE_VALID_LIST.includes(existing.role) ? existing.role : 'Admin';
   const fields = isEdit
@@ -5895,6 +5913,7 @@ function pasangEventListenerDnc() {
     else if (act === 'selesai-timer') denganLoading(btn, '...', () => aksiSelesaiTimer(id));
     else if (act === 'set-durasi-timer') bukaModalDurasiTimer(id);
     else if (act === 'edit-tangkapan') {
+      if (!wajibAdminOwner('mengubah catatan tangkapan')) return;
       const t = stateMemori.tangkapan.find(x => x.id === id);
       if (!t) return;
       $('dnc-tangkapan-id').value = t.id;
@@ -5914,6 +5933,7 @@ function pasangEventListenerDnc() {
       renderBannerJendelaSesi1();
       $('dnc-form-tangkapan').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (act === 'hapus-tangkapan') {
+      if (!wajibAdminOwner('menghapus catatan tangkapan')) return;
       const t = stateMemori.tangkapan.find(x => x.id === id);
       if (!t) return;
       bukaKonfirmasi('Hapus Tangkapan', `Hapus catatan tangkapan ${t.namaPemancingSnapshot} (${formatBerat(t.beratKg)})?`, 'Hapus', async () => {
@@ -6033,6 +6053,10 @@ function pasangEventListenerDnc() {
     const catatan = $('dnc-tangkapan-catatan').value.trim();
     const editId = $('dnc-tangkapan-id').value;
 
+    if (editId && !wajibAdminOwner('mengubah catatan tangkapan')) {
+      resetFormTangkapan();
+      return;
+    }
     if (!lomba || !pemancingId || !blokLapak || !lapak || !(beratKg > 0)) {
       tampilkanToast('Lengkapi pemancing, blok lapak, nomor lapak, dan berat ikan (> 0).', 'error');
       return;
@@ -6139,86 +6163,20 @@ function pasangEventListenerDnc() {
     const slug = sr ? sr.namaSeries.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : `tahun-${thn}`;
     unduhCsv(
       `klasemen-poin-series-${slug}.csv`,
-      ['Peringkat', 'Kode Pemancing', 'Nama Pemancing', 'Jumlah Event', 'Induk 1', 'Induk 2', 'Induk 3', 'Total Berat (kg)', 'Total Poin'],
-      rows.map((r, i) => [i + 1, r.kodePemancing, r.namaPemancing, r.jumlahEvent, r.induk1Count, r.induk2Count, r.induk3Count, r.totalBerat.toFixed(3), r.totalPoin])
+      ['Peringkat', 'Kode Pemancing', 'Nama Pemancing', 'Jumlah Event', 'Induk 1', 'Induk 2', 'Induk 3', 'Total Berat Terbanyak', 'Total Berat (kg)', 'Total Poin'],
+      rows.map((r, i) => [i + 1, r.kodePemancing, r.namaPemancing, r.jumlahEvent, r.induk1Count, r.induk2Count, r.induk3Count, r.totalBeratCount || 0, r.totalBerat.toFixed(3), r.totalPoin])
     );
     tampilkanToast('File CSV klasemen series berhasil diunduh.');
   });
 
-  // Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4)
+  // Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4) — 14 Kategori & Persentase Terkunci Permanen
   ['dnc-hadiah-jumlah-event', 'dnc-hadiah-biaya-event', 'dnc-hadiah-total-lapak', 'dnc-hadiah-persen-panitia'].forEach(idInp => {
     $(idInp)?.addEventListener('input', perbaruiParameterHadiahDariForm);
   });
   $('dnc-hadiah-pembulatan')?.addEventListener('change', perbaruiParameterHadiahDariForm);
-  $('dnc-hadiah-auto-balance')?.addEventListener('change', e => {
-    const cfg = dapatkanKonfigurasiHadiahAktif();
-    cfg.autoBalance = Boolean(e.target.checked);
-    if (cfg.autoBalance) {
-      pastikanBarisTakTerduga(cfg);
-      hitungAutoBalanceHadiah(cfg);
-    }
-    renderTabelHadiahM4();
-  });
   $('dnc-btn-sinkron-event-hadiah')?.addEventListener('click', sinkronkanJumlahEventHadiahM4);
-  $('dnc-btn-tambah-hadiah')?.addEventListener('click', tambahKategoriHadiahM4);
   $('dnc-btn-reset-hadiah')?.addEventListener('click', resetPresetHadiahM4);
   $('dnc-btn-simpan-hadiah')?.addEventListener('click', simpanKonfigurasiHadiahM4);
-
-  $('dnc-tabel-hadiah')?.addEventListener('input', e => {
-    const el = e.target;
-    if (!el || !el.dataset || !el.dataset.hadiahField) return;
-    const idx = Number(el.dataset.idx);
-    const field = el.dataset.hadiahField;
-    const cfg = dapatkanKonfigurasiHadiahAktif();
-    const item = cfg.kategori[idx];
-    if (!item) return;
-
-    if (field === 'nama') {
-      item.nama = el.value;
-      return;
-    }
-    if (cfg.autoBalance && item.isTakTerduga) return;
-
-    const ringkas = hitungRingkasanDanaHadiah(cfg);
-    if (field === 'persen') {
-      const p = Math.max(0, Number(el.value) || 0);
-      item.persen = p;
-      item.nominal = bulatkanNominalHadiah((ringkas.saldoBersih * p) / 100, cfg.pembulatan);
-      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
-      sinkronkanInputTabelHadiahM4(el);
-    } else if (field === 'nominal') {
-      const nom = Math.max(0, Math.round(Number(el.value) || 0));
-      item.nominal = nom;
-      item.persen = ringkas.saldoBersih > 0 ? Number(((nom / ringkas.saldoBersih) * 100).toFixed(2)) : 0;
-      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
-      sinkronkanInputTabelHadiahM4(el);
-    }
-  });
-
-  $('dnc-tabel-hadiah')?.addEventListener('change', e => {
-    const el = e.target;
-    if (!el || !el.dataset || el.dataset.hadiahField !== 'nominal') return;
-    const idx = Number(el.dataset.idx);
-    const cfg = dapatkanKonfigurasiHadiahAktif();
-    const item = cfg.kategori[idx];
-    if (!item || (cfg.autoBalance && item.isTakTerduga)) return;
-
-    const step = Number(cfg.pembulatan) || 0;
-    if (step > 0) {
-      const ringkas = hitungRingkasanDanaHadiah(cfg);
-      const nomBulat = bulatkanNominalHadiah(Number(el.value) || 0, step);
-      item.nominal = nomBulat;
-      item.persen = ringkas.saldoBersih > 0 ? Number(((nomBulat / ringkas.saldoBersih) * 100).toFixed(2)) : 0;
-      if (cfg.autoBalance) hitungAutoBalanceHadiah(cfg);
-      sinkronkanInputTabelHadiahM4();
-    }
-  });
-
-  $('dnc-tabel-hadiah')?.addEventListener('click', e => {
-    const btn = e.target.closest('button[data-hapus-hadiah]');
-    if (!btn) return;
-    hapusKategoriHadiahM4(Number(btn.dataset.hapusHadiah));
-  });
 
   // Tombol, Form & Filter Menu M5
   $('dnc-btn-refresh-m5').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m5'), 'Memuat...', () => muatDataM5(true)));
@@ -6343,6 +6301,7 @@ function pasangEventListenerDnc() {
 
   $('dnc-form-pengaturan').addEventListener('submit', async e => {
     e.preventDefault();
+    if (!wajibAdminOwner('mengubah pengaturan sistem')) return;
     const nama = $('dnc-set-nama-kolam').value.trim();
     if (!nama) {
       tampilkanToast('Nama kolam pemancingan wajib diisi.', 'error');
@@ -6356,7 +6315,8 @@ function pasangEventListenerDnc() {
       defaultDurasiSesi3Menit: Math.max(1, Math.round(Number($('dnc-set-durasi-s3').value || 120))),
       defaultPoinInduk1: Math.max(0, Math.round(Number($('dnc-set-poin-induk1')?.value ?? 5))),
       defaultPoinInduk2: Math.max(0, Math.round(Number($('dnc-set-poin-induk2')?.value ?? 4))),
-      defaultPoinInduk3: Math.max(0, Math.round(Number($('dnc-set-poin-induk3')?.value ?? 3)))
+      defaultPoinInduk3: Math.max(0, Math.round(Number($('dnc-set-poin-induk3')?.value ?? 3))),
+      defaultPoinTotalBerat: Math.max(0, Math.round(Number($('dnc-set-poin-total-berat')?.value ?? 2)))
     };
     await denganLoading($('dnc-btn-simpan-pengaturan'), 'Menyimpan...', async () => {
       const saved = await dbCreate(COLLECTIONS.PENGATURAN, payload, 'default_config');

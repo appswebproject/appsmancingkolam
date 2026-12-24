@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261224c">
+  <link rel="stylesheet" href="./style.css?v=20261224d">
 </head>
 <body>
 
@@ -1101,7 +1101,7 @@
           <div class="dnc-header-halaman">
             <div>
               <h1 class="dnc-judul-halaman">Series Event &amp; Klasemen Poin</h1>
-              <p class="dnc-subjudul-halaman">Kelola periode Series Event dan klasemen akumulasi poin podium (Induk 1: 5 poin, Induk 2: 4 poin, Induk 3: 3 poin).</p>
+              <p class="dnc-subjudul-halaman">Kelola periode Series Event dan klasemen akumulasi poin podium (Induk 1: 5 poin, Induk 2: 4 poin, Induk 3: 3 poin, Total Berat Terbanyak: 2 poin).</p>
             </div>
             <div class="dnc-header-aksi">
               <button type="button" id="dnc-btn-refresh-m4" class="dnc-tombol dnc-tombol-sekunder">
@@ -1144,7 +1144,7 @@
               </div>
 
               <div id="dnc-info-aturan-series" class="dnc-rekap-box" style="margin-bottom:14px;">
-                Aturan Poin Series Event: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong> per jadwal Event Khusus.
+                Aturan Poin Series Event: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong>, <strong>Total Berat Terbanyak = 2 poin</strong> per jadwal Event Khusus.
               </div>
 
               <div class="dnc-pembungkus-tabel">
@@ -1155,7 +1155,7 @@
                       <th>Kode</th>
                       <th>Pemancing</th>
                       <th>Jumlah Event</th>
-                      <th>Podium Induk (1/2/3)</th>
+                      <th>Podium (Induk 1/2/3 &amp; Total Berat)</th>
                       <th>Total Berat (kg)</th>
                       <th>Total Poin</th>
                     </tr>
@@ -1172,7 +1172,7 @@
             <div class="dnc-kartu">
               <div class="dnc-toolbar">
                 <p class="dnc-bantuan-field" style="margin:0;">
-                  Atur rentang tanggal <strong>Periode Series Event</strong> dan bobot poin podium (bawaan: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong>). Jadwal bertipe <strong>Event Khusus</strong> dalam rentang periode otomatis terhitung pada klasemen series.
+                  Atur rentang tanggal <strong>Periode Series Event</strong> dan bobot poin podium (bawaan: <strong>Induk 1 = 5 poin</strong>, <strong>Induk 2 = 4 poin</strong>, <strong>Induk 3 = 3 poin</strong>, <strong>Total Berat Terbanyak = 2 poin</strong>). Jadwal bertipe <strong>Event Khusus</strong> dalam rentang periode otomatis terhitung pada klasemen series.
                 </p>
                 <div class="dnc-header-aksi">
                   <button type="button" id="dnc-btn-tambah-series" class="dnc-tombol dnc-tombol-primer">
@@ -1188,7 +1188,7 @@
                     <tr>
                       <th>Nama Series</th>
                       <th>Periode Tanggal</th>
-                      <th>Aturan Poin (Induk 1/2/3)</th>
+                      <th>Aturan Poin (Induk 1/2/3 &amp; Total Berat)</th>
                       <th>Jumlah Event</th>
                       <th>Status</th>
                       <th>Aksi</th>
@@ -1218,7 +1218,7 @@
                 </div>
               </div>
               <div id="dnc-bobot-event-info" class="dnc-rekap-box">
-                Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat periode series, aturan poin Induk 1–3, serta rincian perolehan tiap pemancing.
+                Pilih jadwal bertipe <strong>Event Khusus</strong> untuk melihat periode series, aturan poin Induk 1–3 &amp; Total Berat Terbanyak, serta rincian perolehan tiap pemancing.
               </div>
             </div>
 
@@ -1232,7 +1232,7 @@
                     <tr>
                       <th>Peringkat Event</th>
                       <th>Pemancing</th>
-                      <th>Status Podium Induk</th>
+                      <th>Status Podium &amp; Total Berat</th>
                       <th>Berat Terbaik (kg)</th>
                       <th>Poin Event</th>
                     </tr>
@@ -1301,19 +1301,23 @@
               </div>
 
               <div class="dnc-hadiah-kontrol-bar">
-                <label class="dnc-hadiah-switch" for="dnc-hadiah-auto-balance">
-                  <input type="checkbox" id="dnc-hadiah-auto-balance" checked>
+                <span class="dnc-hadiah-badge-kunci">
+                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
+                  <span>14 Kategori &amp; Persentase Hadiah Dikunci Permanen (Total 100%)</span>
+                </span>
+                <label class="dnc-hadiah-switch dnc-disembunyikan" for="dnc-hadiah-auto-balance" aria-hidden="true">
+                  <input type="checkbox" id="dnc-hadiah-auto-balance" disabled>
                   <span class="dnc-hadiah-switch-track" aria-hidden="true"></span>
                   <span class="dnc-hadiah-switch-teks">
-                    <strong>Auto-Balance Biaya Tak Terduga</strong>
-                    <span>Otomatis menyerap sisa atau selisih pembulatan agar total pas 100%</span>
+                    <strong>Persentase Terkunci</strong>
+                    <span>Distribusi 14 kategori bersifat permanen</span>
                   </span>
                 </label>
 
                 <div class="dnc-hadiah-pembulatan-grup">
                   <label for="dnc-hadiah-pembulatan">Pembulatan Nominal:</label>
                   <select id="dnc-hadiah-pembulatan" class="dnc-select">
-                    <option value="0">Tanpa Pembulatan</option>
+                    <option value="0">Tanpa Pembulatan (Presisi)</option>
                     <option value="50000">Kelipatan Rp 50.000</option>
                     <option value="100000">Kelipatan Rp 100.000</option>
                   </select>
@@ -1325,8 +1329,12 @@
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Distribusi Kategori Hadiah Tahunan</h2>
-                  <p class="dnc-kartu-sub">Edit <strong>Persentase (%)</strong> atau <strong>Nominal (Rp)</strong> secara dua arah. Seluruh baris otomatis tersinkron ke Saldo Bersih.</p>
+                  <p class="dnc-kartu-sub"><strong>Persentase (%) 14 kategori hadiah dikunci permanen</strong> (tidak dapat diubah oleh siapapun). Nominal otomatis menyesuaikan perubahan Saldo Bersih.</p>
                 </div>
+                <span class="dnc-hadiah-badge-kunci">
+                  <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trophy"></use></svg>
+                  <span>Persentase Terkunci</span>
+                </span>
               </div>
 
               <div id="dnc-hadiah-validasi-box" class="dnc-hadiah-validasi aman" role="status" aria-live="polite">
@@ -1334,14 +1342,14 @@
               </div>
 
               <div class="dnc-pembungkus-tabel">
-                <table class="dnc-tabel">
+                <table class="dnc-tabel dnc-hadiah-terkunci">
                   <thead>
                     <tr>
                       <th style="width:56px;">No</th>
                       <th>Kategori Hadiah</th>
-                      <th style="width:190px;">Persentase (%)</th>
-                      <th style="width:220px;">Nominal Hadiah (Rp)</th>
-                      <th style="width:100px;">Aksi</th>
+                      <th style="width:190px;text-align:right;">Persentase (%)</th>
+                      <th style="width:220px;text-align:right;">Nominal Hadiah (Rp)</th>
+                      <th style="width:120px;">Status</th>
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-hadiah">
@@ -1350,7 +1358,7 @@
                   <tfoot>
                     <tr class="dnc-hadiah-total-row">
                       <td colspan="2" class="dnc-hadiah-total-kosong">Total Distribusi Hadiah</td>
-                      <td id="dnc-hadiah-total-persen" data-label="Total Persentase" class="dnc-tabular" style="text-align:right;">0,00%</td>
+                      <td id="dnc-hadiah-total-persen" data-label="Total Persentase" class="dnc-tabular" style="text-align:right;">100,00%</td>
                       <td id="dnc-hadiah-total-nominal" data-label="Total Nominal" class="dnc-tabular" style="text-align:right;">Rp 0</td>
                       <td class="dnc-hadiah-total-kosong"></td>
                     </tr>
@@ -1359,18 +1367,19 @@
               </div>
 
               <div class="dnc-hadiah-aksi-bar">
-                <button type="button" id="dnc-btn-tambah-hadiah" class="dnc-tombol dnc-tombol-sekunder">
+                <button type="button" id="dnc-btn-tambah-hadiah" class="dnc-tombol dnc-tombol-sekunder dnc-disembunyikan" disabled aria-hidden="true">
                   <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
                   <span>Tambah Kategori</span>
                 </button>
+                <span class="dnc-bantuan-field">Kategori &amp; persentase bersifat tetap (100%). Hanya parameter sumber dana yang dapat disesuaikan Admin.</span>
                 <div class="dnc-hadiah-aksi-kanan">
                   <button type="button" id="dnc-btn-reset-hadiah" class="dnc-tombol dnc-tombol-sekunder">
                     <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
-                    <span>Reset Preset Default</span>
+                    <span>Reset Parameter Default</span>
                   </button>
                   <button type="button" id="dnc-btn-simpan-hadiah" class="dnc-tombol dnc-tombol-primer">
                     <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
-                    <span>Simpan Konfigurasi</span>
+                    <span>Simpan Parameter</span>
                   </button>
                 </div>
               </div>
@@ -1753,8 +1762,8 @@
                   </div>
                 </div>
 
-                <h3 class="dnc-kartu-judul" style="margin:14px 0 10px;">Template Poin Podium Series Event (Induk 1–3)</h3>
-                <div class="dnc-baris-form-3">
+                <h3 class="dnc-kartu-judul" style="margin:14px 0 10px;">Template Poin Podium Series Event (Induk 1–3 &amp; Total Berat)</h3>
+                <div class="dnc-baris-form-2">
                   <div class="dnc-grup-field">
                     <label for="dnc-set-poin-induk1" class="dnc-label">Poin Induk 1 (Default 5)</label>
                     <input type="number" id="dnc-set-poin-induk1" class="dnc-input dnc-tabular" min="0" step="1" required>
@@ -1767,9 +1776,13 @@
                     <label for="dnc-set-poin-induk3" class="dnc-label">Poin Induk 3 (Default 3)</label>
                     <input type="number" id="dnc-set-poin-induk3" class="dnc-input dnc-tabular" min="0" step="1" required>
                   </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-poin-total-berat" class="dnc-label">Poin Total Berat Terbanyak (Default 2)</label>
+                    <input type="number" id="dnc-set-poin-total-berat" class="dnc-input dnc-tabular" min="0" step="1" required>
+                  </div>
                 </div>
                 <p class="dnc-bantuan-field" style="margin:0 0 12px;">
-                  Nilai bawaan saat membuat jadwal <strong>Event Khusus</strong> atau <strong>Periode Series Event</strong> baru (Induk 1 = 5 poin, Induk 2 = 4 poin, Induk 3 = 3 poin).
+                  Nilai bawaan saat membuat jadwal <strong>Event Khusus</strong> atau <strong>Periode Series Event</strong> baru (Induk 1 = 5 poin, Induk 2 = 4 poin, Induk 3 = 3 poin, Total Timbangan Berat Terbanyak = 2 poin).
                 </p>
 
                 <div style="margin-top:8px;">
@@ -1906,6 +1919,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261224c"></script>
+  <script type="module" src="./app.js?v=20261224d"></script>
 </body>
 </html>

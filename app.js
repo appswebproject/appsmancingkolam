@@ -545,18 +545,36 @@ function kelasBadgeSesiLomba(sesiLomba) {
   return 'dnc-badge-info';
 }
 
+function formatLabelDurasiRingkas(durasiMenit) {
+  const m = Math.max(0, Number(durasiMenit || 0));
+  if (m >= 60 && m % 60 === 0) return `${m / 60} Jam`;
+  if (m >= 60 && m % 30 === 0) return `${String(m / 60).replace('.', ',')} Jam`;
+  return `${m} Menit`;
+}
+
 function sinkronSelectSesiLomba(selectId, daftarSesi, opsi = {}) {
   const sel = $(selectId);
   if (!sel) return;
-  const { sertakanSemua = false, labelSemua = 'Semua Sesi', kunciJikaTunggal = false } = opsi;
+  const {
+    sertakanSemua = false,
+    labelSemua = 'Semua Sesi',
+    kunciJikaTunggal = false,
+    tampilkanDurasi = false
+  } = opsi;
   const list = (daftarSesi && daftarSesi.length > 0) ? daftarSesi : STRUKTUR_SESI_STANDAR;
   const lama = sel.value;
+  const cfg = dapatkanPengaturanDefault();
   const htmlOpsi = [];
   if (sertakanSemua && (!kunciJikaTunggal || list.length > 1)) {
     htmlOpsi.push(`<option value="">${esc(labelSemua)}</option>`);
   }
   for (const s of list) {
-    htmlOpsi.push(`<option value="${esc(s.sesiKe)}">${esc(s.sesiKe)}</option>`);
+    let label = s.sesiKe;
+    if (tampilkanDurasi) {
+      const durMenit = Number(cfg[s.kunciDurasi] || s.durasiDefaultMenit || 120);
+      label = `${s.sesiKe} (${formatLabelDurasiRingkas(durMenit)})`;
+    }
+    htmlOpsi.push(`<option value="${esc(s.sesiKe)}">${esc(label)}</option>`);
   }
   sel.innerHTML = htmlOpsi.join('');
   const validVals = new Set(list.map(s => s.sesiKe));
@@ -609,9 +627,50 @@ function dapatkanBobotPoinEvent(lomba, series = null) {
   };
 }
 
+function hitungNominasiSemuaSesi(lomba, daftarTangkapanLomba, daftarSk = null) {
+  const daftar = Array.isArray(daftarTangkapanLomba) ? daftarTangkapanLomba : [];
+  const sesiUrut = [];
+  const sudah = new Set();
+  const tambahSesi = s => {
+    if (!s || sudah.has(s)) return;
+    sudah.add(s);
+    sesiUrut.push(s);
+  };
+  dapatkanStrukturSesiLomba(lomba).forEach(s => tambahSesi(s.sesiKe));
+  daftar.forEach(t => tambahSesi(t.sesiKe));
+  if (sesiUrut.length === 0) tambahSesi('Sesi 1');
+
+  const statusMap = new Map();
+  const indukPodium = [];
+  const semuaInduk = [];
+  const ikanTitipan = [];
+  const nominasiPerSesi = {};
+
+  for (const sesiKe of sesiUrut) {
+    const nomSesi = hitungNominasiLapak(daftar, sesiKe, daftarSk);
+    nominasiPerSesi[sesiKe] = nomSesi;
+    for (const [id, st] of nomSesi.statusMap.entries()) {
+      statusMap.set(id, st);
+    }
+    indukPodium.push(...nomSesi.indukPodium);
+    semuaInduk.push(...nomSesi.semuaInduk);
+    ikanTitipan.push(...nomSesi.ikanTitipan);
+  }
+
+  return {
+    sesiUrut,
+    nominasiPerSesi,
+    statusMap,
+    indukPodium,
+    semuaInduk,
+    ikanTitipan
+  };
+}
+
 function hitungPoinPodiumEvent(lomba, daftarTangkapanLomba, series = null) {
   const bobot = dapatkanBobotPoinEvent(lomba, series);
-  const nominasi = hitungNominasiLapak(daftarTangkapanLomba || [], '');
+  const daftarSkLomba = (lomba && stateMemori.lombaAktifM3 === lomba.id) ? stateMemori.sesiKategori : null;
+  const nominasi = hitungNominasiSemuaSesi(lomba, daftarTangkapanLomba || [], daftarSkLomba);
   const poinByTangkapanId = new Map();
   const poinByPemancingId = new Map();
   const podiumList = [];
@@ -695,11 +754,71 @@ function formatLabelLapak(blokLapak, nomorLapak) {
   return blokLapak ? `${blokLapak} (${no})` : `Lapak ${no}`;
 }
 
-function hitungPeringkatSesiKategori(daftarTangkapan, sesiKe, kategori) {
+function dapatkanSkReferensiJendela(sesiKe, kategori, daftarSk = null) {
+  const sumberSk = Array.isArray(daftarSk) ? daftarSk : null;
+  if (!sumberSk) return null;
+  return sumberSk.find(x => x.sesiKe === sesiKe && x.kategori === kategori) || null;
+}
+
+function dapatkanSisaDetikSaatTimbang(t, sesiKe, daftarSk = null) {
+  if (typeof t?.sisaDetikSesiSaatTimbang === 'number' && Number.isFinite(t.sisaDetikSesiSaatTimbang)) {
+    return {
+      adaSnapshot: true,
+      sisaDetik: t.sisaDetikSesiSaatTimbang,
+      statusTimer: String(t.statusTimerSaatTimbang || 'Berjalan')
+    };
+  }
+  const sumberSk = Array.isArray(daftarSk) ? daftarSk : null;
+  if (sumberSk) {
+    const skSesi = sumberSk.find(x => x.sesiKe === sesiKe && x.waktuMulai && x.waktuSelesaiTarget);
+    if (skSesi) {
+      const waktuMs = keTimestampMs(t?.waktuTimbang || t?.dibuat);
+      const mulaiMs = keTimestampMs(skSesi.waktuMulai);
+      const selesaiMs = keTimestampMs(skSesi.waktuSelesaiTarget);
+      if (waktuMs >= mulaiMs && selesaiMs > mulaiMs) {
+        return {
+          adaSnapshot: true,
+          sisaDetik: Math.floor((selesaiMs - waktuMs) / 1000),
+          statusTimer: 'Berjalan'
+        };
+      }
+    }
+  }
+  return {
+    adaSnapshot: false,
+    sisaDetik: null,
+    statusTimer: String(t?.statusTimerSaatTimbang || 'Belum Mulai')
+  };
+}
+
+function apakahTangkapanMasukJendelaKategori(t, sesiKe, kategori, daftarSk = null) {
+  if (!t || dapatkanJenisTimbang(t) === 'Total Korang') return false;
+  if (t.sesiKe !== sesiKe) return false;
+  const sk = dapatkanSkReferensiJendela(sesiKe, kategori, daftarSk);
+  const aturan = dapatkanAturanJendelaKategori(sesiKe, kategori, sk);
+  if (!aturan) return false;
+
+  const batasDetik = Math.round(aturan.durasiMenit * 60);
+  const snap = dapatkanSisaDetikSaatTimbang(t, sesiKe, daftarSk);
+
+  if (snap.adaSnapshot) {
+    if (snap.statusTimer === 'Selesai') return false;
+    return snap.sisaDetik > 0 && snap.sisaDetik <= batasDetik;
+  }
+  if (snap.statusTimer === 'Selesai') return false;
+  // Fallback untuk data manual/historis yang dicatat sebelum timer sesi dinyalakan
+  return t.kategori === kategori;
+}
+
+function daftarKategoriSahUntukTangkapan(t, sesiKe, daftarSk = null) {
+  const daftarKatSesi = kategoriTersediaUntukSesi(sesiKe);
+  return daftarKatSesi.filter(kat => apakahTangkapanMasukJendelaKategori(t, sesiKe, kat, daftarSk));
+}
+
+function hitungPeringkatSesiKategori(daftarTangkapan, sesiKe, kategori, daftarSk = null) {
   const terbaikPerPemancing = new Map();
-  for (const t of daftarTangkapan) {
-    if (dapatkanJenisTimbang(t) === 'Total Korang') continue;
-    if (t.sesiKe !== sesiKe || t.kategori !== kategori) continue;
+  for (const t of (daftarTangkapan || [])) {
+    if (!apakahTangkapanMasukJendelaKategori(t, sesiKe, kategori, daftarSk)) continue;
     const key = t.pemancingId || t.namaPemancingSnapshot;
     const berat = Number(t.beratKg || 0);
     const waktu = keTimestampMs(t.waktuTimbang || t.dibuat);
@@ -712,7 +831,8 @@ function hitungPeringkatSesiKategori(daftarTangkapan, sesiKe, kategori) {
         nomorLapak: t.nomorLapak || '-',
         beratKg: berat,
         waktuTimbang: t.waktuTimbang || t.dibuat,
-        waktuMs: waktu
+        waktuMs: waktu,
+        sisaDetikSesiSaatTimbang: typeof t.sisaDetikSesiSaatTimbang === 'number' ? t.sisaDetikSesiSaatTimbang : null
       });
     }
   }
@@ -722,10 +842,9 @@ function hitungPeringkatSesiKategori(daftarTangkapan, sesiKe, kategori) {
   });
 }
 
-function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
-  const sumber = filterSesi
-    ? daftarTangkapan.filter(t => t.sesiKe === filterSesi)
-    : daftarTangkapan;
+function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = null) {
+  const sesiTarget = filterSesi || 'Sesi 1';
+  const sumber = (daftarTangkapan || []).filter(t => t.sesiKe === sesiTarget);
 
   const daftarInduk = [];
   const daftarKorang = [];
@@ -733,18 +852,24 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
 
   for (const t of sumber) {
     const jenis = dapatkanJenisTimbang(t);
+    const kategoriSah = jenis === 'Ikan Induk'
+      ? daftarKategoriSahUntukTangkapan(t, sesiTarget, daftarSk)
+      : [];
     const item = {
       id: t.id,
       pemancingId: t.pemancingId || '',
       namaPemancing: t.namaPemancingSnapshot || '-',
       blokLapak: dapatkanBlokLapak(t),
       nomorLapak: t.nomorLapak || '-',
-      sesiKe: t.sesiKe || '-',
+      sesiKe: t.sesiKe || sesiTarget,
       kategori: t.kategori || '-',
+      kategoriSah,
       jenisTimbang: jenis,
       beratKg: Number(t.beratKg || 0),
       waktuTimbang: t.waktuTimbang || t.dibuat,
-      waktuMs: keTimestampMs(t.waktuTimbang || t.dibuat)
+      waktuMs: keTimestampMs(t.waktuTimbang || t.dibuat),
+      sisaDetikSesiSaatTimbang: typeof t.sisaDetikSesiSaatTimbang === 'number' ? t.sisaDetikSesiSaatTimbang : null,
+      statusTimerSaatTimbang: t.statusTimerSaatTimbang || null
     };
     if (jenis === 'Total Korang') {
       daftarKorang.push(item);
@@ -752,13 +877,16 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
         jenis: 'Total Korang',
         status: 'Total Korang',
         peringkat: 0,
-        isTitipan: false
+        isTitipan: false,
+        sesiKe: sesiTarget,
+        kategoriSah: []
       });
     } else {
       daftarInduk.push(item);
     }
   }
 
+  // Induk 1-3 murni selama durasi penuh sesi tanpa melihat jendela kategori
   daftarInduk.sort((a, b) => {
     if (b.beratKg !== a.beratKg) return b.beratKg - a.beratKg;
     return a.waktuMs - b.waktuMs;
@@ -783,7 +911,9 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
         jenis: 'Ikan Induk',
         status: `Juara Induk ${peringkat}`,
         peringkat,
-        isTitipan: false
+        isTitipan: false,
+        sesiKe: sesiTarget,
+        kategoriSah: item.kategoriSah
       });
     } else {
       const entry = {
@@ -798,15 +928,18 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = '') {
         jenis: 'Ikan Induk',
         status: 'Ikan Titipan',
         peringkat: 0,
-        isTitipan: true
+        isTitipan: true,
+        sesiKe: sesiTarget,
+        kategoriSah: item.kategoriSah
       });
     }
   }
 
+  // Nominasi Kategori: ikan induk terberat yang ditimbang pada jendela waktu kategori berjalan
   const daftarKategoriNominasi = ['SS', 'Induk Bintang', 'Induk Ekstra'];
   const nominasiKategori = {};
   for (const kat of daftarKategoriNominasi) {
-    nominasiKategori[kat] = semuaInduk.find(item => item.kategori === kat) || null;
+    nominasiKategori[kat] = semuaInduk.find(item => item.kategoriSah.includes(kat)) || null;
   }
 
   const ringkasTitipan = {
@@ -1138,12 +1271,12 @@ if (IS_PREVIEW) {
       }
     ],
     konfigurasi_sesi_kategori: [
-      { id: 'sk-1', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'SS', durasiMenit: 120, aturanMulaiAkhirMenit: 120, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
-      { id: 'sk-2', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'Induk Bintang', durasiMenit: 90, aturanMulaiAkhirMenit: 90, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
-      { id: 'sk-3', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'Induk Ekstra', durasiMenit: 60, aturanMulaiAkhirMenit: 60, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
-      { id: 'sk-4', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 2', kategori: 'SS', durasiMenit: 120, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Belum Mulai' },
-      { id: 'sk-5', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 3', kategori: 'SS', durasiMenit: 120, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Belum Mulai' },
-      { id: 'sk-6', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 3', kategori: 'Induk Bintang', durasiMenit: 120, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-1', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'SS', durasiMenit: 180, aturanMulaiAkhirMenit: 120, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-2', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'Induk Bintang', durasiMenit: 180, aturanMulaiAkhirMenit: 90, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-3', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 1', kategori: 'Induk Ekstra', durasiMenit: 180, aturanMulaiAkhirMenit: 60, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-4', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 2', kategori: 'SS', durasiMenit: 120, aturanMulaiAkhirMenit: 60, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-5', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 3', kategori: 'SS', durasiMenit: 120, aturanMulaiAkhirMenit: 60, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
+      { id: 'sk-6', dibuat: new Date().toISOString(), lombaId: 'lmb-1', sesiKe: 'Sesi 3', kategori: 'Induk Bintang', durasiMenit: 120, aturanMulaiAkhirMenit: 90, waktuMulai: null, waktuSelesaiTarget: null, sisaDetikJeda: null, statusKategori: 'Belum Mulai' },
       { id: 'sk-7', dibuat: new Date().toISOString(), lombaId: 'lmb-2', sesiKe: 'Sesi 1', kategori: 'SS', durasiMenit: 180, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Selesai' },
       { id: 'sk-8', dibuat: new Date().toISOString(), lombaId: 'lmb-2', sesiKe: 'Sesi 1', kategori: 'Induk Bintang', durasiMenit: 180, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Selesai' },
       { id: 'sk-9', dibuat: new Date().toISOString(), lombaId: 'lmb-2', sesiKe: 'Sesi 1', kategori: 'Induk Ekstra', durasiMenit: 180, waktuMulai: null, waktuSelesaiTarget: null, statusKategori: 'Selesai' },
@@ -2379,7 +2512,7 @@ async function muatDetailLombaM3(lombaId) {
   sinkronSelectSesiLomba('dnc-tangkapan-sesi', strukturSesiLomba, { sertakanSemua: false });
   sinkronSelectSesiLomba('dnc-filter-tangkapan-sesi', strukturSesiLomba, { sertakanSemua: true, labelSemua: 'Semua Sesi', kunciJikaTunggal: true });
   sinkronSelectSesiLomba('dnc-juara-sesi', strukturSesiLomba, { sertakanSemua: false });
-  sinkronSelectSesiLomba('dnc-nominasi-filter-sesi', strukturSesiLomba, { sertakanSemua: true, labelSemua: 'Semua Sesi (Akumulasi)', kunciJikaTunggal: true });
+  sinkronSelectSesiLomba('dnc-nominasi-filter-sesi', strukturSesiLomba, { sertakanSemua: false, tampilkanDurasi: true });
 
   sinkronSelectKategori('dnc-tangkapan-sesi', 'dnc-tangkapan-kategori');
   sinkronSelectKategori('dnc-juara-sesi', 'dnc-juara-kategori');
@@ -2799,17 +2932,26 @@ function renderBannerJendelaSesi1() {
 
   const sisa = master.sisaDetik;
   let pesan = '';
+  const katAktifSaatIni = kategoriTersediaUntukSesi(sesi).filter(k => {
+    const skK = master.docs.find(x => x.kategori === k) || null;
+    const evK = evaluasiJendelaKategoriSesi(sesi, k, master, skK);
+    return evK && evK.status === 'aktif';
+  });
+  const infoKatAktif = katAktifSaatIni.length > 0
+    ? ` • Kategori terbuka saat ini: <strong>${esc(katAktifSaatIni.join(', '))}</strong>`
+    : '';
+
   if (evalJ.status === 'aktif') {
-    pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu penimbangan: <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>.`;
+    pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu: <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>${infoKatAktif}.`;
   } else if (evalJ.status === 'tunggu') {
     const tunggu = formatCountdown(Math.max(0, sisa - evalJ.aturan.durasiMenit * 60));
-    pesan = `<strong>Belum Masuk Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Kategori ini berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi).`;
+    pesan = `<strong>Belum Masuk Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi). Ikan Induk sekarang tetap masuk hitungan <strong>Juara Induk 1–3</strong> durasi penuh ${esc(sesi)}${infoKatAktif}.`;
   } else if (evalJ.status === 'jeda') {
     pesan = `<strong>Timer ${esc(sesi)} Sedang Dijeda</strong> (sisa <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>). Aturan ${esc(kat)}: ${esc(evalJ.aturan.label)}.`;
   } else if (evalJ.status === 'lewat') {
     pesan = `<strong>Perhatian:</strong> Timer ${esc(sesi)} — ${esc(kat)} (${esc(evalJ.aturan.label)}) telah habis atau ditandai selesai.`;
   } else {
-    pesan = `<strong>Aturan Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (${evalJ.aturan.durasiMenit} menit). Timer ${esc(sesi)} belum dimulai.`;
+    pesan = `<strong>Aturan ${esc(sesi)} (${esc(formatLabelDurasiRingkas(master.durasiMenit))}):</strong> Induk 1–3 penuh sepanjang sesi · ${esc(kat)} berlaku pada <strong>${esc(evalJ.aturan.label)}</strong>. Timer ${esc(sesi)} belum dimulai.`;
   }
 
   banner.className = `dnc-info-jendela-banner${evalJ.bannerKelas ? ' ' + evalJ.bannerKelas : ''}`;
@@ -3444,8 +3586,8 @@ function renderPreviewPoinTangkapan() {
   }
   const jenis = $('dnc-tangkapan-jenis')?.value || 'Ikan Induk';
   const catatanJenis = jenis === 'Total Korang'
-    ? 'Masuk akumulasi Total Korang (Lapak A: 1–30 / Lapak B: 31–60 & Total C).'
-    : 'Masuk nominasi Induk 1–3 murni (1 pemancing boleh rangkap posisi; di luar 3 terberat otomatis jadi Ikan Titipan ke Korang).';
+    ? 'Masuk akumulasi Total Korang sesi terpilih (Lapak A: 1–30 / Lapak B: 31–60 & Total C).'
+    : 'Evaluasi per sesi: masuk Induk 1–3 durasi penuh sesi (sisanya otomatis jadi Ikan Titipan ke Korang sesi ini); nominasi kategori dihitung otomatis sesuai jendela waktu berjalan.';
   if (lomba.jenisLomba === 'Event Khusus') {
     const bb = dapatkanBobotPoinEvent(lomba);
     el.innerHTML = `Poin Series Event otomatis dari podium: <strong>Induk 1 = ${esc(formatPoin(bb.poinInduk1))}</strong>, <strong>Induk 2 = ${esc(formatPoin(bb.poinInduk2))}</strong>, <strong>Induk 3 = ${esc(formatPoin(bb.poinInduk3))} poin</strong> · ${esc(catatanJenis)}`;
@@ -3643,9 +3785,19 @@ function renderTabelTangkapanM3() {
 }
 
 function renderNominasiLapakM3() {
-  const filterSesi = $('dnc-nominasi-filter-sesi')?.value || '';
-  const labelSesi = filterSesi || 'Semua Sesi';
+  const lombaAktif = stateMemori.jadwal.find(j => j.id === stateMemori.lombaAktifM3) || null;
+  const strukturAktif = dapatkanStrukturSesiLomba(lombaAktif);
+  const selSesi = $('dnc-nominasi-filter-sesi');
+  let filterSesi = selSesi?.value || '';
+  if (!filterSesi || !strukturAktif.some(s => s.sesiKe === filterSesi)) {
+    filterSesi = strukturAktif[0]?.sesiKe || 'Sesi 1';
+    if (selSesi && Array.from(selSesi.options).some(o => o.value === filterSesi)) {
+      selSesi.value = filterSesi;
+    }
+  }
+  const labelSesi = filterSesi;
   const dataTangkapan = stateMemori.lombaAktifM3 ? stateMemori.tangkapan : [];
+  const masterSesi = dapatkanMasterTimerSesi(filterSesi);
   const {
     indukPodium,
     semuaInduk,
@@ -3656,9 +3808,23 @@ function renderNominasiLapakM3() {
     juaraTotalA,
     juaraTotalB,
     pemenangC
-  } = hitungNominasiLapak(dataTangkapan, filterSesi);
+  } = hitungNominasiLapak(dataTangkapan, filterSesi, stateMemori.sesiKategori);
 
-  // 1. Podium Juara Induk 1, 2 & 3
+  // 0. Banner Aturan Nominasi Sesi Aktif
+  const bannerAturan = $('dnc-info-aturan-nominasi-sesi');
+  if (bannerAturan) {
+    const durLabel = formatLabelDurasiRingkas(masterSesi.durasiMenit);
+    const rincianKat = kategoriTersediaUntukSesi(filterSesi).map(kat => {
+      const sk = masterSesi.docs.find(x => x.kategori === kat) || null;
+      const aturan = dapatkanAturanJendelaKategori(filterSesi, kat, sk);
+      if (!aturan) return null;
+      const labelPendek = aturan.label.replace(new RegExp(`\s+${filterSesi}$`), '');
+      return `${kat}: ${labelPendek}`;
+    }).filter(Boolean).join(' · ');
+    bannerAturan.innerHTML = `<strong>Aturan ${esc(filterSesi)} (Total ${esc(durLabel)}):</strong> Juara Induk 1–3 dihitung dari seluruh ${esc(durLabel.toLowerCase())} sesi${rincianKat ? ` · ${esc(rincianKat)}` : ''}.`;
+  }
+
+  // 1. Podium Juara Induk 1, 2 & 3 (Durasi Penuh Sesi)
   const wadahInduk = $('dnc-wadah-nominasi-induk');
   if (wadahInduk) {
     wadahInduk.innerHTML = [0, 1, 2].map(i => {
@@ -3670,7 +3836,7 @@ function renderNominasiLapakM3() {
             <span class="dnc-podium-rank">Induk ${rankNum}</span>
             <div class="dnc-podium-nama" style="color:var(--text-muted);">-</div>
             <div class="dnc-podium-berat" style="color:var(--text-muted);">0.000 kg</div>
-            <div class="dnc-podium-meta">Belum ada data Ikan Induk</div>
+            <div class="dnc-podium-meta">Belum ada data Ikan Induk (${esc(labelSesi)})</div>
           </div>`;
       }
       return `
@@ -3678,33 +3844,44 @@ function renderNominasiLapakM3() {
           <span class="dnc-podium-rank">Induk ${rankNum}</span>
           <div class="dnc-podium-nama">${esc(p.namaPemancing)}</div>
           <div class="dnc-podium-berat">${esc(formatBerat(p.beratKg))}</div>
-          <div class="dnc-podium-meta">${esc(formatLabelLapak(p.blokLapak, p.nomorLapak))} • ${esc(p.sesiKe)} (${esc(p.kategori)})</div>
+          <div class="dnc-podium-meta">${esc(formatLabelLapak(p.blokLapak, p.nomorLapak))} • ${esc(p.sesiKe)} • ${esc(formatJam(p.waktuTimbang))}</div>
         </div>`;
     }).join('');
   }
 
-  // 1b. Nominasi Kategori Terberat (SS, Induk Bintang & Induk Ekstra)
+  // 1b. Nominasi Kategori Terberat (Hanya kategori berlaku pada sesi terpilih & sah jendela waktu)
   const daftarKartuKat = [
-    { id: 'dnc-card-kat-ss', kat: 'SS', cls: 'kat-ss', judul: 'Nominasi SS', sub: `Ikan Induk Terberat Kategori SS · ${labelSesi}` },
-    { id: 'dnc-card-kat-bintang', kat: 'Induk Bintang', cls: 'kat-bintang', judul: 'Nominasi Induk Bintang', sub: `Ikan Induk Terberat Induk Bintang · ${labelSesi}` },
-    { id: 'dnc-card-kat-ekstra', kat: 'Induk Ekstra', cls: 'kat-ekstra', judul: 'Nominasi Induk Ekstra', sub: `Ikan Induk Terberat Induk Ekstra · ${labelSesi}` }
+    { id: 'dnc-card-kat-ss', kat: 'SS', cls: 'kat-ss', judul: 'Nominasi SS' },
+    { id: 'dnc-card-kat-bintang', kat: 'Induk Bintang', cls: 'kat-bintang', judul: 'Nominasi Induk Bintang' },
+    { id: 'dnc-card-kat-ekstra', kat: 'Induk Ekstra', cls: 'kat-ekstra', judul: 'Nominasi Induk Ekstra' }
   ];
   for (const cfgKat of daftarKartuKat) {
     const cardKat = $(cfgKat.id);
     if (!cardKat) continue;
+    const skKat = masterSesi.docs.find(x => x.kategori === cfgKat.kat) || null;
+    const aturanKat = dapatkanAturanJendelaKategori(filterSesi, cfgKat.kat, skKat);
+    if (!aturanKat) {
+      cardKat.classList.add('dnc-disembunyikan');
+      cardKat.innerHTML = '';
+      continue;
+    }
+    cardKat.classList.remove('dnc-disembunyikan');
     const topItem = nominasiKategori?.[cfgKat.kat] || null;
+    const infoSisa = topItem && typeof topItem.sisaDetikSesiSaatTimbang === 'number'
+      ? ` • Sisa ${formatCountdown(topItem.sisaDetikSesiSaatTimbang)}`
+      : '';
     cardKat.innerHTML = `
       <div class="dnc-nominasi-header">
         <div>
           <div class="dnc-nominasi-judul">${esc(cfgKat.judul)}</div>
-          <div class="dnc-nominasi-sub">${esc(cfgKat.sub)}</div>
+          <div class="dnc-nominasi-sub">Terberat ${esc(aturanKat.label)}</div>
         </div>
         <span class="dnc-badge-kategori-top ${cfgKat.cls}">${esc(cfgKat.kat)}</span>
       </div>
       <div class="dnc-nominasi-highlight">
         <span class="dnc-nominasi-nama">${esc(topItem ? topItem.namaPemancing : '-')}</span>
         <span class="dnc-nominasi-berat">${esc(formatBerat(topItem ? topItem.beratKg : 0))}</span>
-        <span class="dnc-nominasi-meta">${topItem ? `${esc(formatLabelLapak(topItem.blokLapak, topItem.nomorLapak))} • ${esc(topItem.sesiKe)} • ${esc(formatJam(topItem.waktuTimbang))}` : `Belum ada data kategori ${esc(cfgKat.kat)}.`}</span>
+        <span class="dnc-nominasi-meta">${topItem ? `${esc(formatLabelLapak(topItem.blokLapak, topItem.nomorLapak))} • ${esc(formatJam(topItem.waktuTimbang))}${esc(infoSisa)}` : `Belum ada Ikan Induk pada jendela ${esc(aturanKat.label)}.`}</span>
       </div>`;
   }
 
@@ -3733,7 +3910,7 @@ function renderNominasiLapakM3() {
         `<strong class="dnc-tabular">#${idx + 1}</strong>`,
         `<strong>${esc(p.namaPemancing)}</strong>`,
         esc(formatLabelLapak(p.blokLapak, p.nomorLapak)),
-        `${esc(p.sesiKe)} — ${esc(p.kategori)}`,
+        `${esc(p.sesiKe)} — ${esc(p.kategoriSah && p.kategoriSah.length > 0 ? p.kategoriSah.join(', ') : 'Induk Penuh (Luar Jendela Kategori)')}`,
         `<span class="dnc-tabular"><strong>${esc(formatBerat(p.beratKg))}</strong></span>`,
         esc(formatJam(p.waktuTimbang)),
         badgeStatus
@@ -3877,7 +4054,7 @@ function renderNominasiTotalM3() {
 function renderPapanJuaraM3() {
   const sesi = $('dnc-juara-sesi')?.value || 'Sesi 1';
   const kat = $('dnc-juara-kategori')?.value || 'SS';
-  const peringkat = hitungPeringkatSesiKategori(stateMemori.tangkapan, sesi, kat);
+  const peringkat = hitungPeringkatSesiKategori(stateMemori.tangkapan, sesi, kat, stateMemori.sesiKategori);
 
   const podium = [0, 1, 2].map(i => {
     const p = peringkat[i];
@@ -3927,7 +4104,7 @@ function renderPapanJuaraM3() {
   // Rekap seluruh sesi dan kategori sesuai sesi jadwal aktif
   const lombaAktif = stateMemori.jadwal.find(j => j.id === stateMemori.lombaAktifM3) || null;
   const rekapHtml = dapatkanStrukturSesiLomba(lombaAktif).flatMap(s => s.kategoriList.map(k => {
-    const top3 = hitungPeringkatSesiKategori(stateMemori.tangkapan, s.sesiKe, k).slice(0, 3);
+    const top3 = hitungPeringkatSesiKategori(stateMemori.tangkapan, s.sesiKe, k, stateMemori.sesiKategori).slice(0, 3);
     const isi = top3.length === 0
       ? `<p class="dnc-bantuan-field" style="margin:0;">Belum ada ikan tertimbang.</p>`
       : top3.map((p, idx) => `
@@ -5353,10 +5530,18 @@ function pasangEventListenerDnc() {
     }
     const pmc = stateMemori.pemancing.find(p => p.id === pemancingId);
     const sk = stateMemori.sesiKategori.find(x => x.sesiKe === sesiKe && x.kategori === kategori);
+    const masterTimer = dapatkanMasterTimerSesi(sesiKe);
+    const timerAktifSaatTimbang = masterTimer.statusKategori === 'Berjalan' || masterTimer.statusKategori === 'Dijeda';
+    const sisaDetikSesiSaatTimbang = timerAktifSaatTimbang
+      ? Math.max(0, Math.floor(Number(masterTimer.sisaDetik || 0)))
+      : null;
+    const durasiSesiDetikSaatTimbang = Math.round(Number(masterTimer.durasiMenit || 0) * 60);
+    const statusTimerSaatTimbang = masterTimer.statusKategori || 'Belum Mulai';
 
     await denganLoading($('dnc-btn-simpan-tangkapan'), 'Menyimpan...', async () => {
       if (editId) {
-        await dbUpdate(COLLECTIONS.TANGKAPAN, editId, {
+        const lamaDoc = stateMemori.tangkapan.find(x => x.id === editId);
+        const updatePayload = {
           sesiKategoriId: sk ? sk.id : '',
           sesiKe,
           kategori,
@@ -5368,7 +5553,13 @@ function pasangEventListenerDnc() {
           beratKg: Number(beratKg.toFixed(3)),
           tahunPeriode: lomba.tahunPeriode,
           catatan
-        });
+        };
+        if (lamaDoc && lamaDoc.sesiKe !== sesiKe) {
+          updatePayload.sisaDetikSesiSaatTimbang = sisaDetikSesiSaatTimbang;
+          updatePayload.durasiSesiDetikSaatTimbang = durasiSesiDetikSaatTimbang;
+          updatePayload.statusTimerSaatTimbang = statusTimerSaatTimbang;
+        }
+        await dbUpdate(COLLECTIONS.TANGKAPAN, editId, updatePayload);
         if (lomba.jenisLomba === 'Event Khusus') {
           await sinkronkanPoinEventLomba(lomba.id);
         }
@@ -5386,6 +5577,9 @@ function pasangEventListenerDnc() {
           nomorLapak: lapak,
           beratKg: Number(beratKg.toFixed(3)),
           waktuTimbang: new Date().toISOString(),
+          sisaDetikSesiSaatTimbang,
+          durasiSesiDetikSaatTimbang,
+          statusTimerSaatTimbang,
           poinEventDidapat: 0,
           tahunPeriode: lomba.tahunPeriode,
           catatan

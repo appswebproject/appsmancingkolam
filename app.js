@@ -928,6 +928,63 @@ function hitungPeringkatSesiKategori(daftarTangkapan, sesiKe, kategori, daftarSk
   });
 }
 
+function bangunLabelMultiGelar(peringkatInduk = 0, daftarKatDimenangkan = []) {
+  const daftarGelar = [];
+  if (Number(peringkatInduk) >= 1) {
+    daftarGelar.push(`Juara Induk ${Number(peringkatInduk)}`);
+  }
+  const daftarKat = Array.isArray(daftarKatDimenangkan) ? daftarKatDimenangkan : [];
+  for (const kat of daftarKat) {
+    if (kat) daftarGelar.push(`Juara ${kat}`);
+  }
+  return {
+    daftarGelar,
+    statusInduk: daftarGelar.length > 0 ? daftarGelar.join(' + ') : 'Ikan Titipan'
+  };
+}
+
+function renderBadgeMultiGelarHtml(infoStatus) {
+  if (!infoStatus) {
+    return '<span class="dnc-badge dnc-badge-netral">Ikan Induk</span>';
+  }
+  if (infoStatus.isTitipan) {
+    return '<span class="dnc-badge dnc-badge-titipan">Ikan Titipan → Korang</span>';
+  }
+
+  const petaKelasKat = {
+    'Induk C1': 'kat-c1',
+    'Induk C2': 'kat-c2',
+    'SS': 'kat-ss',
+    'Induk Bintang': 'kat-bintang',
+    'Induk Ekstra': 'kat-ekstra'
+  };
+
+  const badges = [];
+  const peringkat = Number(infoStatus.peringkatInduk || infoStatus.peringkat || 0);
+  if (peringkat >= 1) {
+    const clsInduk = peringkat === 1 ? 'dnc-badge-peringatan' : 'dnc-badge-primer';
+    badges.push(`<span class="dnc-badge ${clsInduk}">Juara Induk ${peringkat}</span>`);
+  }
+
+  const daftarKat = Array.isArray(infoStatus.juaraKategoriList) ? infoStatus.juaraKategoriList : [];
+  for (const kat of daftarKat) {
+    if (!kat) continue;
+    const clsKat = petaKelasKat[kat] || '';
+    const kelasBadge = clsKat ? `dnc-badge-kategori-top ${clsKat}` : 'dnc-badge dnc-badge-info';
+    badges.push(`<span class="${kelasBadge}">Juara ${esc(kat)}</span>`);
+  }
+
+  if (badges.length === 0) {
+    const labelFallback = infoStatus.statusInduk || infoStatus.status || 'Ikan Induk';
+    return `<span class="dnc-badge dnc-badge-netral">${esc(labelFallback)}</span>`;
+  }
+  if (badges.length === 1) {
+    return badges[0];
+  }
+  const badgePenanda = `<span class="dnc-badge dnc-badge-sukses">Multi-Gelar (${badges.length})</span>`;
+  return `<div class="dnc-aksi-grup">${badgePenanda}${badges.join('')}</div>`;
+}
+
 function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = null) {
   const sesiTarget = filterSesi || 'Sesi 1';
   const sumber = (daftarTangkapan || []).filter(t => t.sesiKe === sesiTarget);
@@ -998,10 +1055,12 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
     const isJuaraKategori = daftarKatDimenangkan.length > 0;
     if (indukPodium.length < 3) {
       const peringkat = indukPodium.length + 1;
+      const infoGelar = bangunLabelMultiGelar(peringkat, daftarKatDimenangkan);
       const entry = {
         ...item,
         peringkatInduk: peringkat,
-        statusInduk: `Juara Induk ${peringkat}`,
+        statusInduk: infoGelar.statusInduk,
+        daftarGelar: infoGelar.daftarGelar,
         isTitipan: false,
         isJuaraKategori,
         juaraKategoriList: daftarKatDimenangkan
@@ -1010,7 +1069,8 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
       semuaInduk.push(entry);
       statusMap.set(item.id, {
         jenis: 'Ikan Induk',
-        status: `Juara Induk ${peringkat}`,
+        status: infoGelar.statusInduk,
+        daftarGelar: infoGelar.daftarGelar,
         peringkat,
         isTitipan: false,
         isJuaraKategori,
@@ -1019,11 +1079,12 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
         kategoriSah: item.kategoriSah
       });
     } else if (isJuaraKategori) {
-      const labelKat = `Juara ${daftarKatDimenangkan.join(', ')}`;
+      const infoGelar = bangunLabelMultiGelar(0, daftarKatDimenangkan);
       const entry = {
         ...item,
         peringkatInduk: 0,
-        statusInduk: labelKat,
+        statusInduk: infoGelar.statusInduk,
+        daftarGelar: infoGelar.daftarGelar,
         isTitipan: false,
         isJuaraKategori: true,
         juaraKategoriList: daftarKatDimenangkan
@@ -1031,7 +1092,8 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
       semuaInduk.push(entry);
       statusMap.set(item.id, {
         jenis: 'Ikan Induk',
-        status: labelKat,
+        status: infoGelar.statusInduk,
+        daftarGelar: infoGelar.daftarGelar,
         peringkat: 0,
         isTitipan: false,
         isJuaraKategori: true,
@@ -1044,6 +1106,7 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
         ...item,
         peringkatInduk: 0,
         statusInduk: 'Ikan Titipan',
+        daftarGelar: [],
         isTitipan: true,
         isJuaraKategori: false,
         juaraKategoriList: []
@@ -1053,6 +1116,7 @@ function hitungNominasiLapak(daftarTangkapan, filterSesi = 'Sesi 1', daftarSk = 
       statusMap.set(item.id, {
         jenis: 'Ikan Induk',
         status: 'Ikan Titipan',
+        daftarGelar: [],
         peringkat: 0,
         isTitipan: true,
         isJuaraKategori: false,
@@ -4618,13 +4682,8 @@ function renderTabelTangkapanM3() {
     let badgeJenis = '<span class="dnc-badge dnc-badge-netral">Ikan Induk</span>';
     if (jenis === 'Total Korang') {
       badgeJenis = '<span class="dnc-badge dnc-badge-sukses">Total Korang</span>';
-    } else if (st?.isTitipan) {
-      badgeJenis = '<span class="dnc-badge dnc-badge-titipan">Ikan Titipan → Korang</span>';
-    } else if (st && st.peringkat >= 1) {
-      const cls = st.peringkat === 1 ? 'dnc-badge-peringatan' : 'dnc-badge-primer';
-      badgeJenis = `<span class="dnc-badge ${cls}">${esc(st.status)}</span>`;
-    } else if (st?.isJuaraKategori) {
-      badgeJenis = `<span class="dnc-badge dnc-badge-info">${esc(st.status)}</span>`;
+    } else if (st) {
+      badgeJenis = renderBadgeMultiGelarHtml(st);
     }
 
     const badgeBlok = blok === 'Lapak A'
@@ -4908,11 +4967,7 @@ function renderNominasiLapakM3() {
     ['Peringkat', 'Pemancing', 'Lapak', 'Sesi & Kategori', 'Berat (kg)', 'Waktu Timbang', 'Status'],
     semuaInduk,
     (p, idx) => {
-      const badgeStatus = p.isTitipan
-        ? '<span class="dnc-badge dnc-badge-titipan">Ikan Titipan → Korang</span>'
-        : (p.isJuaraKategori && !(p.peringkatInduk >= 1))
-          ? `<span class="dnc-badge dnc-badge-info">${esc(p.statusInduk)}</span>`
-          : `<span class="dnc-badge ${p.peringkatInduk === 1 ? 'dnc-badge-peringatan' : 'dnc-badge-primer'}">${esc(p.statusInduk)}</span>`;
+      const badgeStatus = renderBadgeMultiGelarHtml(p);
       return [
         `<strong class="dnc-tabular">#${idx + 1}</strong>`,
         `<strong>${esc(p.namaPemancing)}</strong>`,

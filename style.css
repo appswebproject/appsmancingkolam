@@ -1754,6 +1754,28 @@ svg.dnc-ikon-besar {
   opacity: 0.88;
 }
 
+.dnc-fase-item.polos {
+  background: var(--silver-soft);
+  border-color: var(--border-strong);
+  border-left-color: var(--silver);
+  color: #334155;
+}
+
+.dnc-fase-item.polos.aktif {
+  background: #F1F5F9;
+  border-color: #94A3B8;
+  border-left-color: #475569;
+  color: #0F172A;
+}
+
+.dnc-fase-item.polos.lewat {
+  background: #F8FAFC;
+  border-color: var(--border);
+  border-left-color: #94A3B8;
+  color: var(--text-muted);
+  opacity: 0.82;
+}
+
 .dnc-fase-info {
   display: flex;
   flex-direction: column;
@@ -2060,6 +2082,90 @@ svg.dnc-ikon-besar {
   background: #EDE9FE;
   color: #5B21B6;
   border-color: #C4B5FD;
+}
+
+.dnc-badge-polos,
+.dnc-badge-kategori-top.kat-polos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.3;
+  background: var(--silver-soft);
+  color: #334155;
+  border: 1px solid #CBD5E1;
+}
+
+/* --- Indikator Otomatis Sesi & Kategori Form Timbang (DNC-M3) --- */
+.dnc-auto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: middle;
+  background: var(--primary-soft);
+  color: var(--secondary);
+  border: 1px solid #BFDBFE;
+}
+
+.dnc-auto-chip.polos {
+  background: var(--silver-soft);
+  color: #334155;
+  border-color: #CBD5E1;
+}
+
+.dnc-auto-chip.aktif {
+  background: var(--success-soft);
+  color: #166534;
+  border-color: #86EFAC;
+}
+
+.dnc-auto-chip.manual {
+  background: var(--warning-soft);
+  color: #92400E;
+  border-color: #FCD34D;
+}
+
+.dnc-auto-field-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #F8FAFC;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.dnc-auto-field-hint.aktif {
+  background: var(--success-soft);
+  border-color: #86EFAC;
+  color: #166534;
+}
+
+.dnc-auto-field-hint.polos {
+  background: var(--silver-soft);
+  border-color: #CBD5E1;
+  color: #334155;
+}
+
+.dnc-auto-field-hint.peringatan {
+  background: var(--warning-soft);
+  border-color: #FCD34D;
+  color: #92400E;
 }
 
 /* --- Picker Klik Nomor Lapak 1-60 (DNC-M3) --- */
@@ -3450,6 +3556,16 @@ svg.dnc-ikon-besar {
 
   .dnc-fase-status {
     white-space: normal;
+  }
+
+  .dnc-auto-chip {
+    margin-left: 4px;
+    font-size: 10px;
+  }
+
+  .dnc-auto-field-hint {
+    font-size: 11px;
+    padding: 6px 8px;
   }
 
   .dnc-login-gambar-wrap {

@@ -2899,8 +2899,6 @@ function renderM3Kosong() {
   } else {
     renderTabelDnc('dnc-tabel-tangkapan', ['Waktu', 'Sesi', 'Jenis / Status', 'Kategori', 'Pemancing', 'Blok', 'Lapak', 'Berat (kg)', 'Poin Event', 'Aksi'], []);
   }
-  $('dnc-wadah-podium').innerHTML = '';
-  renderTabelDnc('dnc-tabel-peringkat-kategori', ['Peringkat', 'Pemancing', 'Lapak', 'Berat Tertinggi (kg)', 'Waktu Timbang', 'Status', 'Aksi'], []);
   renderNominasiTotalM3();
   $('dnc-wadah-rekap-semua-sesi').innerHTML = '<p class="dnc-tabel-kosong">Belum ada jadwal lomba yang dipilih.</p>';
 }
@@ -5061,62 +5059,7 @@ function renderNominasiTotalM3() {
 }
 
 function renderPapanJuaraM3() {
-  const sesi = $('dnc-juara-sesi')?.value || 'Sesi 1';
-  const kat = $('dnc-juara-kategori')?.value || 'SS';
-  const peringkat = hitungPeringkatSesiKategori(stateMemori.tangkapan, sesi, kat, stateMemori.sesiKategori);
-
-  const podium = [0, 1, 2].map(i => {
-    const p = peringkat[i];
-    const rankNum = i + 1;
-    if (!p) {
-      return `
-        <div class="dnc-podium-kartu juara-${rankNum}">
-          <span class="dnc-podium-rank">Juara ${rankNum}</span>
-          <div class="dnc-podium-nama" style="color:var(--text-muted);">-</div>
-          <div class="dnc-podium-berat" style="color:var(--text-muted);">0.000 kg</div>
-          <div class="dnc-podium-meta">Belum ada tangkapan</div>
-        </div>`;
-    }
-    return `
-      <div class="dnc-podium-kartu juara-${rankNum}">
-        <span class="dnc-podium-rank">Juara ${rankNum}</span>
-        <div class="dnc-podium-nama">${esc(p.namaPemancing)}</div>
-        <div class="dnc-podium-berat">${esc(formatBerat(p.beratKg))}</div>
-        <div class="dnc-podium-meta">${esc(formatLabelLapak(p.blokLapak, p.nomorLapak))} • ${esc(formatJam(p.waktuTimbang))}</div>
-      </div>`;
-  }).join('');
-  $('dnc-wadah-podium').innerHTML = podium;
-
-  const isAdmin = apakahAdminOwner();
   perbaruiKontrolHapusM3();
-
-  renderTabelDnc(
-    'dnc-tabel-peringkat-kategori',
-    ['Peringkat', 'Pemancing', 'Lapak', 'Berat Tertinggi (kg)', 'Waktu Timbang', 'Status', 'Aksi'],
-    peringkat,
-    (p, idx) => {
-      const rank = idx + 1;
-      const badge = rank <= 3
-        ? `<span class="dnc-badge ${rank === 1 ? 'dnc-badge-peringatan' : 'dnc-badge-primer'}">Juara ${rank}</span>`
-        : '<span class="dnc-badge dnc-badge-netral">Peserta</span>';
-      const aksiCell = isAdmin
-        ? `<div class="dnc-aksi-tumpuk dnc-tidak-cetak">
-             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-juara-pemancing" data-pemancing-id="${esc(p.pemancingId || '')}" data-nama="${esc(p.namaPemancing || '')}" data-sesi="${esc(sesi)}" data-kategori="${esc(kat)}">Hapus</button>
-           </div>`
-        : `<span class="dnc-tidak-cetak">${htmlTagAksesAdmin()}</span>`;
-      return [
-        `<strong class="dnc-tabular">#${rank}</strong>`,
-        `<strong>${esc(p.namaPemancing)}</strong>`,
-        esc(formatLabelLapak(p.blokLapak, p.nomorLapak)),
-        `<span class="dnc-tabular"><strong>${esc(formatBerat(p.beratKg))}</strong></span>`,
-        esc(formatJam(p.waktuTimbang)),
-        badge,
-        aksiCell
-      ];
-    },
-    'Belum ada peringkat untuk sesi dan kategori ini.'
-  );
-
   renderNominasiTotalM3();
 
   // Rekap seluruh sesi dan kategori sesuai sesi jadwal aktif
@@ -5135,35 +5078,6 @@ function renderPapanJuaraM3() {
   $('dnc-wadah-rekap-semua-sesi').innerHTML = rekapHtml;
 }
 
-async function hapusTangkapanPemancingKategoriM3(pemancingId, namaPemancing, sesiKe, kategori) {
-  if (!wajibAdminOwner('menghapus data peringkat juara')) return;
-  const lombaId = stateMemori.lombaAktifM3;
-  if (!lombaId) return;
-  const cocok = stateMemori.tangkapan.filter(t => {
-    if (!apakahTangkapanMasukJendelaKategori(t, sesiKe, kategori, stateMemori.sesiKategori)) return false;
-    if (pemancingId) return t.pemancingId === pemancingId;
-    return (t.namaPemancingSnapshot || '-') === namaPemancing;
-  });
-  if (cocok.length === 0) {
-    tampilkanToast('Tidak ditemukan catatan tangkapan yang cocok untuk pemancing ini.', 'info');
-    return;
-  }
-  bukaKonfirmasi(
-    'Hapus Data Peringkat Pemancing',
-    `Hapus ${cocok.length} catatan tangkapan milik ${namaPemancing || 'pemancing ini'} yang masuk peringkat ${sesiKe} — ${kategori}? Podium dan poin event akan otomatis diperbarui.`,
-    `Hapus ${cocok.length} Catatan`,
-    async () => {
-      for (const t of cocok) {
-        await dbDelete(COLLECTIONS.TANGKAPAN, t.id);
-        stateMemori.terpilihTangkapan.delete(t.id);
-      }
-      await sinkronkanPoinEventLomba(lombaId);
-      tandaiSemuaKotor('DNC-M1', 'DNC-M4');
-      await muatDetailLombaM3(lombaId);
-      tampilkanToast(`${cocok.length} catatan tangkapan ${namaPemancing || ''} pada ${sesiKe} — ${kategori} berhasil dihapus.`);
-    }
-  );
-}
 
 async function hapusSemuaJuaraKategoriM3() {
   if (!wajibAdminOwner('menghapus data juara sesi & kategori')) return;
@@ -7057,13 +6971,6 @@ function pasangEventListenerDnc() {
       });
     } else if (act === 'hapus-sesi-m3') {
       hapusDataSesiM3(btn.dataset.sesi);
-    } else if (act === 'hapus-juara-pemancing') {
-      hapusTangkapanPemancingKategoriM3(
-        btn.dataset.pemancingId || '',
-        btn.dataset.nama || '',
-        btn.dataset.sesi || '',
-        btn.dataset.kategori || ''
-      );
     } else if (act === 'edit-daftar') bukaFormPendaftaran(stateMemori.pendaftaran.find(r => r.id === id));
     else if (act === 'hapus-daftar') hapusPendaftaran(id);
     else if (act === 'hapus-item-keranjang') {

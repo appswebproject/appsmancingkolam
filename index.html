@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261225a">
+  <link rel="stylesheet" href="./style.css?v=20261225b">
 </head>
 <body>
 
@@ -907,8 +907,8 @@
           <div id="panel-m3-juara" class="dnc-tab-panel" data-tab-group="m3">
             <div class="dnc-judul-cetak" id="dnc-cetak-judul-juara"></div>
 
-            <div class="dnc-kartu" style="margin-bottom:16px;">
-              <div class="dnc-toolbar dnc-tidak-cetak">
+            <div class="dnc-kartu dnc-tidak-cetak" style="margin-bottom:16px;">
+              <div class="dnc-toolbar dnc-toolbar-ringkas dnc-tidak-cetak">
                 <div class="dnc-filter-grup">
                   <select id="dnc-juara-sesi" class="dnc-select dnc-filter-select">
                     <option value="Sesi 1">Sesi 1</option>
@@ -924,27 +924,6 @@
                     <span>Hapus Data Sesi &amp; Kategori Ini</span>
                   </button>
                 </div>
-              </div>
-
-              <div id="dnc-wadah-podium" class="dnc-grid-podium"></div>
-
-              <div class="dnc-pembungkus-tabel">
-                <table class="dnc-tabel">
-                  <thead>
-                    <tr>
-                      <th>Peringkat</th>
-                      <th>Pemancing</th>
-                      <th>Lapak</th>
-                      <th>Berat Tertinggi (kg)</th>
-                      <th>Waktu Timbang</th>
-                      <th>Status</th>
-                      <th class="dnc-tidak-cetak">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="dnc-tabel-peringkat-kategori">
-                    <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
-                  </tbody>
-                </table>
               </div>
             </div>
 
@@ -2031,6 +2010,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261225a"></script>
+  <script type="module" src="./app.js?v=20261225b"></script>
 </body>
 </html>

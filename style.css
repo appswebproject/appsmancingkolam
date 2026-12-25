@@ -1005,6 +1005,11 @@ svg.dnc-ikon-besar {
   margin-bottom: 14px;
 }
 
+.dnc-toolbar-ringkas {
+  margin-bottom: 0;
+  align-items: center;
+}
+
 .dnc-filter-grup {
   display: flex;
   align-items: center;
@@ -1247,6 +1252,18 @@ svg.dnc-ikon-besar {
   background: var(--success-soft);
   color: #166534;
   border: 1px solid #86EFAC;
+}
+
+.dnc-status-badge-grup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.dnc-status-badge-grup .dnc-badge {
+  white-space: nowrap;
 }
 
 /* --- Timer Sesi & Kategori (DNC-M3) --- */
@@ -3325,6 +3342,10 @@ svg.dnc-ikon-besar {
     align-items: stretch;
   }
 
+  .dnc-toolbar-ringkas {
+    align-items: stretch;
+  }
+
   .dnc-filter-grup {
     flex-direction: column;
     align-items: stretch;
@@ -3675,6 +3696,10 @@ svg.dnc-ikon-besar {
 
   .dnc-aksi-tumpuk {
     align-items: flex-end;
+  }
+
+  .dnc-status-badge-grup {
+    justify-content: flex-end;
   }
 
   .dnc-sel-aksi .dnc-aksi-tumpuk {

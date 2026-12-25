@@ -1231,6 +1231,24 @@ svg.dnc-ikon-besar {
   border: 1px solid #FDBA74;
 }
 
+.dnc-badge-ungu {
+  background: #EDE9FE;
+  color: #5B21B6;
+  border: 1px solid #C4B5FD;
+}
+
+.dnc-badge-nominasi-kat {
+  background: #ECFEFF;
+  color: #0E7490;
+  border: 1px solid #67E8F9;
+}
+
+.dnc-badge-juara-kat {
+  background: var(--success-soft);
+  color: #166534;
+  border: 1px solid #86EFAC;
+}
+
 /* --- Timer Sesi & Kategori (DNC-M3) --- */
 .dnc-grid-sesi {
   display: grid;
@@ -2017,12 +2035,30 @@ svg.dnc-ikon-besar {
   font-weight: 700;
 }
 
-/* --- Nominasi Kategori (SS, Induk Bintang, Induk Ekstra) --- */
+/* --- Nominasi Kategori (Induk C1, Induk C2, SS, Induk Bintang, Induk Ekstra) --- */
 .dnc-nominasi-kat-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
   margin-bottom: 16px;
+}
+
+.dnc-nominasi-kartu.kat-c1 {
+  border-top: 4px solid #0D9488;
+  background: linear-gradient(180deg, #CCFBF1 0%, #FFFFFF 36%);
+}
+
+.dnc-nominasi-kartu.kat-c1 .dnc-nominasi-berat {
+  color: #0F766E;
+}
+
+.dnc-nominasi-kartu.kat-c2 {
+  border-top: 4px solid #E11D48;
+  background: linear-gradient(180deg, #FFE4E6 0%, #FFFFFF 36%);
+}
+
+.dnc-nominasi-kartu.kat-c2 .dnc-nominasi-berat {
+  color: #BE123C;
 }
 
 .dnc-nominasi-kartu.kat-ss {
@@ -2082,6 +2118,18 @@ svg.dnc-ikon-besar {
   background: #EDE9FE;
   color: #5B21B6;
   border-color: #C4B5FD;
+}
+
+.dnc-badge-kategori-top.kat-c1 {
+  background: #CCFBF1;
+  color: #115E59;
+  border-color: #5EEAD4;
+}
+
+.dnc-badge-kategori-top.kat-c2 {
+  background: #FFE4E6;
+  color: #9F1239;
+  border-color: #FDA4AF;
 }
 
 .dnc-badge-polos,
@@ -2359,6 +2407,11 @@ svg.dnc-ikon-besar {
 
 .dnc-riwayat-sesi-kartu.sesi-3 {
   border-top: 3px solid var(--success);
+}
+
+.dnc-riwayat-sesi-kartu.sesi-mungguan-4-jam,
+.dnc-riwayat-sesi-kartu.sesi-mingguan-4-jam {
+  border-top: 3px solid #7C3AED;
 }
 
 .dnc-riwayat-sesi-header {

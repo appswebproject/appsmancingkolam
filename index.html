@@ -152,13 +152,13 @@
 
           <div class="dnc-login-tagline">
             <h1>Kendali Penuh Operasional Kolam &amp; Turnamen</h1>
-            <p>Kelola lomba 3 sesi dengan durasi fleksibel tiap kategori, penentuan otomatis juara 1–3, klasemen poin tahunan, dan arus kas kantin dalam satu tempat.</p>
+            <p>Kelola lomba multi-sesi (Sesi 1–3 &amp; Sesi Mingguan 4 Jam) dengan durasi fleksibel tiap kategori, penentuan otomatis juara 1–3, klasemen poin tahunan, dan arus kas kantin dalam satu tempat.</p>
           </div>
 
           <ul class="dnc-login-poin">
             <li>
               <span class="dnc-login-poin-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-clock"></use></svg></span>
-              <span>Timer independen per kategori (SS, Induk Bintang, Induk Ekstra) di setiap sesi</span>
+              <span>Timer independen per kategori (Induk C1, Induk C2, SS, Induk Bintang, Induk Ekstra) di setiap sesi</span>
             </li>
             <li>
               <span class="dnc-login-poin-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trophy"></use></svg></span>
@@ -429,7 +429,7 @@
           <div class="dnc-header-halaman">
             <div>
               <h1 class="dnc-judul-halaman">Data Pemancing &amp; Jadwal Lomba</h1>
-              <p class="dnc-subjudul-halaman">Kelola jadwal lomba reguler/event terpisah per sesi (Sesi 1, Sesi 2, atau Sesi 3 dengan biaya pendaftaran masing-masing) dan basis data pemancing.</p>
+              <p class="dnc-subjudul-halaman">Kelola jadwal lomba reguler/event terpisah per sesi (Sesi 1, Sesi 2, Sesi 3, atau Sesi Mingguan 4 Jam dengan biaya pendaftaran masing-masing) dan basis data pemancing.</p>
             </div>
           </div>
 
@@ -454,6 +454,7 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
+                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
                   </select>
                   <select id="dnc-filter-tahun-lomba" class="dnc-select dnc-filter-select">
                     <option value="">Semua Tahun</option>
@@ -622,7 +623,7 @@
               <div class="dnc-toolbar" style="margin-bottom:0;align-items:center;">
                 <div>
                   <h2 class="dnc-kartu-judul" style="margin-bottom:2px;">Jadwal Otomatis Sesi &amp; Notifikasi Suara</h2>
-                  <p class="dnc-kartu-sub" style="margin:0;"><strong>Sesi 1 (3 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (2 jam terakhir), Induk Bintang (1,5 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi 2 (2 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (1 jam terakhir) &bull; <strong>Sesi 3 (2 jam):</strong> 30 menit awal <strong>Polos</strong> (Induk 1–3 saja), Induk Bintang (1,5 jam terakhir), SS (1 jam terakhir).</p>
+                  <p class="dnc-kartu-sub" style="margin:0;"><strong>Sesi 1 (3 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (2 jam terakhir), Induk Bintang (1,5 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi 2 (2 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (1 jam terakhir) &bull; <strong>Sesi 3 (2 jam):</strong> 30 menit awal <strong>Polos</strong> (Induk 1–3 saja), Induk Bintang (1,5 jam terakhir), SS (1 jam terakhir) &bull; <strong>Sesi Mingguan 4 Jam (4 jam):</strong> mendukung kategori <strong>Induk C1</strong>, <strong>Induk C2</strong>, <strong>SS</strong>, <strong>Induk Bintang</strong> &amp; <strong>Induk Ekstra</strong> sesuai jendela waktu sesi.</p>
                 </div>
                 <div class="dnc-audio-bar">
                   <button type="button" id="dnc-btn-terapkan-aturan-s1" class="dnc-tombol dnc-tombol-aksen">
@@ -662,7 +663,7 @@
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Pencatatan Penimbangan Ikan</h2>
-                  <p class="dnc-kartu-sub"><strong>Sesi</strong> &amp; <strong>Kategori Ikan</strong> otomatis mengikuti timer sesi yang sedang berjalan (fase <strong>Polos</strong> di awal sesi otomatis masuk nominasi <strong>Induk 1–3</strong> tanpa kategori). Pilih <strong>Ikan Induk</strong> (3 terberat murni durasi penuh sesi masuk Induk 1–3, sisanya otomatis menjadi <strong>Ikan Titipan</strong> ke Korang) atau <strong>Total Korang</strong>. Klik atau ketik nomor lapak <strong>1–30</strong> (Lapak A) / <strong>31–60</strong> (Lapak B).</p>
+                  <p class="dnc-kartu-sub"><strong>Sesi</strong> &amp; <strong>Kategori Ikan</strong> otomatis mengikuti timer sesi yang sedang berjalan (fase <strong>Polos</strong> di awal sesi otomatis masuk nominasi <strong>Induk 1–3</strong> tanpa kategori). Pilih <strong>Ikan Induk</strong> (3 terberat murni durasi penuh sesi masuk Induk 1–3, pemegang <strong>Nominasi/Juara Kategori</strong> tetap pada kategorinya, sedangkan sisanya otomatis menjadi <strong>Ikan Titipan</strong> ke Korang) atau <strong>Total Korang</strong>. Klik atau ketik nomor lapak <strong>1–30</strong> (Lapak A) / <strong>31–60</strong> (Lapak B).</p>
                 </div>
               </div>
 
@@ -677,6 +678,7 @@
                       <option value="Sesi 1">Sesi 1</option>
                       <option value="Sesi 2">Sesi 2</option>
                       <option value="Sesi 3">Sesi 3</option>
+                      <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
                     </select>
                     <div id="dnc-tangkapan-sesi-auto-info" class="dnc-auto-field-hint" role="status">
                       <span>Mengikuti sesi timer yang sedang berjalan.</span>
@@ -686,7 +688,7 @@
                     <label for="dnc-tangkapan-kategori" class="dnc-label">Kategori Ikan <span class="dnc-wajib">*</span> <span class="dnc-auto-chip">Otomatis</span></label>
                     <select id="dnc-tangkapan-kategori" class="dnc-select" required></select>
                     <div id="dnc-tangkapan-kategori-auto-info" class="dnc-auto-field-hint" role="status">
-                      <span>Otomatis menyesuaikan fase waktu berjalan (Polos / SS / Induk Bintang / Induk Ekstra).</span>
+                      <span>Otomatis menyesuaikan fase waktu berjalan (Polos / Induk C1 / Induk C2 / SS / Induk Bintang / Induk Ekstra).</span>
                     </div>
                   </div>
                   <div class="dnc-grup-field">
@@ -839,10 +841,13 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
+                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
                   </select>
                   <select id="dnc-filter-tangkapan-kategori" class="dnc-select dnc-filter-select">
                     <option value="">Semua Kategori</option>
                     <option value="Polos">Polos (Induk Saja)</option>
+                    <option value="Induk C1">Induk C1</option>
+                    <option value="Induk C2">Induk C2</option>
                     <option value="SS">SS</option>
                     <option value="Induk Bintang">Induk Bintang</option>
                     <option value="Induk Ekstra">Induk Ekstra</option>
@@ -909,6 +914,7 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
+                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
                   </select>
                   <select id="dnc-juara-kategori" class="dnc-select dnc-filter-select"></select>
                 </div>
@@ -946,14 +952,15 @@
             <div class="dnc-kartu" style="margin-bottom:16px;">
               <div class="dnc-kartu-header">
                 <div>
-                  <h2 class="dnc-kartu-judul">Nominasi Induk 1–3, Kategori (SS/Bintang/Ekstra), Ikan Titipan &amp; Total Korang (A, B, C)</h2>
-                  <p class="dnc-kartu-sub"><strong>Evaluasi Terpisah per Sesi:</strong> <strong>Induk 1–3</strong> mengambil 3 ikan induk terberat murni selama durasi penuh sesi tanpa melihat waktu kategori (sisanya otomatis menjadi <strong>Ikan Titipan</strong> masuk Total Korang sesi tersebut) · <strong>Nominasi Kategori</strong> mengambil ikan induk terberat yang ditimbang pada jendela waktu kategori berjalan · <strong>Total A/B/C</strong>: Korang + Titipan Lapak 1–30, 31–60, dan terbesar pada sesi terpilih.</p>
+                  <h2 class="dnc-kartu-judul">Nominasi Induk 1–3, Kategori (C1/C2/SS/Bintang/Ekstra), Ikan Titipan &amp; Total Korang (A, B, C)</h2>
+                  <p class="dnc-kartu-sub"><strong>Evaluasi Terpisah per Sesi:</strong> <strong>Induk 1–3</strong> mengambil 3 ikan induk terberat murni selama durasi penuh sesi tanpa melihat waktu kategori · <strong>Nominasi/Juara Kategori</strong> mengambil ikan induk terberat pada jendela waktu kategori berjalan dan tetap berstatus kategori (tidak dialihkan ke Korang) · Ikan induk di luar Induk 1–3 dan di luar pemegang kategori otomatis menjadi <strong>Ikan Titipan</strong> masuk Total Korang sesi tersebut · <strong>Total A/B/C</strong>: Korang + Titipan Lapak 1–30, 31–60, dan terbesar pada sesi terpilih.</p>
                 </div>
                 <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 0 auto;">
                   <select id="dnc-nominasi-filter-sesi" class="dnc-select dnc-filter-select" aria-label="Pilih Sesi Nominasi">
                     <option value="Sesi 1" selected>Sesi 1 (3 Jam)</option>
                     <option value="Sesi 2">Sesi 2 (2 Jam)</option>
                     <option value="Sesi 3">Sesi 3 (2 Jam)</option>
+                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam (4 Jam)</option>
                   </select>
                 </div>
               </div>
@@ -967,6 +974,34 @@
 
               <h3 class="dnc-kartu-judul" style="font-size:13.5px;margin:12px 0 8px;">Nominasi Kategori Terberat (Sesuai Jendela Waktu Kategori Berjalan)</h3>
               <div id="dnc-wadah-nominasi-kategori" class="dnc-nominasi-kat-grid">
+                <div id="dnc-card-kat-c1" class="dnc-nominasi-kartu kat-c1 dnc-disembunyikan">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Induk C1</div>
+                      <div class="dnc-nominasi-sub">Ikan Induk Terberat Induk C1</div>
+                    </div>
+                    <span class="dnc-badge-kategori-top kat-c1">Induk C1</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data kategori Induk C1.</span>
+                  </div>
+                </div>
+                <div id="dnc-card-kat-c2" class="dnc-nominasi-kartu kat-c2 dnc-disembunyikan">
+                  <div class="dnc-nominasi-header">
+                    <div>
+                      <div class="dnc-nominasi-judul">Nominasi Induk C2</div>
+                      <div class="dnc-nominasi-sub">Ikan Induk Terberat Induk C2</div>
+                    </div>
+                    <span class="dnc-badge-kategori-top kat-c2">Induk C2</span>
+                  </div>
+                  <div class="dnc-nominasi-highlight">
+                    <span class="dnc-nominasi-nama">-</span>
+                    <span class="dnc-nominasi-berat">0.000 kg</span>
+                    <span class="dnc-nominasi-meta">Belum ada data kategori Induk C2.</span>
+                  </div>
+                </div>
                 <div id="dnc-card-kat-ss" class="dnc-nominasi-kartu kat-ss">
                   <div class="dnc-nominasi-header">
                     <div>
@@ -1151,7 +1186,7 @@
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Rekap Hasil Juara 1–3 Seluruh Sesi</h2>
-                  <p class="dnc-kartu-sub">Rangkuman pemenang pada setiap kategori di Sesi 1, Sesi 2, dan Sesi 3.</p>
+                  <p class="dnc-kartu-sub">Rangkuman pemenang pada setiap kategori di Sesi 1, Sesi 2, Sesi 3, dan Sesi Mingguan 4 Jam.</p>
                 </div>
               </div>
               <div id="dnc-wadah-rekap-semua-sesi" class="dnc-rekap-sesi-grid">
@@ -1820,7 +1855,7 @@
                 </div>
 
                 <h3 class="dnc-kartu-judul" style="margin:18px 0 10px;">Template Durasi Bawaan (Menit)</h3>
-                <div class="dnc-baris-form-3">
+                <div class="dnc-baris-form-2">
                   <div class="dnc-grup-field">
                     <label for="dnc-set-durasi-s1" class="dnc-label">Sesi 1 (Default 180)</label>
                     <input type="number" id="dnc-set-durasi-s1" class="dnc-input dnc-tabular" min="1" required>
@@ -1832,6 +1867,10 @@
                   <div class="dnc-grup-field">
                     <label for="dnc-set-durasi-s3" class="dnc-label">Sesi 3 (Default 120)</label>
                     <input type="number" id="dnc-set-durasi-s3" class="dnc-input dnc-tabular" min="1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-durasi-s4" class="dnc-label">Sesi Mingguan 4 Jam (Default 240)</label>
+                    <input type="number" id="dnc-set-durasi-s4" class="dnc-input dnc-tabular" min="1" required>
                   </div>
                 </div>
 

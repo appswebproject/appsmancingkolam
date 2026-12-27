@@ -51,7 +51,7 @@ const ATURAN_JENDELA_SESI = {
   'Sesi Mingguan 4 Jam': {
     'Induk C1': { durasiMenit: 120, modeJendela: 'awal', label: '2 jam pertama Sesi Mingguan 4 Jam' },
     'Induk C2': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan 4 Jam' },
-    'SS': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi Mingguan 4 Jam' },
+    'SS': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan 4 Jam' },
     'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi Mingguan 4 Jam' }
   }
 };
@@ -1434,16 +1434,20 @@ if (IS_PREVIEW) {
         autoBalance: true,
         pembulatan: 0,
         kategori: [
-          { id: 'hd-1', nama: 'Juara 1 Klasemen Poin', persen: 25, nominal: 84240000, isTakTerduga: false },
-          { id: 'hd-2', nama: 'Juara 2 Klasemen Poin', persen: 18, nominal: 60652800, isTakTerduga: false },
-          { id: 'hd-3', nama: 'Juara 3 Klasemen Poin', persen: 13, nominal: 43804800, isTakTerduga: false },
-          { id: 'hd-4', nama: 'Juara 4 Klasemen Poin', persen: 9, nominal: 30326400, isTakTerduga: false },
-          { id: 'hd-5', nama: 'Juara 5 Klasemen Poin', persen: 7, nominal: 23587200, isTakTerduga: false },
-          { id: 'hd-6', nama: 'Harapan 1–5 (Total)', persen: 10, nominal: 33696000, isTakTerduga: false },
-          { id: 'hd-7', nama: 'Ikan Induk Terberat Tahunan', persen: 6, nominal: 20217600, isTakTerduga: false },
-          { id: 'hd-8', nama: 'Nominasi Total Korang Tahunan', persen: 4, nominal: 13478400, isTakTerduga: false },
-          { id: 'hd-9', nama: 'Doorprize & Apresiasi Peserta', persen: 3, nominal: 10108800, isTakTerduga: false },
-          { id: 'hd-10', nama: 'Biaya Tak Terduga', persen: 5, nominal: 16848000, isTakTerduga: true }
+          { id: 'hd-1', nama: 'Juara 1 poin terbanyak', persen: 29.677113010446345, nominal: 100000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-2', nama: 'Juara 2 poin terbanyak', persen: 22.257834757834758, nominal: 75000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-3', nama: 'Juara 3 poin terbanyak', persen: 14.838556505223172, nominal: 50000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-4', nama: 'Juara 4 poin terbanyak', persen: 8.903133903133902, nominal: 30000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-5', nama: 'Juara 5 poin terbanyak', persen: 4.451566951566951, nominal: 15000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-6', nama: 'Juara 6 poin terbanyak', persen: 3.561253561253561, nominal: 12000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-7', nama: 'Juara 7 poin terbanyak', persen: 2.967711301044634, nominal: 10000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-8', nama: 'Juara 8 poin terbanyak', persen: 2.2257834757834756, nominal: 7500000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-9', nama: 'Juara 9 poin terbanyak', persen: 1.483855650522317, nominal: 5000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-10', nama: 'Juara 10 poin terbanyak', persen: 1.483855650522317, nominal: 5000000, isPoin: true, isTakTerduga: false },
+          { id: 'hd-11', nama: 'Juara Induk terberat (1 ikan)', persen: 2.5225546058879393, nominal: 8500000, isPoin: false, isTakTerduga: false },
+          { id: 'hd-12', nama: 'Juara total ikan terberat Siang', persen: 2.5225546058879393, nominal: 8500000, isPoin: false, isTakTerduga: false },
+          { id: 'hd-13', nama: 'Juara total ikan terberat Malam', persen: 2.077397910731244, nominal: 7000000, isPoin: false, isTakTerduga: false },
+          { id: 'hd-14', nama: 'Biaya tak terduga', persen: 1.0268281101614605, nominal: 3460000, isPoin: false, isTakTerduga: true }
         ]
       }
     ],
@@ -5830,33 +5834,45 @@ function bukaModalBobotEvent() {
 // --- Sub-Tab Perhitungan Hadiah Tahunan (DNC-M4) ---
 const DOC_HADIAH_TAHUNAN = 'hadiah_tahunan';
 
-// 14 Kategori Hadiah Tahunan dengan persentase terkunci permanen (Total = 100%, target default Rp 336.960.000)
+// Basis default Rp 336.960.000 & 14 Kategori Hadiah Tahunan dengan rasio eksak terkunci permanen (Total = 100%)
+const BASIS_POOL_HADIAH_DEFAULT = 336960000;
 const PRESET_HADIAH_TERKUNCI = Object.freeze([
-  Object.freeze({ id: 'hd-1', nama: 'Juara 1 poin terbanyak', persen: 29.677113010446345, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-2', nama: 'Juara 2 poin terbanyak', persen: 22.257834757834758, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-3', nama: 'Juara 3 poin terbanyak', persen: 14.838556505223172, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-4', nama: 'Juara 4 poin terbanyak', persen: 8.903133903133902, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-5', nama: 'Juara 5 poin terbanyak', persen: 4.451566951566951, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-6', nama: 'Juara 6 poin terbanyak', persen: 3.561253561253561, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-7', nama: 'Juara 7 poin terbanyak', persen: 2.967711301044634, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-8', nama: 'Juara 8 poin terbanyak', persen: 2.2257834757834756, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-9', nama: 'Juara 9 poin terbanyak', persen: 1.483855650522317, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-10', nama: 'Juara 10 poin terbanyak', persen: 1.483855650522317, isPoin: true, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-11', nama: 'Juara Induk terberat (1 ikan)', persen: 3.561253561253561, isPoin: false, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-12', nama: 'Juara total ikan terberat (akumulasi jumlah seluruh ikan 1 pemancing sesi 1)', persen: 1.7806267806267806, isPoin: false, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-13', nama: 'Juara total ikan terberat (akumulasi jumlah seluruh ikan 1 pemancing sesi 2)', persen: 1.7806267806267806, isPoin: false, isTakTerduga: false }),
-  Object.freeze({ id: 'hd-14', nama: 'Biaya tak terduga', persen: 1.0268281101614434, isPoin: false, isTakTerduga: true })
+  Object.freeze({ id: 'hd-1', nama: 'Juara 1 poin terbanyak', nominalDefault: 100000000, rasio: 100000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-2', nama: 'Juara 2 poin terbanyak', nominalDefault: 75000000, rasio: 75000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-3', nama: 'Juara 3 poin terbanyak', nominalDefault: 50000000, rasio: 50000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-4', nama: 'Juara 4 poin terbanyak', nominalDefault: 30000000, rasio: 30000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-5', nama: 'Juara 5 poin terbanyak', nominalDefault: 15000000, rasio: 15000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-6', nama: 'Juara 6 poin terbanyak', nominalDefault: 12000000, rasio: 12000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-7', nama: 'Juara 7 poin terbanyak', nominalDefault: 10000000, rasio: 10000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-8', nama: 'Juara 8 poin terbanyak', nominalDefault: 7500000, rasio: 7500000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-9', nama: 'Juara 9 poin terbanyak', nominalDefault: 5000000, rasio: 5000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-10', nama: 'Juara 10 poin terbanyak', nominalDefault: 5000000, rasio: 5000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: true, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-11', nama: 'Juara Induk terberat (1 ikan)', nominalDefault: 8500000, rasio: 8500000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-12', nama: 'Juara total ikan terberat Siang', nominalDefault: 8500000, rasio: 8500000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-13', nama: 'Juara total ikan terberat Malam', nominalDefault: 7000000, rasio: 7000000 / BASIS_POOL_HADIAH_DEFAULT, isPoin: false, isTakTerduga: false }),
+  Object.freeze({ id: 'hd-14', nama: 'Biaya tak terduga', nominalDefault: 3460000, rasio: null, isPoin: false, isTakTerduga: true })
 ]);
 
 function buatDaftarKategoriHadiahTerkunci() {
-  return PRESET_HADIAH_TERKUNCI.map(item => ({
-    id: item.id,
-    nama: item.nama,
-    persen: item.persen,
-    nominal: 0,
-    isPoin: item.isPoin,
-    isTakTerduga: item.isTakTerduga
-  }));
+  const sumRasioLain = PRESET_HADIAH_TERKUNCI
+    .filter(item => !item.isTakTerduga)
+    .reduce((acc, item) => acc + (item.nominalDefault / BASIS_POOL_HADIAH_DEFAULT), 0);
+  const rasioPenyeimbang = Math.max(0, 1 - sumRasioLain);
+  return PRESET_HADIAH_TERKUNCI.map(item => {
+    const rasioEksak = item.isTakTerduga
+      ? rasioPenyeimbang
+      : (item.nominalDefault / BASIS_POOL_HADIAH_DEFAULT);
+    return {
+      id: item.id,
+      nama: item.nama,
+      nominalDefault: item.nominalDefault,
+      rasio: rasioEksak,
+      persen: rasioEksak * 100,
+      nominal: 0,
+      isPoin: item.isPoin,
+      isTakTerduga: item.isTakTerduga
+    };
+  });
 }
 
 function buatPresetHadiahDefault() {
@@ -6041,7 +6057,8 @@ function hitungUlangSemuaHadiah(cfg) {
       idxTT = idx;
       return;
     }
-    const nomMentah = (ringkas.saldoBersih * item.persen) / 100;
+    const rasioEksak = item.nominalDefault / BASIS_POOL_HADIAH_DEFAULT;
+    const nomMentah = ringkas.saldoBersih * rasioEksak;
     const nomFinal = bulatkanNominalHadiah(nomMentah, step);
     item.nominal = nomFinal;
     sumNominalLain += nomFinal;
@@ -6057,12 +6074,13 @@ function hitungUlangSemuaHadiah(cfg) {
 function hitungTotalDistribusiHadiah(cfg) {
   const ringkas = hitungRingkasanDanaHadiah(cfg);
   let totalNominal = 0;
-  let totalPersen = 0;
+  let totalRasio = 0;
   cfg.kategori.forEach(item => {
     totalNominal += Math.max(0, Math.round(Number(item.nominal) || 0));
-    totalPersen += Math.max(0, Number(item.persen) || 0);
+    const r = Number.isFinite(item.rasio) ? Math.max(0, item.rasio) : (Math.max(0, Number(item.persen) || 0) / 100);
+    totalRasio += r;
   });
-  totalPersen = Number(totalPersen.toFixed(2));
+  const totalPersen = Number((totalRasio * 100).toFixed(2));
   const selisihNominal = ringkas.saldoBersih - totalNominal;
   return {
     ...ringkas,

@@ -32,33 +32,33 @@ const STRUKTUR_SESI_STANDAR = [
   { sesiKe: 'Sesi 1', kategoriList: ['SS', 'Induk Bintang', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi1Menit', durasiDefaultMenit: 180 },
   { sesiKe: 'Sesi 2', kategoriList: ['SS'], kunciDurasi: 'defaultDurasiSesi2Menit', durasiDefaultMenit: 120 },
   { sesiKe: 'Sesi 3', kategoriList: ['Induk Bintang', 'SS'], kunciDurasi: 'defaultDurasiSesi3Menit', durasiDefaultMenit: 120 },
-  { sesiKe: 'Sesi Mingguan 4 Jam', kategoriList: ['Induk C1', 'Induk C2', 'SS', 'Induk Bintang', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi4Menit', durasiDefaultMenit: 240 }
+  { sesiKe: 'Sesi Mingguan 4 Jam', kategoriList: ['Induk C1', 'Induk C2', 'SS', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi4Menit', durasiDefaultMenit: 240 }
 ];
 
 const ATURAN_JENDELA_SESI = {
   'Sesi 1': {
-    'SS': { durasiMenit: 120, label: '2 jam terakhir Sesi 1' },
-    'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi 1' },
-    'Induk Ekstra': { durasiMenit: 60, label: '1 jam terakhir Sesi 1' }
+    'SS': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi 1' },
+    'Induk Bintang': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi 1' },
+    'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi 1' }
   },
   'Sesi 2': {
-    'SS': { durasiMenit: 60, label: '1 jam terakhir Sesi 2' }
+    'SS': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi 2' }
   },
   'Sesi 3': {
-    'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi 3' },
-    'SS': { durasiMenit: 60, label: '1 jam terakhir Sesi 3' }
+    'Induk Bintang': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi 3' },
+    'SS': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi 3' }
   },
   'Sesi Mingguan 4 Jam': {
-    'Induk C1': { durasiMenit: 180, label: '3 jam terakhir Sesi Mingguan 4 Jam' },
-    'Induk C2': { durasiMenit: 150, label: '2,5 jam terakhir Sesi Mingguan 4 Jam' },
-    'SS': { durasiMenit: 120, label: '2 jam terakhir Sesi Mingguan 4 Jam' },
-    'Induk Bintang': { durasiMenit: 90, label: '1,5 jam terakhir Sesi Mingguan 4 Jam' },
-    'Induk Ekstra': { durasiMenit: 60, label: '1 jam terakhir Sesi Mingguan 4 Jam' }
+    'Induk C1': { durasiMenit: 120, modeJendela: 'awal', label: '2 jam pertama Sesi Mingguan 4 Jam' },
+    'Induk C2': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan 4 Jam' },
+    'SS': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi Mingguan 4 Jam' },
+    'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi Mingguan 4 Jam' }
   }
 };
 
 const ATURAN_JENDELA_SESI_1 = ATURAN_JENDELA_SESI['Sesi 1'];
 const KATEGORI_POLOS = 'Polos';
+const BATAS_TOLERANSI_PENIMBANGAN_DETIK = 30 * 60;
 
 const PREVIEW_ADMIN_EMAIL = 'admin@preview.dnc';
 const PREVIEW_ADMIN_PASS = 'preview123';
@@ -845,11 +845,28 @@ function dapatkanSkReferensiJendela(sesiKe, kategori, daftarSk = null) {
   return sumberSk.find(x => x.sesiKe === sesiKe && x.kategori === kategori) || null;
 }
 
+function dapatkanDurasiTotalDetikSesi(sesiKe, daftarSk = null, t = null) {
+  if (typeof t?.durasiSesiDetikSaatTimbang === 'number' && Number.isFinite(t.durasiSesiDetikSaatTimbang) && t.durasiSesiDetikSaatTimbang > 0) {
+    return Math.round(t.durasiSesiDetikSaatTimbang);
+  }
+  const sumberSk = Array.isArray(daftarSk) ? daftarSk : null;
+  if (sumberSk) {
+    const skDur = sumberSk.find(x => x.sesiKe === sesiKe && Number(x.durasiMenit || 0) > 0);
+    if (skDur) return Math.round(Number(skDur.durasiMenit) * 60);
+  }
+  const sesiDef = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  const cfg = dapatkanPengaturanDefault();
+  const durDefault = sesiDef ? Number(cfg[sesiDef.kunciDurasi] || sesiDef.durasiDefaultMenit || 120) : 120;
+  return Math.max(60, Math.round(durDefault * 60));
+}
+
 function dapatkanSisaDetikSaatTimbang(t, sesiKe, daftarSk = null) {
+  const durasiTotalDetik = dapatkanDurasiTotalDetikSesi(sesiKe, daftarSk, t);
   if (typeof t?.sisaDetikSesiSaatTimbang === 'number' && Number.isFinite(t.sisaDetikSesiSaatTimbang)) {
     return {
       adaSnapshot: true,
       sisaDetik: t.sisaDetikSesiSaatTimbang,
+      durasiTotalDetik,
       statusTimer: String(t.statusTimerSaatTimbang || 'Berjalan')
     };
   }
@@ -864,6 +881,7 @@ function dapatkanSisaDetikSaatTimbang(t, sesiKe, daftarSk = null) {
         return {
           adaSnapshot: true,
           sisaDetik: Math.floor((selesaiMs - waktuMs) / 1000),
+          durasiTotalDetik: Math.max(60, Math.round((selesaiMs - mulaiMs) / 1000)),
           statusTimer: 'Berjalan'
         };
       }
@@ -872,6 +890,7 @@ function dapatkanSisaDetikSaatTimbang(t, sesiKe, daftarSk = null) {
   return {
     adaSnapshot: false,
     sisaDetik: null,
+    durasiTotalDetik,
     statusTimer: String(t?.statusTimerSaatTimbang || 'Belum Mulai')
   };
 }
@@ -889,7 +908,19 @@ function apakahTangkapanMasukJendelaKategori(t, sesiKe, kategori, daftarSk = nul
 
   if (snap.adaSnapshot) {
     if (snap.statusTimer === 'Selesai') return false;
-    return snap.sisaDetik > 0 && snap.sisaDetik <= batasDetik;
+    if (aturan.modeJendela === 'awal') {
+      const durasiTotal = Math.max(batasDetik, Number(snap.durasiTotalDetik || 0));
+      const batasTutupDetik = Math.max(0, durasiTotal - batasDetik);
+      if (batasTutupDetik === 0) {
+        if (snap.statusTimer === 'Dijeda') return snap.sisaDetik > 0;
+        return snap.sisaDetik >= -BATAS_TOLERANSI_PENIMBANGAN_DETIK;
+      }
+      return snap.sisaDetik > batasTutupDetik;
+    }
+    if (snap.statusTimer === 'Dijeda') {
+      return snap.sisaDetik > 0 && snap.sisaDetik <= batasDetik;
+    }
+    return snap.sisaDetik >= -BATAS_TOLERANSI_PENIMBANGAN_DETIK && snap.sisaDetik <= batasDetik;
   }
   if (snap.statusTimer === 'Selesai') return false;
   // Fallback untuk data manual/historis yang dicatat sebelum timer sesi dinyalakan
@@ -2510,7 +2541,7 @@ function bukaFormJadwal(existing = null) {
           { value: 'Sesi 1', label: 'Sesi 1 (3 Jam: SS, Induk Bintang, Induk Ekstra)' },
           { value: 'Sesi 2', label: 'Sesi 2 (2 Jam: SS)' },
           { value: 'Sesi 3', label: 'Sesi 3 (2 Jam: Induk Bintang, SS)' },
-          { value: 'Sesi Mingguan 4 Jam', label: 'Sesi Mingguan 4 Jam (4 Jam: Induk C1, Induk C2, SS, Induk Bintang, Induk Ekstra)' },
+          { value: 'Sesi Mingguan 4 Jam', label: 'Sesi Mingguan 4 Jam (4 Jam: Induk C1, Induk C2, SS, Induk Ekstra)' },
           { value: '', label: 'Semua Sesi (1–3) — Paket Multi-Sesi' }
         ],
         help: 'Pilih 1 sesi terpisah (termasuk Sesi Mingguan 4 Jam) agar biaya & timer berdiri sendiri, atau pilih Semua Sesi (1–3) untuk paket 3 sesi.'
@@ -2605,6 +2636,7 @@ function bukaFormJadwal(existing = null) {
               kategori: kat,
               durasiMenit: durDefault,
               aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+              aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir',
               waktuMulai: null,
               waktuSelesaiTarget: null,
               sisaDetikJeda: null,
@@ -2626,6 +2658,7 @@ function bukaFormJadwal(existing = null) {
               kategori: kat,
               durasiMenit: durDefault,
               aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+              aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir',
               waktuMulai: null,
               waktuSelesaiTarget: null,
               sisaDetikJeda: null,
@@ -3192,14 +3225,19 @@ function ujiSuaraNotifikasiTimer() {
 
 function dapatkanAturanJendelaKategori(sesiKe, kategori, sk) {
   const aturanBase = ATURAN_JENDELA_SESI[sesiKe]?.[kategori] || null;
-  const menitAturan = Number(sk?.aturanMulaiAkhirMenit || 0) > 0
+  const modeJendela = sk?.aturanModeJendela === 'awal'
+    ? 'awal'
+    : (aturanBase?.modeJendela === 'awal' ? 'awal' : 'akhir');
+  const pakaiDefaultBaruMingguan = sesiKe === 'Sesi Mingguan 4 Jam' && aturanBase && !sk?.aturanModeJendela;
+  const menitAturan = (!pakaiDefaultBaruMingguan && Number(sk?.aturanMulaiAkhirMenit || 0) > 0)
     ? Number(sk.aturanMulaiAkhirMenit)
     : (aturanBase ? aturanBase.durasiMenit : 0);
   if (!(menitAturan > 0)) return null;
-  const label = aturanBase && aturanBase.durasiMenit === menitAturan
+  const kataArah = modeJendela === 'awal' ? 'pertama' : 'terakhir';
+  const label = aturanBase && aturanBase.durasiMenit === menitAturan && (aturanBase.modeJendela || 'akhir') === modeJendela
     ? aturanBase.label
-    : `${formatLabelDurasi(menitAturan)} terakhir ${sesiKe}`;
-  return { durasiMenit: menitAturan, label };
+    : `${formatLabelDurasi(menitAturan)} ${kataArah} ${sesiKe}`;
+  return { durasiMenit: menitAturan, modeJendela, label };
 }
 
 function dapatkanDaftarSkSesi(sesiKe) {
@@ -3275,7 +3313,13 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
   if (!aturan) return null;
   const batasDetik = Math.round(aturan.durasiMenit * 60);
   const statusSesi = masterInfo ? masterInfo.statusKategori : 'Belum Mulai';
-  const sisaDetik = masterInfo ? masterInfo.sisaDetik : batasDetik;
+  const durasiTotalDetik = Math.max(
+    batasDetik,
+    Math.round(Number(masterInfo?.durasiMenit || 0) * 60) || dapatkanDurasiTotalDetikSesi(sesiKe, masterInfo?.docs || null)
+  );
+  const sisaDetik = masterInfo ? masterInfo.sisaDetik : durasiTotalDetik;
+  const isModeAwal = aturan.modeJendela === 'awal';
+  const batasTutupAwalDetik = isModeAwal ? Math.max(0, durasiTotalDetik - batasDetik) : 0;
 
   if (statusSesi === 'Berjalan') {
     if (sisaDetik <= 0) {
@@ -3285,6 +3329,30 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
         teksStatus: 'Selesai',
         bannerKelas: 'peringatan',
         status: 'lewat',
+        sisaFaseDetik: 0,
+        aturan
+      };
+    }
+    if (isModeAwal) {
+      if (sisaDetik > batasTutupAwalDetik) {
+        const sisaFase = sisaDetik - batasTutupAwalDetik;
+        return {
+          kelas: 'aktif',
+          teks: `Jendela Aktif · ${aturan.label}`,
+          teksStatus: `AKTIF · ${formatCountdown(sisaFase)}`,
+          bannerKelas: 'sukses',
+          status: 'aktif',
+          sisaFaseDetik: sisaFase,
+          aturan
+        };
+      }
+      return {
+        kelas: 'lewat',
+        teks: `Jendela ${aturan.label} selesai`,
+        teksStatus: 'Selesai',
+        bannerKelas: '',
+        status: 'lewat',
+        sisaFaseDetik: 0,
         aturan
       };
     }
@@ -3296,6 +3364,7 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
         teksStatus: `Tunggu ${tunggu}`,
         bannerKelas: 'peringatan',
         status: 'tunggu',
+        sisaFaseDetik: sisaDetik - batasDetik,
         aturan
       };
     }
@@ -3305,6 +3374,7 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
       teksStatus: `AKTIF · ${formatCountdown(sisaDetik)}`,
       bannerKelas: 'sukses',
       status: 'aktif',
+      sisaFaseDetik: sisaDetik,
       aturan
     };
   }
@@ -3316,6 +3386,19 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
         teksStatus: 'Waktu Habis',
         bannerKelas: 'peringatan',
         status: 'lewat',
+        sisaFaseDetik: 0,
+        aturan
+      };
+    }
+    if (isModeAwal) {
+      const masihAktif = sisaDetik > batasTutupAwalDetik;
+      return {
+        kelas: masihAktif ? 'tunggu' : 'lewat',
+        teks: `Dijeda · Aturan ${aturan.label}`,
+        teksStatus: masihAktif ? 'Dijeda · Aktif' : 'Selesai',
+        bannerKelas: 'peringatan',
+        status: masihAktif ? 'jeda' : 'lewat',
+        sisaFaseDetik: masihAktif ? (sisaDetik - batasTutupAwalDetik) : 0,
         aturan
       };
     }
@@ -3326,6 +3409,7 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
       teksStatus: sudahMasuk ? `Dijeda · Aktif` : `Dijeda · Tunggu`,
       bannerKelas: 'peringatan',
       status: 'jeda',
+      sisaFaseDetik: sudahMasuk ? sisaDetik : (sisaDetik - batasDetik),
       aturan
     };
   }
@@ -3336,6 +3420,7 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
       teksStatus: 'Ditutup',
       bannerKelas: 'peringatan',
       status: 'lewat',
+      sisaFaseDetik: 0,
       aturan
     };
   }
@@ -3345,6 +3430,7 @@ function evaluasiJendelaKategoriSesi(sesiKe, kategori, masterInfo, sk) {
     teksStatus: 'Belum Mulai',
     bannerKelas: '',
     status: 'belum',
+    sisaFaseDetik: batasDetik,
     aturan
   };
 }
@@ -3376,6 +3462,15 @@ function hitungBatasJendelaTerbesarDetik(sesiKe, masterInfo) {
 }
 
 function evaluasiFasePolosSesi(sesiKe, masterInfo) {
+  const daftarKat = kategoriTersediaUntukSesi(sesiKe);
+  const docs = masterInfo?.docs || [];
+  const adaFaseAwal = daftarKat.some(kat => {
+    const sk = docs.find(x => x.kategori === kat) || null;
+    const aturan = dapatkanAturanJendelaKategori(sesiKe, kat, sk);
+    return aturan && aturan.modeJendela === 'awal';
+  });
+  if (adaFaseAwal) return null;
+
   const durasiTotalDetik = Math.max(0, Math.round(Number(masterInfo?.durasiMenit || 0) * 60));
   const batasMulaiKatDetik = hitungBatasJendelaTerbesarDetik(sesiKe, masterInfo);
   const polosDetik = Math.max(0, durasiTotalDetik - batasMulaiKatDetik);
@@ -3473,7 +3568,13 @@ function daftarFaseTerurutSesi(sesiDef, master) {
       const ev = evaluasiJendelaKategoriSesi(sesiDef.sesiKe, kat, master, sk);
       return { kat, sk, ev, isPolos: false };
     })
-    .sort((a, b) => (b.ev?.aturan?.durasiMenit || 0) - (a.ev?.aturan?.durasiMenit || 0));
+    .sort((a, b) => {
+      const aAwal = a.ev?.aturan?.modeJendela === 'awal' ? 0 : 1;
+      const bAwal = b.ev?.aturan?.modeJendela === 'awal' ? 0 : 1;
+      if (aAwal !== bAwal) return aAwal - bAwal;
+      if (aAwal === 0) return (a.ev?.aturan?.durasiMenit || 0) - (b.ev?.aturan?.durasiMenit || 0);
+      return (b.ev?.aturan?.durasiMenit || 0) - (a.ev?.aturan?.durasiMenit || 0);
+    });
 
   const evPolos = evaluasiFasePolosSesi(sesiDef.sesiKe, master);
   if (evPolos) {
@@ -3484,7 +3585,10 @@ function daftarFaseTerurutSesi(sesiDef, master) {
 
 function teksRingkasFaseAktifSesi(sesiDef, master, faseList) {
   if (master.statusKategori === 'Belum Mulai') {
-    return 'Siap dijalankan — klik Mulai untuk menjalankan fase Polos & kategori otomatis.';
+    const punyaPolos = faseList.some(f => f.isPolos || f.kat === KATEGORI_POLOS);
+    return punyaPolos
+      ? 'Siap dijalankan — klik Mulai untuk menjalankan fase Polos & kategori otomatis.'
+      : 'Siap dijalankan — klik Mulai untuk menjalankan timer & kategori otomatis.';
   }
   if (master.statusKategori === 'Selesai') {
     return `${sesiDef.sesiKe} telah ditandai selesai.`;
@@ -3496,7 +3600,15 @@ function teksRingkasFaseAktifSesi(sesiDef, master, faseList) {
   const aktifList = faseKategori.filter(f => f.ev && f.ev.status === 'aktif');
   const tungguList = faseKategori.filter(f => f.ev && f.ev.status === 'tunggu');
   if (master.statusKategori === 'Dijeda') {
-    const masukJeda = faseKategori.filter(f => f.ev && master.sisaDetik <= (f.ev.aturan.durasiMenit * 60));
+    const durTotalDetik = Math.max(0, Math.round(Number(master.durasiMenit || 0) * 60));
+    const masukJeda = faseKategori.filter(f => {
+      if (!f.ev) return false;
+      const batas = Math.round(f.ev.aturan.durasiMenit * 60);
+      if (f.ev.aturan.modeJendela === 'awal') {
+        return master.sisaDetik > Math.max(0, durTotalDetik - batas);
+      }
+      return master.sisaDetik <= batas;
+    });
     if (masukJeda.length > 0) {
       return `Dijeda saat kategori aktif: ${masukJeda.map(x => x.kat).join(', ')}.`;
     }
@@ -3571,8 +3683,15 @@ function deteksiKategoriOtomatisSesi(sesiKe, masterInfo) {
     if (evPolos && master.sisaDetik > evPolos.aturan.batasMulaiKatDetik) {
       return { kategori: KATEGORI_POLOS, mode: 'jeda-polos', ev: evPolos, daftarAktif: [] };
     }
+    const durTotalDetik = Math.max(0, Math.round(Number(master.durasiMenit || 0) * 60));
     const masukJeda = katInfo
-      .filter(x => master.sisaDetik <= Math.round(x.ev.aturan.durasiMenit * 60))
+      .filter(x => {
+        const batas = Math.round(x.ev.aturan.durasiMenit * 60);
+        if (x.ev.aturan.modeJendela === 'awal') {
+          return master.sisaDetik > Math.max(0, durTotalDetik - batas);
+        }
+        return master.sisaDetik <= batas;
+      })
       .sort((a, b) => a.ev.aturan.durasiMenit - b.ev.aturan.durasiMenit);
     if (masukJeda.length > 0) {
       return {
@@ -3585,7 +3704,9 @@ function deteksiKategoriOtomatisSesi(sesiKe, masterInfo) {
   }
 
   if ((master.statusKategori === 'Berjalan' && master.sisaDetik <= 0) || master.statusKategori === 'Selesai') {
-    const terakhir = [...katInfo].sort((a, b) => a.ev.aturan.durasiMenit - b.ev.aturan.durasiMenit)[0];
+    const kandidatAkhir = katInfo.filter(x => x.ev.aturan.modeJendela !== 'awal');
+    const sumberAkhir = kandidatAkhir.length > 0 ? kandidatAkhir : katInfo;
+    const terakhir = [...sumberAkhir].sort((a, b) => a.ev.aturan.durasiMenit - b.ev.aturan.durasiMenit)[0];
     return {
       kategori: terakhir ? terakhir.kat : (daftarKat[0] || KATEGORI_POLOS),
       mode: master.statusKategori === 'Selesai' ? 'selesai' : 'habis',
@@ -3597,7 +3718,8 @@ function deteksiKategoriOtomatisSesi(sesiKe, masterInfo) {
   if (evPolos) {
     return { kategori: KATEGORI_POLOS, mode: 'belum-polos', ev: evPolos, daftarAktif: [] };
   }
-  return { kategori: daftarKat[0] || 'SS', mode: 'belum', ev: katInfo[0]?.ev || null, daftarAktif: [] };
+  const katAwalPertama = katInfo.find(x => x.ev.aturan.modeJendela === 'awal') || katInfo[0] || null;
+  return { kategori: katAwalPertama ? katAwalPertama.kat : (daftarKat[0] || 'SS'), mode: 'belum', ev: katAwalPertama?.ev || null, daftarAktif: [] };
 }
 
 function perbaruiIndikatorAutoFormTangkapan(infoSesiAuto, infoKatAuto, sesiTerpilih, masterTerpilih) {
@@ -3692,7 +3814,10 @@ function perbaruiIndikatorAutoFormTangkapan(infoSesiAuto, infoKatAuto, sesiTerpi
       const jmlAktif = infoKatAuto.daftarAktif.length > 1
         ? ` (terbuka: ${esc(infoKatAuto.daftarAktif.join(', '))})`
         : '';
-      html = `<span>Otomatis ke <strong>${esc(infoKatAuto.kategori)}</strong>${jmlAktif} · sisa <strong class="dnc-tabular">${esc(formatCountdown(masterTerpilih.sisaDetik))}</strong>.</span>`;
+      const sisaTampil = infoKatAuto.ev?.aturan?.modeJendela === 'awal'
+        ? Number(infoKatAuto.ev.sisaFaseDetik || 0)
+        : masterTerpilih.sisaDetik;
+      html = `<span>Otomatis ke <strong>${esc(infoKatAuto.kategori)}</strong>${jmlAktif} · sisa <strong class="dnc-tabular">${esc(formatCountdown(sisaTampil))}</strong>.</span>`;
     } else if (infoKatAuto.mode === 'jeda-polos') {
       cls = 'dnc-auto-field-hint peringatan';
       html = `<span>Timer dijeda pada fase <strong>Polos</strong> (Induk 1–3 saja).</span>`;
@@ -3807,14 +3932,21 @@ function renderBannerJendelaSesi1() {
 
   let pesan = '';
   if (evalJ.status === 'aktif') {
-    pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu: <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>${infoKatAktif}.`;
+    const sisaTampil = evalJ.aturan.modeJendela === 'awal'
+      ? Number(evalJ.sisaFaseDetik || 0)
+      : sisa;
+    pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} AKTIF</strong> (${esc(evalJ.aturan.label)}). Sisa waktu: <strong class="dnc-tabular">${esc(formatCountdown(sisaTampil))}</strong>${infoKatAktif}.`;
   } else if (evalJ.status === 'tunggu') {
     const tunggu = formatCountdown(Math.max(0, sisa - evalJ.aturan.durasiMenit * 60));
-    pesan = `<strong>Belum Masuk Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi). Saat fase <strong>Polos</strong>, Ikan Induk tetap masuk hitungan <strong>Juara Induk 1–3</strong> durasi penuh ${esc(sesi)}${infoKatAktif}.`;
+    pesan = `<strong>Belum Masuk Jendela ${esc(sesi)} — ${esc(kat)}:</strong> Berlaku pada <strong>${esc(evalJ.aturan.label)}</strong> (terbuka sekitar <strong class="dnc-tabular">${esc(tunggu)}</strong> lagi). Ikan Induk tetap masuk hitungan <strong>Juara Induk 1–3</strong> durasi penuh ${esc(sesi)}${infoKatAktif}.`;
   } else if (evalJ.status === 'jeda') {
     pesan = `<strong>Timer ${esc(sesi)} Sedang Dijeda</strong> (sisa <strong class="dnc-tabular">${esc(formatCountdown(sisa))}</strong>). Aturan ${esc(kat)}: ${esc(evalJ.aturan.label)}.`;
   } else if (evalJ.status === 'lewat') {
-    pesan = `<strong>Perhatian:</strong> Timer ${esc(sesi)} — ${esc(kat)} (${esc(evalJ.aturan.label)}) telah habis atau ditandai selesai.`;
+    if (evalJ.aturan.modeJendela === 'awal' && master.statusKategori === 'Berjalan' && sisa > 0) {
+      pesan = `<strong>Jendela ${esc(sesi)} — ${esc(kat)} Selesai</strong> (${esc(evalJ.aturan.label)}). Ikan Induk tetap masuk hitungan <strong>Juara Induk 1–3</strong>${infoKatAktif}.`;
+    } else {
+      pesan = `<strong>Perhatian:</strong> Timer ${esc(sesi)} — ${esc(kat)} (${esc(evalJ.aturan.label)}) telah habis atau ditandai selesai.`;
+    }
   } else {
     pesan = `<strong>Aturan ${esc(sesi)} (${esc(formatLabelDurasiRingkas(master.durasiMenit))}):</strong> Induk 1–3 penuh sepanjang sesi · ${esc(kat)} berlaku pada <strong>${esc(evalJ.aturan.label)}</strong>. Timer ${esc(sesi)} belum dimulai.`;
   }
@@ -4110,6 +4242,7 @@ async function pastikanDokumenSesiAda(sesiKe) {
         kategori: kat,
         durasiMenit: durDefault,
         aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+        aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir',
         waktuMulai: null,
         waktuSelesaiTarget: null,
         sisaDetikJeda: null,
@@ -4142,6 +4275,7 @@ async function aksiMulaiSesi(sesiKe) {
     return dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
       durasiMenit,
       aturanMulaiAkhirMenit: aturanJ ? aturanJ.durasiMenit : null,
+      aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir',
       waktuMulai: mulai.toISOString(),
       waktuSelesaiTarget: target.toISOString(),
       sisaDetikJeda: null,
@@ -4302,7 +4436,8 @@ async function terapkanJadwal3Sesi() {
       if (sk) {
         const patch = {
           durasiMenit: durSesi,
-          aturanMulaiAkhirMenit: menitJendela
+          aturanMulaiAkhirMenit: menitJendela,
+          aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir'
         };
         if (master.statusKategori === 'Berjalan' && master.waktuMulai) {
           patch.waktuMulai = master.waktuMulai;
@@ -4322,6 +4457,7 @@ async function terapkanJadwal3Sesi() {
           kategori: kat,
           durasiMenit: durSesi,
           aturanMulaiAkhirMenit: menitJendela,
+          aturanModeJendela: aturanJ ? (aturanJ.modeJendela || 'akhir') : 'akhir',
           waktuMulai: master.statusKategori === 'Berjalan' ? master.waktuMulai : null,
           waktuSelesaiTarget: master.statusKategori === 'Berjalan' && master.waktuMulai
             ? new Date(keTimestampMs(master.waktuMulai) + durSesi * 60000).toISOString()
@@ -4378,17 +4514,21 @@ async function bukaModalDurasiSesi(sesiKe) {
 
   sesiDef.kategoriList.forEach((kat, idx) => {
     const sk = docs.find(x => x.kategori === kat);
+    const aturanAktual = dapatkanAturanJendelaKategori(sesiKe, kat, sk);
     const aturanDef = ATURAN_JENDELA_SESI[sesiKe]?.[kat]?.durasiMenit || 0;
-    const nilaiSaatIni = Number(sk?.aturanMulaiAkhirMenit || aturanDef);
+    const modeJ = aturanAktual?.modeJendela || ATURAN_JENDELA_SESI[sesiKe]?.[kat]?.modeJendela || 'akhir';
+    const kataLabel = modeJ === 'awal' ? 'Menit Pertama' : 'Menit Terakhir';
+    const kataHelp = modeJ === 'awal' ? 'menit pertama' : 'menit terakhir';
+    const nilaiSaatIni = Number(aturanAktual?.durasiMenit || aturanDef);
     fields.push({
       name: `aturanKat_${idx}`,
-      label: `Jendela Kategori ${kat} (Menit Terakhir)`,
+      label: `Jendela Kategori ${kat} (${kataLabel})`,
       type: 'number',
       required: false,
       min: 0,
       step: 1,
       value: nilaiSaatIni,
-      help: `Kategori ${kat} akan otomatis aktif pada ${nilaiSaatIni || aturanDef} menit terakhir ${sesiKe}.`
+      help: `Kategori ${kat} akan otomatis aktif pada ${nilaiSaatIni || aturanDef} ${kataHelp} ${sesiKe}.`
     });
   });
 
@@ -4435,9 +4575,11 @@ async function bukaModalDurasiSesi(sesiKe) {
         const sk = docs.find(x => x.kategori === kat);
         if (!sk) return Promise.resolve();
         const menitAturan = Math.max(0, Math.floor(Number(val[`aturanKat_${idx}`] || 0)));
+        const modeJ = ATURAN_JENDELA_SESI[sesiKe]?.[kat]?.modeJendela || 'akhir';
         return dbUpdate(COLLECTIONS.SESI_KATEGORI, sk.id, {
           ...basePatch,
-          aturanMulaiAkhirMenit: menitAturan > 0 ? menitAturan : null
+          aturanMulaiAkhirMenit: menitAturan > 0 ? menitAturan : null,
+          aturanModeJendela: modeJ
         });
       }));
 
@@ -7198,9 +7340,11 @@ function pasangEventListenerDnc() {
     const sk = stateMemori.sesiKategori.find(x => x.sesiKe === sesiKe && x.kategori === kategori);
     const masterTimer = dapatkanMasterTimerSesi(sesiKe);
     const timerAktifSaatTimbang = masterTimer.statusKategori === 'Berjalan' || masterTimer.statusKategori === 'Dijeda';
-    const sisaDetikSesiSaatTimbang = timerAktifSaatTimbang
-      ? Math.max(0, Math.floor(Number(masterTimer.sisaDetik || 0)))
-      : null;
+    const sisaDetikSesiSaatTimbang = masterTimer.statusKategori === 'Berjalan'
+      ? Math.floor(Number(masterTimer.sisaDetik || 0))
+      : (masterTimer.statusKategori === 'Dijeda'
+        ? Math.max(0, Math.floor(Number(masterTimer.sisaDetik || 0)))
+        : null);
     const durasiSesiDetikSaatTimbang = Math.round(Number(masterTimer.durasiMenit || 0) * 60);
     const statusTimerSaatTimbang = masterTimer.statusKategori || 'Belum Mulai';
 

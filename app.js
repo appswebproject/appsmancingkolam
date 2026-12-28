@@ -1880,7 +1880,7 @@ const ROLE_VALID_LIST = ['Admin', 'Admin Keuangan', 'Panitia', 'Petugas Kantin']
 const AKSES_MENU_PER_ROLE = {
   'Admin': ['DNC-M1', 'DNC-M2', 'DNC-M3', 'DNC-M4', 'DNC-M5', 'DNC-M6'],
   'Admin Keuangan': ['DNC-M1', 'DNC-M5'],
-  'Panitia': ['DNC-M2', 'DNC-M3'],
+  'Panitia': ['DNC-M2', 'DNC-M3', 'DNC-M4'],
   'Petugas Kantin': ['DNC-M5']
 };
 const AKSES_TAB_M5_PER_ROLE = {
@@ -2091,7 +2091,9 @@ function terapkanAksesRoleUI(role = 'Admin') {
 
   // Kunci kontrol ubah/simpan khusus Admin (Pemilik) pada M4 & multi-select M2
   const isAdmin = role === 'Admin';
-  $('dnc-btn-ubah-bobot-event')?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  ['dnc-btn-ubah-bobot-event', 'dnc-btn-tambah-series', 'dnc-btn-kelola-series', 'dnc-th-aksi-series'].forEach(idEl => {
+    $(idEl)?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  });
   ['dnc-btn-simpan-hadiah', 'dnc-btn-reset-hadiah', 'dnc-btn-sinkron-event-hadiah', 'dnc-btn-sinkron-lapak-hadiah'].forEach(idBtn => {
     $(idBtn)?.classList.toggle('dnc-disembunyikan', !isAdmin);
   });
@@ -5692,9 +5694,14 @@ function renderKlasemenM4() {
 
 function renderTabelSeriesM4() {
   const daftar = urutkanSeriesEvent(stateMemori.seriesEvent);
+  const isAdmin = apakahAdminOwner();
+  $('dnc-th-aksi-series')?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  const kolom = isAdmin
+    ? ['Nama Series', 'Periode Tanggal', 'Aturan Poin (Induk 1/2/3 & Total Berat)', 'Jumlah Event', 'Status', 'Aksi']
+    : ['Nama Series', 'Periode Tanggal', 'Aturan Poin (Induk 1/2/3 & Total Berat)', 'Jumlah Event', 'Status'];
   renderTabelDnc(
     'dnc-tabel-series',
-    ['Nama Series', 'Periode Tanggal', 'Aturan Poin (Induk 1/2/3 & Total Berat)', 'Jumlah Event', 'Status', 'Aksi'],
+    kolom,
     daftar,
     s => {
       const jumlahEv = dapatkanEventDalamFilterSeries(s.id, tahunSekarang()).length;
@@ -5703,28 +5710,32 @@ function renderTabelSeriesM4() {
         : s.statusSeries === 'Selesai'
           ? 'dnc-badge-netral'
           : 'dnc-badge-info';
-      const aksiAdmin = apakahAdminOwner()
-        ? `<button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-series" data-id="${esc(s.id)}">Ubah</button>
-           <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-series" data-id="${esc(s.id)}">Hapus</button>`
-        : '';
-      return [
+      const cells = [
         `<strong>${esc(s.namaSeries)}</strong>${s.catatan ? `<div class="dnc-bantuan-field">${esc(s.catatan)}</div>` : ''}`,
         `<span class="dnc-tabular">${esc(formatTanggal(s.tanggalMulai))} – ${esc(formatTanggal(s.tanggalSelesai))}</span>`,
         `<span class="dnc-tabular"><strong>${formatPoin(s.poinInduk1 ?? 5)}</strong> / <strong>${formatPoin(s.poinInduk2 ?? 4)}</strong> / <strong>${formatPoin(s.poinInduk3 ?? 3)}</strong> · TB: <strong>${formatPoin(s.poinTotalBerat ?? 2)}</strong> poin</span>`,
         `<span class="dnc-tabular">${jumlahEv} event</span>`,
-        `<span class="dnc-badge ${clsStatus}">${esc(s.statusSeries || 'Aktif')}</span>`,
-        `<div class="dnc-aksi-tumpuk">
-           <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="pilih-series" data-id="${esc(s.id)}">Klasemen</button>
-           ${aksiAdmin}
-         </div>`
+        `<span class="dnc-badge ${clsStatus}">${esc(s.statusSeries || 'Aktif')}</span>`
       ];
+      if (isAdmin) {
+        cells.push(
+          `<div class="dnc-aksi-tumpuk">
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="pilih-series" data-id="${esc(s.id)}">Klasemen</button>
+             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-series" data-id="${esc(s.id)}">Ubah</button>
+             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-series" data-id="${esc(s.id)}">Hapus</button>
+           </div>`
+        );
+      }
+      return cells;
     },
-    'Belum ada periode series event. Klik "Tambah Periode Series" untuk memulai.'
+    isAdmin
+      ? 'Belum ada periode series event. Klik "Tambah Periode Series" untuk memulai.'
+      : 'Belum ada periode series event.'
   );
 }
 
 function bukaFormSeriesEvent(existing = null) {
-  if (existing && !wajibAdminOwner('mengubah periode series event')) return;
+  if (!wajibAdminOwner(existing ? 'mengubah periode series event' : 'menambah periode series event')) return;
   const isEdit = Boolean(existing);
   const cfg = dapatkanPengaturanDefault();
   const thn = tahunSekarang();
@@ -7242,14 +7253,14 @@ function bukaFormPengguna(existing = null) {
     ? [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: existing.namaLengkap || '' },
         { name: 'email', label: 'Email Pengguna', type: 'email', required: true, readOnly: true, value: existing.email || '', help: 'Email akun login tidak dapat diubah dari sini. Gunakan tombol Reset Pass jika pengguna lupa password.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: Boolean(existing.statusAktif) }
       ]
     : [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: '', placeholder: 'Contoh: Petugas Kantin 1' },
         { name: 'email', label: 'Email Login', type: 'email', required: true, value: '', placeholder: 'nama@kolamanda.com' },
         { name: 'password', label: 'Password Login', type: 'password', required: true, value: '', placeholder: 'Minimal 6 karakter', help: 'Akun login Firebase Authentication akan dibuat otomatis tanpa perlu menyalin UID.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal serta Timbang & Juara. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: true }
       ];
 

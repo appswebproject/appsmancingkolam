@@ -1640,10 +1640,33 @@ if (IS_PREVIEW) {
         sumberKas: 'Penjualan Kantin',
         referensiId: '',
         pemancingId: 'pmc-2',
+        namaPembeliSnapshot: 'Pak Budi Santoso',
         detailItem: 'Umpan Pelet Wangi Spesial x2, Kopi Hitam Panas x1',
         totalNominal: 46000,
+        statusBayar: 'Lunas',
         metodeBayar: 'Tunai',
+        tanggalPelunasan: tglHariIni,
+        dilunasiOleh: 'Admin Keuangan',
         catatan: 'Lapak 12'
+      },
+      {
+        id: 'trx-3',
+        dibuat: new Date().toISOString(),
+        nomorTransaksi: `TRX-${tglHariIni.replace(/-/g, '')}-003`,
+        tanggalTransaksi: tglHariIni,
+        jenisArus: 'Pemasukan',
+        sumberKas: 'Penjualan Kantin',
+        referensiId: '',
+        pemancingId: 'pmc-1',
+        namaPembeliSnapshot: 'Pak Hendra Wijaya',
+        detailItem: 'Kopi Hitam Panas x2, Gorengan Hangat x3',
+        totalNominal: 28000,
+        statusBayar: 'Belum Bayar',
+        metodeBayar: '-',
+        tanggalPelunasan: '',
+        dilunasiOleh: '',
+        dicatatOleh: 'Petugas Kantin',
+        catatan: 'Lapak 08'
       }
     ]
   };
@@ -1940,6 +1963,89 @@ function htmlTagAksesAdmin() {
   return '<span class="dnc-akses-terkunci-tag">Khusus Admin</span>';
 }
 
+function apakahBolehCatatKantin(role = penggunaAktif?.role) {
+  return role === 'Admin' || role === 'Petugas Kantin';
+}
+
+function apakahBolehLunasiKantin(role = penggunaAktif?.role) {
+  return role === 'Admin' || role === 'Admin Keuangan';
+}
+
+function normalisasiStatusBayarTransaksi(t) {
+  if (!t || t.sumberKas !== 'Penjualan Kantin') return 'Lunas';
+  return t.statusBayar === 'Belum Bayar' ? 'Belum Bayar' : 'Lunas';
+}
+
+function apakahTransaksiSudahLunas(t) {
+  return normalisasiStatusBayarTransaksi(t) === 'Lunas';
+}
+
+function tanggalEfektifKas(t) {
+  if (t?.sumberKas === 'Penjualan Kantin' && normalisasiStatusBayarTransaksi(t) === 'Lunas' && t.tanggalPelunasan) {
+    return String(t.tanggalPelunasan);
+  }
+  return String(t?.tanggalTransaksi || '');
+}
+
+function sinkronFormStatusBayarKasir() {
+  const role = penggunaAktif?.role || 'Admin';
+  const selStatus = $('dnc-kasir-status-bayar');
+  const statusDipilih = role === 'Petugas Kantin'
+    ? 'Belum Bayar'
+    : (selStatus?.value === 'Lunas' ? 'Lunas' : 'Belum Bayar');
+  if (selStatus && role === 'Petugas Kantin') selStatus.value = 'Belum Bayar';
+
+  const tampilkanMetode = role === 'Admin' && statusDipilih === 'Lunas';
+  $('dnc-grup-kasir-metode')?.classList.toggle('dnc-disembunyikan', !tampilkanMetode);
+  const helpMetode = $('dnc-kasir-metode-help');
+  if (helpMetode) {
+    helpMetode.textContent = statusDipilih === 'Lunas'
+      ? 'Pembayaran langsung dicatat lunas dan masuk ke Rekap Arus Kas.'
+      : 'Jika status Belum Bayar, metode bayar ditentukan saat pelunasan oleh Admin Keuangan.';
+  }
+  const lblSimpan = $('dnc-label-simpan-penjualan');
+  if (lblSimpan) lblSimpan.textContent = statusDipilih === 'Lunas' ? 'Simpan Penjualan Lunas' : 'Catat ke Tagihan';
+}
+
+function terapkanPeranKasirKantin(role = 'Admin') {
+  const banner = $('dnc-kasir-banner-peran');
+  const judul = $('dnc-kasir-banner-judul');
+  const desc = $('dnc-kasir-banner-desc');
+  const badge = $('dnc-kasir-banner-badge');
+  const formSub = $('dnc-kasir-form-sub');
+  const selStatus = $('dnc-kasir-status-bayar');
+
+  if (banner) {
+    banner.classList.remove('dnc-disembunyikan', 'is-catat', 'is-bayar');
+    if (role === 'Petugas Kantin') {
+      banner.classList.add('is-catat');
+      if (judul) judul.textContent = 'Mode Pencatatan Pembelian Kantin';
+      if (desc) desc.textContent = 'Setiap pembelian yang dicatat otomatis berstatus Belum Bayar dan diakumulasikan ke Tagihan Kantin untuk dilunasi oleh Admin Keuangan.';
+      if (badge) { badge.className = 'dnc-badge dnc-badge-peringatan'; badge.textContent = 'Pencatat Kantin'; }
+    } else if (role === 'Admin Keuangan') {
+      banner.classList.add('is-bayar');
+      if (judul) judul.textContent = 'Mode Pelunasan Tagihan Kantin';
+      if (desc) desc.textContent = 'Pencatatan pembelian dilakukan oleh Petugas Kantin. Anda berwenang memverifikasi rincian nota dan memproses pelunasan tagihan akumulasi.';
+      if (badge) { badge.className = 'dnc-badge dnc-badge-sukses'; badge.textContent = 'Pelunasan Keuangan'; }
+    } else {
+      if (judul) judul.textContent = 'Mode Penuh Kasir & Pelunasan (Admin)';
+      if (desc) desc.textContent = 'Anda dapat mencatat pembelian kantin (Belum Bayar maupun langsung Lunas) sekaligus memproses pelunasan tagihan akumulasi.';
+      if (badge) { badge.className = 'dnc-badge dnc-badge-primer'; badge.textContent = 'Akses Penuh Admin'; }
+    }
+  }
+
+  $('dnc-kartu-form-kasir')?.classList.toggle('dnc-disembunyikan', !apakahBolehCatatKantin(role));
+  if (role === 'Petugas Kantin') {
+    $('dnc-grup-kasir-status')?.classList.add('dnc-disembunyikan');
+    if (selStatus) selStatus.value = 'Belum Bayar';
+    if (formSub) formSub.textContent = 'Stok produk berkurang otomatis saat disimpan. Nota masuk ke Tagihan Akumulasi (Belum Bayar) hingga dilunasi Admin Keuangan.';
+  } else if (role === 'Admin') {
+    $('dnc-grup-kasir-status')?.classList.remove('dnc-disembunyikan');
+    if (formSub) formSub.textContent = 'Stok produk berkurang otomatis saat transaksi disimpan. Pilih Belum Bayar untuk akumulasi tagihan atau Lunas untuk bayar langsung.';
+  }
+  sinkronFormStatusBayarKasir();
+}
+
 function terapkanAksesTabM5(role = 'Admin') {
   const tabDiizinkan = tabM5DiizinkanUntukRole(role);
   const tombolTabs = Array.from(document.querySelectorAll('.dnc-tabs[data-tab-group="m5"] .dnc-tab-btn[data-tab-target]'));
@@ -1963,6 +2069,8 @@ function terapkanAksesTabM5(role = 'Admin') {
     if (btnDefault) btnDefault.classList.add('aktif');
     $(`panel-${defaultTarget}`)?.classList.add('aktif');
   }
+
+  terapkanPeranKasirKantin(role);
 }
 
 function terapkanAksesRoleUI(role = 'Admin') {
@@ -2157,8 +2265,9 @@ function renderDashboardM1() {
   let totalKeluar = 0;
 
   for (const t of stateMemori.transaksi) {
+    if (!apakahTransaksiSudahLunas(t)) continue;
     const nom = Number(t.totalNominal || 0);
-    const tgl = String(t.tanggalTransaksi || '');
+    const tgl = tanggalEfektifKas(t);
     if (t.jenisArus === 'Pemasukan') {
       totalMasuk += nom;
       if (tgl.startsWith(bln)) {
@@ -2267,7 +2376,8 @@ async function renderGrafikDashboardM1(thn, klasemen) {
     const dataKeluar = keyBulan.map(() => 0);
 
     for (const t of stateMemori.transaksi) {
-      const ym = String(t.tanggalTransaksi || '').slice(0, 7);
+      if (!apakahTransaksiSudahLunas(t)) continue;
+      const ym = tanggalEfektifKas(t).slice(0, 7);
       const idx = keyBulan.indexOf(ym);
       if (idx < 0) continue;
       const nom = Number(t.totalNominal || 0);
@@ -6379,6 +6489,7 @@ async function muatDataM5(paksa = false) {
     renderTabelArusKas();
   }
   renderKeranjangKantin();
+  renderTabelTagihanKantin();
   renderTabelRiwayatKantin();
   renderTabelProduk();
   sudahDimuat['DNC-M5'] = true;
@@ -6637,39 +6748,218 @@ function renderKeranjangKantin() {
   $('dnc-keranjang-total').textContent = formatRupiah(total);
 }
 
+function kunciGrupTagihanKantin(t, petaPemancing) {
+  if (t.pemancingId) {
+    return {
+      key: `pmc:${t.pemancingId}`,
+      namaPembeli: t.namaPembeliSnapshot || petaPemancing.get(t.pemancingId) || 'Pemancing Terdaftar',
+      tipePembeli: 'Pemancing'
+    };
+  }
+  const catatanRapi = String(t.catatan || '').trim();
+  return {
+    key: catatanRapi ? `umum:${catatanRapi.toLowerCase()}` : `umum-nota:${t.id}`,
+    namaPembeli: t.namaPembeliSnapshot || 'Pembeli Umum',
+    tipePembeli: 'Umum'
+  };
+}
+
+function susunDaftarTagihanAkumulasiKantin() {
+  const petaPemancing = new Map(stateMemori.pemancing.map(p => [p.id, p.namaPemancing]));
+  const petaGrup = new Map();
+  for (const t of stateMemori.transaksi) {
+    if (t.sumberKas !== 'Penjualan Kantin' || normalisasiStatusBayarTransaksi(t) !== 'Belum Bayar') continue;
+    const info = kunciGrupTagihanKantin(t, petaPemancing);
+    if (!petaGrup.has(info.key)) {
+      petaGrup.set(info.key, {
+        key: info.key, namaPembeli: info.namaPembeli, tipePembeli: info.tipePembeli,
+        catatanSet: new Set(), transaksiList: [], totalNominal: 0, terbaru: ''
+      });
+    }
+    const grup = petaGrup.get(info.key);
+    if (t.catatan && String(t.catatan).trim()) grup.catatanSet.add(String(t.catatan).trim());
+    grup.transaksiList.push(t);
+    grup.totalNominal += Number(t.totalNominal || 0);
+    const tglSort = String(t.dibuat || t.tanggalTransaksi || '');
+    if (tglSort > grup.terbaru) grup.terbaru = tglSort;
+  }
+  return Array.from(petaGrup.values()).map(g => {
+    g.transaksiList.sort((a, b) => String(b.tanggalTransaksi || '').localeCompare(String(a.tanggalTransaksi || '')) || String(b.nomorTransaksi || '').localeCompare(String(a.nomorTransaksi || '')));
+    g.catatanRingkas = Array.from(g.catatanSet).join(' · ');
+    return g;
+  }).sort((a, b) => b.totalNominal - a.totalNominal || String(b.terbaru).localeCompare(String(a.terbaru)));
+}
+
+function htmlRincianTagihanList(transaksiList) {
+  return `<ul class="dnc-tagihan-rincian-list">${transaksiList.map(t => `
+    <li class="dnc-tagihan-rincian-item">
+      <div>
+        <span>${esc(t.detailItem)}</span>
+        <span class="dnc-tagihan-rincian-meta">${esc(formatTanggal(t.tanggalTransaksi))} · ${esc(t.nomorTransaksi)}${t.catatan ? ` · ${esc(t.catatan)}` : ''}</span>
+      </div>
+      <strong class="dnc-tabular">${esc(formatRupiah(t.totalNominal))}</strong>
+    </li>`).join('')}</ul>`;
+}
+
+function renderTabelTagihanKantin() {
+  if (!$('dnc-tabel-tagihan-kantin')) return;
+  const q = teks($('dnc-cari-tagihan-kantin')?.value);
+  const filtered = susunDaftarTagihanAkumulasiKantin().filter(g => {
+    if (!q) return true;
+    const rincianTeks = g.transaksiList.map(t => `${t.nomorTransaksi} ${t.tanggalTransaksi} ${t.detailItem} ${t.catatan || ''}`).join(' ');
+    return teks(`${g.namaPembeli} ${g.catatanRingkas} ${rincianTeks}`).includes(q);
+  });
+
+  const totalNota = filtered.reduce((acc, g) => acc + g.transaksiList.length, 0);
+  const totalNominal = filtered.reduce((acc, g) => acc + g.totalNominal, 0);
+  if ($('dnc-tagihan-total-pembeli')) $('dnc-tagihan-total-pembeli').textContent = `${filtered.length} pembeli`;
+  if ($('dnc-tagihan-total-nota')) $('dnc-tagihan-total-nota').textContent = `${totalNota} nota`;
+  if ($('dnc-tagihan-total-nominal')) $('dnc-tagihan-total-nominal').textContent = `Total Tagihan: ${formatRupiah(totalNominal)}`;
+
+  const bolehLunasi = apakahBolehLunasiKantin();
+  renderTabelDnc(
+    'dnc-tabel-tagihan-kantin',
+    ['Pembeli / Catatan', 'Jml Nota', 'Rincian Pembelian Belum Bayar', 'Total Tagihan', 'Aksi'],
+    filtered,
+    g => {
+      const catatanHtml = g.catatanRingkas ? `<br><small style="color:var(--text-muted);">${esc(g.catatanRingkas)}</small>` : '';
+      const badgeTipe = `<span class="dnc-badge ${g.tipePembeli === 'Pemancing' ? 'dnc-badge-primer' : 'dnc-badge-netral'}" style="margin-left:6px;">${esc(g.tipePembeli)}</span>`;
+      const aksiHtml = bolehLunasi
+        ? `<div class="dnc-tagihan-aksi-grup"><button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="lunasi-tagihan-grup" data-grup="${esc(g.key)}">Lunasi (${g.transaksiList.length})</button></div>`
+        : `<span class="dnc-badge dnc-badge-netral">Menunggu Keuangan</span>`;
+      return [
+        `<strong>${esc(g.namaPembeli)}</strong>${badgeTipe}${catatanHtml}`,
+        `<span class="dnc-badge dnc-badge-peringatan dnc-tabular">${g.transaksiList.length} nota</span>`,
+        htmlRincianTagihanList(g.transaksiList),
+        `<span class="dnc-tagihan-total-pill">${esc(formatRupiah(g.totalNominal))}</span>`,
+        aksiHtml
+      ];
+    },
+    q ? 'Tidak ada tagihan kantin yang cocok dengan pencarian.' : 'Tidak ada tagihan kantin yang belum dibayar.'
+  );
+}
+
+function bukaModalPelunasanKantin(transaksiList, labelPembeli) {
+  if (!apakahBolehLunasiKantin()) {
+    tampilkanToast('Akses dibatasi: hanya Admin Keuangan atau Admin yang dapat memproses pelunasan tagihan kantin.', 'error');
+    return;
+  }
+  const daftarBelumLunas = (transaksiList || []).filter(t => t && t.sumberKas === 'Penjualan Kantin' && normalisasiStatusBayarTransaksi(t) === 'Belum Bayar');
+  if (daftarBelumLunas.length === 0) {
+    tampilkanToast('Seluruh nota pada tagihan ini sudah berstatus Lunas.', 'info');
+    return;
+  }
+  const totalTagihan = daftarBelumLunas.reduce((acc, t) => acc + Number(t.totalNominal || 0), 0);
+  const ringkasanBoxHtml = `
+    <div class="dnc-modal-tagihan-box">
+      <div class="dnc-modal-tagihan-header">
+        <div><strong>${esc(labelPembeli)}</strong><span class="dnc-tagihan-rincian-meta">${daftarBelumLunas.length} nota akumulasi belum dibayar</span></div>
+        <span class="dnc-tagihan-total-pill">${esc(formatRupiah(totalTagihan))}</span>
+      </div>
+      ${htmlRincianTagihanList(daftarBelumLunas)}
+    </div>`;
+
+  bukaModalFormDnc({
+    judul: 'Proses Pelunasan Tagihan Kantin',
+    teksSimpan: `Konfirmasi Lunas (${formatRupiah(totalTagihan)})`,
+    fields: [
+      { name: 'metodeBayar', label: 'Metode Pembayaran', type: 'select', required: true, value: 'Tunai', options: ['Tunai', 'Transfer', 'QRIS'] },
+      { name: 'tanggalPelunasan', label: 'Tanggal Pelunasan', type: 'date', required: true, value: hariIniIso(), help: 'Nominal akan masuk ke Dashboard & Rekap Arus Kas pada tanggal pelunasan ini.' },
+      { name: 'catatanPelunasan', label: 'Catatan Pelunasan (Opsional)', type: 'text', value: '', placeholder: 'Contoh: Dibayar tunai di meja keuangan' }
+    ],
+    onRender: wadah => { wadah.insertAdjacentHTML('afterbegin', ringkasanBoxHtml); },
+    onSubmit: async val => {
+      if (!apakahBolehLunasiKantin()) throw new Error('Akses ditolak: hanya Admin Keuangan atau Admin yang dapat melunasi tagihan.');
+      const pelunas = penggunaAktif?.namaLengkap || penggunaAktif?.role || 'Admin Keuangan';
+      const waktuLunasIso = new Date().toISOString();
+      const catatanLunas = String(val.catatanPelunasan || '').trim();
+      for (const trx of daftarBelumLunas) {
+        const catatanGabung = catatanLunas
+          ? (trx.catatan ? `${trx.catatan} | Lunas: ${catatanLunas}` : `Lunas: ${catatanLunas}`)
+          : (trx.catatan || '');
+        await dbUpdate(COLLECTIONS.TRANSAKSI, trx.id, {
+          statusBayar: 'Lunas',
+          metodeBayar: val.metodeBayar,
+          tanggalPelunasan: val.tanggalPelunasan,
+          dilunasiOleh: pelunas,
+          dilunasiPada: waktuLunasIso,
+          catatan: catatanGabung
+        });
+      }
+      tandaiSemuaKotor('DNC-M1');
+      await muatDataM5(true);
+      tampilkanToast(`Pelunasan ${daftarBelumLunas.length} nota (${formatRupiah(totalTagihan)}) untuk ${labelPembeli} berhasil diproses.`);
+    }
+  });
+}
+
+function lunasiTagihanGrupKantin(grupKey) {
+  if (!grupKey) return;
+  const grup = susunDaftarTagihanAkumulasiKantin().find(g => g.key === grupKey);
+  if (!grup) {
+    tampilkanToast('Tagihan yang dipilih sudah dilunasi atau tidak ditemukan.', 'info');
+    return;
+  }
+  const label = grup.catatanRingkas ? `${grup.namaPembeli} (${grup.catatanRingkas})` : grup.namaPembeli;
+  bukaModalPelunasanKantin(grup.transaksiList, label);
+}
+
+function lunasiSatuTransaksiKantin(id) {
+  const trx = stateMemori.transaksi.find(t => t.id === id && t.sumberKas === 'Penjualan Kantin');
+  if (!trx) return;
+  const petaPemancing = new Map(stateMemori.pemancing.map(p => [p.id, p.namaPemancing]));
+  const namaPembeli = trx.namaPembeliSnapshot || petaPemancing.get(trx.pemancingId) || 'Pembeli Umum';
+  bukaModalPelunasanKantin([trx], trx.catatan ? `${namaPembeli} (${trx.catatan})` : namaPembeli);
+}
+
 function renderTabelRiwayatKantin() {
   const q = teks($('dnc-cari-riwayat-kantin')?.value);
+  const fStatus = $('dnc-filter-status-kantin')?.value || '';
   const petaPemancing = new Map(stateMemori.pemancing.map(p => [p.id, p.namaPemancing]));
   const rows = stateMemori.transaksi
     .filter(t => {
       if (t.sumberKas !== 'Penjualan Kantin') return false;
+      const st = normalisasiStatusBayarTransaksi(t);
+      if (fStatus && st !== fStatus) return false;
       if (!q) return true;
       const namaPembeli = t.namaPembeliSnapshot || petaPemancing.get(t.pemancingId) || 'Pembeli Umum';
-      return teks(`${t.nomorTransaksi} ${t.tanggalTransaksi} ${namaPembeli} ${t.catatan} ${t.detailItem} ${t.metodeBayar}`).includes(q);
+      return teks(`${t.nomorTransaksi} ${t.tanggalTransaksi} ${namaPembeli} ${t.catatan} ${t.detailItem} ${st} ${t.metodeBayar}`).includes(q);
     })
-    .slice(0, 50);
+    .slice(0, 60);
 
+  const bolehLunasi = apakahBolehLunasiKantin();
   renderTabelDnc(
     'dnc-tabel-riwayat-kantin',
-    ['Tanggal / No', 'Pembeli / Catatan', 'Rincian Item', 'Metode', 'Total', 'Aksi'],
+    ['Tanggal / No', 'Pembeli / Catatan', 'Rincian Item', 'Status Bayar', 'Metode', 'Total', 'Aksi'],
     rows,
     t => {
       const namaPembeli = t.namaPembeliSnapshot || petaPemancing.get(t.pemancingId) || 'Pembeli Umum';
       const catatanHtml = t.catatan ? `<br><small style="color:var(--text-muted);">${esc(t.catatan)}</small>` : '';
+      const st = normalisasiStatusBayarTransaksi(t);
+      const isLunas = st === 'Lunas';
+      const infoLunasHtml = isLunas && t.tanggalPelunasan && t.tanggalPelunasan !== t.tanggalTransaksi
+        ? `<br><small style="color:var(--success);">Lunas: ${esc(formatTanggal(t.tanggalPelunasan))}</small>` : '';
+      const tombolAksi = [];
+      if (!isLunas && bolehLunasi) {
+        tombolAksi.push(`<button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="lunasi-trx-kantin" data-id="${esc(t.id)}">Lunasi</button>`);
+      }
+      if (apakahAdminOwner()) {
+        tombolAksi.push(`<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>`);
+      }
+      const aksiHtml = tombolAksi.length > 0
+        ? `<div class="dnc-aksi-grup">${tombolAksi.join('')}</div>`
+        : (isLunas ? htmlTagAksesAdmin() : `<span class="dnc-badge dnc-badge-netral">Menunggu Keuangan</span>`);
       return [
-        `${esc(formatTanggal(t.tanggalTransaksi))}<br><small style="color:var(--text-muted);">${esc(t.nomorTransaksi)}</small>`,
+        `${esc(formatTanggal(t.tanggalTransaksi))}<br><small style="color:var(--text-muted);">${esc(t.nomorTransaksi)}</small>${infoLunasHtml}`,
         `<strong>${esc(namaPembeli)}</strong>${catatanHtml}`,
         esc(t.detailItem),
-        esc(t.metodeBayar),
-        `<strong class="dnc-tabular" style="color:var(--success);">${esc(formatRupiah(t.totalNominal))}</strong>`,
-        apakahAdminOwner()
-          ? `<div class="dnc-aksi-grup">
-               <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-trx" data-id="${esc(t.id)}">Hapus</button>
-             </div>`
-          : htmlTagAksesAdmin()
+        `<span class="dnc-badge ${isLunas ? 'dnc-badge-sukses' : 'dnc-badge-peringatan'}">${esc(st)}</span>`,
+        isLunas ? esc(t.metodeBayar || '-') : `<span class="dnc-bantuan-field">Belum dibayar</span>`,
+        `<strong class="dnc-tabular" style="color:${isLunas ? 'var(--success)' : 'var(--warning)'};">${esc(formatRupiah(t.totalNominal))}</strong>`,
+        aksiHtml
       ];
     },
-    q ? 'Tidak ada penjualan kantin yang cocok dengan pencarian.' : 'Belum ada penjualan kantin.'
+    (q || fStatus) ? 'Tidak ada penjualan kantin yang cocok dengan filter.' : 'Belum ada penjualan kantin.'
   );
 }
 
@@ -6767,7 +7057,8 @@ function dapatkanTransaksiArusTersaring() {
   const q = teks($('dnc-cari-arus')?.value);
 
   return stateMemori.transaksi.filter(t => {
-    const tgl = String(t.tanggalTransaksi || '');
+    if (!apakahTransaksiSudahLunas(t)) return false;
+    const tgl = tanggalEfektifKas(t);
     if (mulai && tgl < mulai) return false;
     if (sampai && tgl > sampai) return false;
     if (jenis && t.jenisArus !== jenis) return false;
@@ -6803,7 +7094,7 @@ function renderTabelArusKas() {
             : htmlTagAksesAdmin());
       return [
         `<span class="dnc-tabular">${esc(t.nomorTransaksi)}</span>`,
-        esc(formatTanggal(t.tanggalTransaksi)),
+        esc(formatTanggal(tanggalEfektifKas(t))),
         `<span class="dnc-badge ${isMasuk ? 'dnc-badge-sukses' : 'dnc-badge-bahaya'}">${esc(t.jenisArus)}</span>`,
         esc(t.sumberKas),
         `${esc(t.detailItem)}${t.catatan ? `<br><small style="color:var(--text-muted);">${esc(t.catatan)}</small>` : ''}`,
@@ -7194,6 +7485,8 @@ function pasangEventListenerDnc() {
       renderKeranjangKantin();
     } else if (act === 'edit-produk') bukaFormProduk(stateMemori.produk.find(p => p.id === id));
     else if (act === 'hapus-produk') hapusProduk(id);
+    else if (act === 'lunasi-tagihan-grup') lunasiTagihanGrupKantin(btn.dataset.grup);
+    else if (act === 'lunasi-trx-kantin') lunasiSatuTransaksiKantin(id);
     else if (act === 'hapus-trx') hapusTransaksiManual(id);
     else if (act === 'pilih-series') {
       stateMemori.seriesAktifM4 = id;
@@ -7529,6 +7822,9 @@ function pasangEventListenerDnc() {
     bukaFormProduk();
   });
   $('dnc-kasir-filter-kategori')?.addEventListener('change', renderDropdownProdukKasir);
+  $('dnc-kasir-status-bayar')?.addEventListener('change', sinkronFormStatusBayarKasir);
+  $('dnc-cari-tagihan-kantin')?.addEventListener('input', debounce(renderTabelTagihanKantin));
+  $('dnc-filter-status-kantin')?.addEventListener('change', renderTabelRiwayatKantin);
   $('dnc-cari-riwayat-kantin')?.addEventListener('input', debounce(renderTabelRiwayatKantin));
   $('dnc-btn-tambah-item-keranjang').addEventListener('click', tambahItemKeKeranjang);
   $('dnc-btn-kosongkan-keranjang').addEventListener('click', () => {
@@ -7537,17 +7833,24 @@ function pasangEventListenerDnc() {
   });
   $('dnc-form-kasir-kantin').addEventListener('submit', async e => {
     e.preventDefault();
+    if (!apakahBolehCatatKantin()) {
+      tampilkanToast('Akses dibatasi: Admin Keuangan hanya memproses pelunasan tagihan kantin.', 'error');
+      return;
+    }
     if (stateMemori.keranjangKantin.length === 0) {
       tampilkanToast('Tambahkan minimal 1 produk ke keranjang.', 'info');
       return;
     }
+    const roleAktif = penggunaAktif?.role || 'Admin';
+    const statusBayar = roleAktif === 'Petugas Kantin'
+      ? 'Belum Bayar'
+      : ($('dnc-kasir-status-bayar')?.value === 'Lunas' ? 'Lunas' : 'Belum Bayar');
     const tanggal = $('dnc-kasir-tanggal').value || hariIniIso();
-    const metode = $('dnc-kasir-metode').value;
+    const metode = statusBayar === 'Lunas' ? ($('dnc-kasir-metode')?.value || 'Tunai') : '-';
     const pemancingId = $('dnc-kasir-pemancing').value || '';
     const catatan = $('dnc-kasir-catatan').value.trim();
 
     await denganLoading($('dnc-btn-simpan-penjualan'), 'Menyimpan...', async () => {
-      // Validasi stok terbaru sebelum menyimpan transaksi
       for (const item of stateMemori.keranjangKantin) {
         const prod = await dbGetById(COLLECTIONS.PRODUK, item.produkId);
         if (!prod || Number(prod.stok || 0) < item.qty) {
@@ -7570,6 +7873,7 @@ function pasangEventListenerDnc() {
         namaProduk: item.namaProduk,
         qty: item.qty
       }));
+      const pencatat = penggunaAktif?.namaLengkap || roleAktif;
       const no = buatNomorTransaksi(tanggal, stateMemori.transaksi);
       await dbCreate(COLLECTIONS.TRANSAKSI, {
         nomorTransaksi: no,
@@ -7582,14 +7886,22 @@ function pasangEventListenerDnc() {
         itemsKantin,
         detailItem: rincian.join(', '),
         totalNominal: total,
+        statusBayar,
         metodeBayar: metode,
+        dicatatOleh: pencatat,
+        tanggalPelunasan: statusBayar === 'Lunas' ? tanggal : '',
+        dilunasiOleh: statusBayar === 'Lunas' ? pencatat : '',
         catatan
       });
       stateMemori.keranjangKantin = [];
       $('dnc-kasir-catatan').value = '';
       tandaiSemuaKotor('DNC-M1');
       await muatDataM5(true);
-      tampilkanToast(`Penjualan kantin ${formatRupiah(total)} berhasil disimpan.`);
+      tampilkanToast(
+        statusBayar === 'Lunas'
+          ? `Penjualan kantin ${formatRupiah(total)} (Lunas) berhasil disimpan.`
+          : `Pembelian kantin ${formatRupiah(total)} dicatat ke Tagihan Akumulasi (Belum Bayar).`
+      );
     });
   });
 
@@ -7609,7 +7921,7 @@ function pasangEventListenerDnc() {
     unduhCsv(
       `arus-kas-kolam-${hariIniIso()}.csv`,
       ['No Transaksi', 'Tanggal', 'Jenis Arus', 'Sumber Kas', 'Rincian', 'Metode', 'Nominal', 'Catatan'],
-      rows.map(t => [t.nomorTransaksi, t.tanggalTransaksi, t.jenisArus, t.sumberKas, t.detailItem, t.metodeBayar, t.totalNominal, t.catatan || ''])
+      rows.map(t => [t.nomorTransaksi, tanggalEfektifKas(t), t.jenisArus, t.sumberKas, t.detailItem, t.metodeBayar, t.totalNominal, t.catatan || ''])
     );
     tampilkanToast('File CSV arus kas berhasil diunduh.');
   });

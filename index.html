@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261227b">
+  <link rel="stylesheet" href="./style.css?v=20261228a">
 </head>
 <body>
 
@@ -1543,12 +1543,20 @@
 
           <!-- Sub-Tab Kasir Kantin -->
           <div id="panel-m5-kasir" class="dnc-tab-panel" data-tab-group="m5">
-            <div class="dnc-grid-kasir-stack">
-              <div class="dnc-kartu">
+            <div id="dnc-kasir-banner-peran" class="dnc-kasir-banner-peran dnc-disembunyikan" role="status" aria-live="polite">
+              <div class="dnc-kasir-banner-teks">
+                <strong id="dnc-kasir-banner-judul">Mode Kasir Kantin</strong>
+                <span id="dnc-kasir-banner-desc">Pencatatan pembelian kantin dan pelunasan tagihan dipisahkan sesuai peran akun.</span>
+              </div>
+              <span id="dnc-kasir-banner-badge" class="dnc-badge dnc-badge-primer">Kasir</span>
+            </div>
+
+            <div id="dnc-kasir-layout-grid" class="dnc-grid-kasir-stack">
+              <div id="dnc-kartu-form-kasir" class="dnc-kartu">
                 <div class="dnc-kartu-header">
                   <div>
                     <h2 class="dnc-kartu-judul">Transaksi Penjualan Kantin</h2>
-                    <p class="dnc-kartu-sub">Stok produk berkurang otomatis saat transaksi disimpan.</p>
+                    <p id="dnc-kasir-form-sub" class="dnc-kartu-sub">Stok produk berkurang otomatis saat transaksi disimpan. Pembelian yang belum dibayar masuk ke tagihan akumulasi.</p>
                   </div>
                   <button type="button" id="dnc-btn-pintas-katalog-produk" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil dnc-tidak-cetak">
                     <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
@@ -1600,14 +1608,23 @@
                         <option value="">Pembeli Umum</option>
                       </select>
                     </div>
-                    <div class="dnc-grup-field">
-                      <label for="dnc-kasir-metode" class="dnc-label">Metode Bayar</label>
-                      <select id="dnc-kasir-metode" class="dnc-select">
-                        <option value="Tunai">Tunai</option>
-                        <option value="Transfer">Transfer</option>
-                        <option value="QRIS">QRIS</option>
+                    <div id="dnc-grup-kasir-status" class="dnc-grup-field">
+                      <label for="dnc-kasir-status-bayar" class="dnc-label">Status Pembayaran</label>
+                      <select id="dnc-kasir-status-bayar" class="dnc-select">
+                        <option value="Belum Bayar">Belum Bayar (Masuk Tagihan)</option>
+                        <option value="Lunas">Lunas (Langsung Bayar)</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div id="dnc-grup-kasir-metode" class="dnc-grup-field">
+                    <label for="dnc-kasir-metode" class="dnc-label">Metode Bayar</label>
+                    <select id="dnc-kasir-metode" class="dnc-select">
+                      <option value="Tunai">Tunai</option>
+                      <option value="Transfer">Transfer</option>
+                      <option value="QRIS">QRIS</option>
+                    </select>
+                    <span id="dnc-kasir-metode-help" class="dnc-bantuan-field">Jika status Belum Bayar, metode bayar ditentukan saat pelunasan oleh Admin Keuangan.</span>
                   </div>
 
                   <div class="dnc-baris-form-2">
@@ -1625,20 +1642,62 @@
                     <button type="button" id="dnc-btn-kosongkan-keranjang" class="dnc-tombol dnc-tombol-sekunder">Kosongkan</button>
                     <button type="submit" id="dnc-btn-simpan-penjualan" class="dnc-tombol dnc-tombol-sukses">
                       <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
-                      <span>Simpan Penjualan</span>
+                      <span id="dnc-label-simpan-penjualan">Simpan Penjualan</span>
                     </button>
                   </div>
                 </form>
               </div>
 
-              <div class="dnc-kartu">
+              <div id="dnc-kartu-tagihan-kantin" class="dnc-kartu">
+                <div class="dnc-kartu-header">
+                  <div>
+                    <h2 class="dnc-kartu-judul">Tagihan Akumulasi Kantin (Belum Bayar)</h2>
+                    <p class="dnc-kartu-sub">Akumulasi seluruh nota pembelian kantin yang belum dibayar per pembeli hingga dilunasi oleh Admin Keuangan.</p>
+                  </div>
+                  <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 1 280px;">
+                    <input type="search" id="dnc-cari-tagihan-kantin" class="dnc-input" placeholder="Cari pembeli, lapak, atau item...">
+                  </div>
+                </div>
+
+                <div id="dnc-tagihan-ringkasan-bar" class="dnc-tagihan-ringkasan-bar">
+                  <div>
+                    <strong id="dnc-tagihan-total-pembeli">0 pembeli</strong> memiliki
+                    <strong id="dnc-tagihan-total-nota">0 nota</strong> belum dibayar.
+                  </div>
+                  <span id="dnc-tagihan-total-nominal" class="dnc-tagihan-total-pill">Total Tagihan: Rp 0</span>
+                </div>
+
+                <div class="dnc-pembungkus-tabel">
+                  <table class="dnc-tabel">
+                    <thead>
+                      <tr>
+                        <th>Pembeli / Catatan</th>
+                        <th>Jml Nota</th>
+                        <th>Rincian Pembelian Belum Bayar</th>
+                        <th>Total Tagihan</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dnc-tabel-tagihan-kantin">
+                      <tr><td colspan="5" class="dnc-tabel-kosong">Tidak ada tagihan kantin yang belum dibayar.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="dnc-kartu-riwayat-kantin" class="dnc-kartu">
                 <div class="dnc-kartu-header">
                   <div>
                     <h2 class="dnc-kartu-judul">Riwayat Penjualan Kantin Terbaru</h2>
-                    <p class="dnc-kartu-sub">Menampilkan detail pembeli, catatan lapak, rincian item, metode bayar, dan aksi transaksi.</p>
+                    <p class="dnc-kartu-sub">Menampilkan detail pembeli, catatan lapak, rincian item, status pembayaran, metode bayar, dan aksi transaksi.</p>
                   </div>
-                  <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 1 280px;">
-                    <input type="search" id="dnc-cari-riwayat-kantin" class="dnc-input" placeholder="Cari no transaksi, pembeli, item...">
+                  <div class="dnc-filter-grup dnc-tidak-cetak" style="flex:0 1 420px;justify-content:flex-end;">
+                    <select id="dnc-filter-status-kantin" class="dnc-select dnc-filter-select" aria-label="Filter status bayar kantin">
+                      <option value="">Semua Status</option>
+                      <option value="Belum Bayar">Belum Bayar</option>
+                      <option value="Lunas">Lunas</option>
+                    </select>
+                    <input type="search" id="dnc-cari-riwayat-kantin" class="dnc-input dnc-input-cari" placeholder="Cari no transaksi, pembeli, item...">
                   </div>
                 </div>
                 <div class="dnc-pembungkus-tabel">
@@ -1648,13 +1707,14 @@
                         <th>Tanggal / No</th>
                         <th>Pembeli / Catatan</th>
                         <th>Rincian Item</th>
+                        <th>Status Bayar</th>
                         <th>Metode</th>
                         <th>Total</th>
                         <th>Aksi</th>
                       </tr>
                     </thead>
                     <tbody id="dnc-tabel-riwayat-kantin">
-                      <tr><td colspan="6" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                      <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -2010,6 +2070,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261227b"></script>
+  <script type="module" src="./app.js?v=20261228a"></script>
 </body>
 </html>

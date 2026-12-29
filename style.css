@@ -2532,6 +2532,263 @@ svg.dnc-ikon-besar {
   margin-bottom: 10px;
 }
 
+/* --- Pendataan Pemancing Per Sesi & Grid Lapak 01-60 (DNC-M3) --- */
+.dnc-sesi-slot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #BFDBFE;
+  background: var(--primary-soft);
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.dnc-sesi-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid #93C5FD;
+  color: var(--primary-hover);
+  white-space: nowrap;
+}
+
+.dnc-sesi-slot-badge.tersedia {
+  background: var(--success-soft);
+  border-color: #86EFAC;
+  color: #166534;
+}
+
+.dnc-sesi-slot-badge.penuh {
+  background: var(--danger-soft);
+  border-color: #FCA5A5;
+  color: #991B1B;
+}
+
+.dnc-sesi-form-kotak {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #F8FAFC;
+  margin-bottom: 14px;
+}
+
+.dnc-sesi-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dnc-sesi-form-aksi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.dnc-sesi-lapak-seksi {
+  margin-bottom: 14px;
+}
+
+.dnc-sesi-lapak-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.dnc-sesi-lapak-legenda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-sesi-legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dnc-sesi-legenda-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.dnc-sesi-legenda-dot.dipilih {
+  background: var(--primary);
+  border-color: var(--primary-hover);
+}
+
+.dnc-sesi-legenda-dot.draft {
+  background: var(--warning-soft);
+  border-color: var(--accent);
+}
+
+.dnc-sesi-legenda-dot.terisi {
+  background: #E2E8F0;
+  border-color: #94A3B8;
+}
+
+.dnc-sesi-lapak-blok-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 8px 0 6px;
+}
+
+.dnc-sesi-lapak-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dnc-sesi-lapak-chip {
+  appearance: none;
+  min-height: 36px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.dnc-sesi-lapak-chip.lapak-a {
+  border-color: #BFDBFE;
+  background: #F8FBFF;
+}
+
+.dnc-sesi-lapak-chip.lapak-b {
+  border-color: #A7F3D0;
+  background: #F6FEF9;
+}
+
+.dnc-sesi-lapak-chip:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.dnc-sesi-lapak-chip.dipilih {
+  background: var(--primary);
+  border-color: var(--primary-hover);
+  color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+.dnc-sesi-lapak-chip.draft {
+  background: var(--warning-soft);
+  border-color: var(--accent);
+  color: #92400E;
+  cursor: not-allowed;
+}
+
+.dnc-sesi-lapak-chip.terisi,
+.dnc-sesi-lapak-chip:disabled:not(.draft) {
+  background: #E2E8F0;
+  border-color: #CBD5E1;
+  color: #94A3B8;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.dnc-sesi-peserta-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.dnc-sesi-peserta-baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.dnc-sesi-peserta-baris.is-draft {
+  border-color: #FDE68A;
+  background: #FFFBEB;
+}
+
+.dnc-sesi-peserta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dnc-sesi-peserta-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dnc-sesi-peserta-aksi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* --- Kartu Tagihan Biaya Pendaftaran Sesi (DNC-M5) --- */
+.dnc-tagihan-daftar-box {
+  border-left: 4px solid var(--accent);
+}
+
+.dnc-tagihan-daftar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dnc-tagihan-daftar-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* --- Riwayat Penimbangan Terpisah Per Sesi (DNC-M3) --- */
 .dnc-riwayat-sesi-grup {
   display: flex;
@@ -2667,6 +2924,10 @@ svg.dnc-ikon-besar {
 
 .dnc-modal-kecil {
   max-width: 420px;
+}
+
+.dnc-modal-sesi-lebar {
+  max-width: 820px;
 }
 
 .dnc-modal-header {
@@ -3637,7 +3898,8 @@ svg.dnc-ikon-besar {
   }
 
   .dnc-modal,
-  .dnc-modal-kecil {
+  .dnc-modal-kecil,
+  .dnc-modal-sesi-lebar {
     width: 100%;
     height: 100dvh;
     max-width: none;
@@ -3953,6 +4215,38 @@ svg.dnc-ikon-besar {
 
   .dnc-tagihan-aksi-grup .dnc-tombol {
     width: 100%;
+    min-height: 44px;
+  }
+
+  /* Pendataan Pemancing Per Sesi & Grid Lapak di HP */
+  .dnc-sesi-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dnc-sesi-lapak-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .dnc-sesi-lapak-chip {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .dnc-sesi-slot-bar,
+  .dnc-sesi-form-aksi,
+  .dnc-sesi-peserta-baris,
+  .dnc-tagihan-daftar-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dnc-sesi-peserta-aksi {
+    justify-content: flex-end;
+  }
+
+  .dnc-sesi-peserta-aksi .dnc-tombol,
+  .dnc-sesi-form-aksi .dnc-tombol {
     min-height: 44px;
   }
 

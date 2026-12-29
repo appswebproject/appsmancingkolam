@@ -334,6 +334,7 @@ const stateMemori = {
   seriesEvent: [],
   sesiKategori: [],
   pendaftaran: [],
+  pendaftaranM3: [],
   tangkapan: [],
   produk: [],
   transaksi: [],
@@ -1250,18 +1251,22 @@ let _konfigModalAktif = null;
 
 function tutupModalFormDnc() {
   $('dnc-modal-form').classList.add('dnc-disembunyikan');
+  $('dnc-modal-dialog')?.classList.remove('dnc-modal-sesi-lebar');
+  $('dnc-btn-simpan-modal')?.classList.remove('dnc-disembunyikan');
   $('dnc-modal-fields').innerHTML = '';
   _konfigModalAktif = null;
 }
 
 /**
- * bukaModalFormDnc({ judul, teksSimpan, fields: [...], onSubmit: async (nilai) => {} })
+ * bukaModalFormDnc({ judul, teksSimpan, lebar, sembunyikanSimpan, fields: [...], onSubmit: async (nilai) => {} })
  * Tipe field: text, email, number, date, select, textarea, checkbox, checkboxes
  */
 function bukaModalFormDnc(konfig) {
   _konfigModalAktif = konfig;
   $('dnc-modal-judul').textContent = konfig.judul || 'Formulir';
   $('dnc-btn-simpan-modal').textContent = konfig.teksSimpan || 'Simpan';
+  $('dnc-btn-simpan-modal')?.classList.toggle('dnc-disembunyikan', Boolean(konfig.sembunyikanSimpan));
+  $('dnc-modal-dialog')?.classList.toggle('dnc-modal-sesi-lebar', Boolean(konfig.lebar));
   const wadah = $('dnc-modal-fields');
   wadah.innerHTML = (konfig.fields || []).map(f => {
     const idEl = `dnc-mf-${f.name}`;
@@ -1969,6 +1974,14 @@ function apakahBolehCatatKantin(role = penggunaAktif?.role) {
 
 function apakahBolehLunasiKantin(role = penggunaAktif?.role) {
   return role === 'Admin' || role === 'Admin Keuangan';
+}
+
+function apakahBolehLunasiPendaftaran(role = penggunaAktif?.role) {
+  return role === 'Admin' || role === 'Admin Keuangan';
+}
+
+function apakahBolehDataPesertaSesi(role = penggunaAktif?.role) {
+  return role === 'Admin' || role === 'Panitia' || role === 'Admin Keuangan';
 }
 
 function normalisasiStatusBayarTransaksi(t) {
@@ -3062,13 +3075,102 @@ function isiSelectLombaM3() {
   sel.value = stateMemori.lombaAktifM3 || '';
 }
 
-function isiSelectPemancingM3() {
+function daftarSesiDariTeks(sesiDiikuti) {
+  return String(sesiDiikuti || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function pendaftaranAktifUntukSesiM3(sesiKe) {
+  const target = String(sesiKe || '').trim();
+  if (!target) return [];
+  return (stateMemori.pendaftaranM3 || [])
+    .filter(r => daftarSesiDariTeks(r.sesiDiikuti).includes(target))
+    .sort((a, b) => {
+      const na = parseInt(normalisasiKodeLapakPicker(a.nomorLapak) || '999', 10);
+      const nb = parseInt(normalisasiKodeLapakPicker(b.nomorLapak) || '999', 10);
+      if (na !== nb) return na - nb;
+      return teks(a.namaPemancingSnapshot).localeCompare(teks(b.namaPemancingSnapshot));
+    });
+}
+
+function lapakTerisiUntukSesiM3(sesiKe) {
+  const peta = new Map();
+  for (const r of pendaftaranAktifUntukSesiM3(sesiKe)) {
+    const kode = normalisasiKodeLapakPicker(r.nomorLapak);
+    if (kode && !peta.has(kode)) peta.set(kode, r);
+  }
+  return peta;
+}
+
+function isiSelectPemancingM3(sesiOverride = '') {
   const sel = $('dnc-tangkapan-pemancing');
   if (!sel) return;
   const lama = sel.value;
-  sel.innerHTML = `<option value="">-- Pilih Pemancing --</option>` + stateMemori.pemancing
-    .map(p => `<option value="${esc(p.id)}">${esc(p.kodePemancing)} - ${esc(p.namaPemancing)}</option>`).join('');
-  sel.value = lama;
+  const sesiAktif = sesiOverride || $('dnc-tangkapan-sesi')?.value || '';
+  const terdaftar = stateMemori.lombaAktifM3 ? pendaftaranAktifUntukSesiM3(sesiAktif) : [];
+  const petaPmc = new Map(stateMemori.pemancing.map(p => [p.id, p]));
+  const sudahMasuk = new Set();
+  const opsiTerdaftar = [];
+
+  for (const reg of terdaftar) {
+    if (!reg.pemancingId || sudahMasuk.has(reg.pemancingId)) continue;
+    const pmc = petaPmc.get(reg.pemancingId);
+    const kodePmc = pmc ? `${pmc.kodePemancing} - ` : '';
+    const namaPmc = pmc ? pmc.namaPemancing : (reg.namaPemancingSnapshot || 'Pemancing');
+    const lapakKode = normalisasiKodeLapakPicker(reg.nomorLapak) || String(reg.nomorLapak || '-');
+    opsiTerdaftar.push(`<option value="${esc(reg.pemancingId)}">Lapak ${esc(lapakKode)} • ${esc(kodePmc)}${esc(namaPmc)}</option>`);
+    sudahMasuk.add(reg.pemancingId);
+  }
+
+  const opsiLain = stateMemori.pemancing
+    .filter(p => !sudahMasuk.has(p.id))
+    .map(p => `<option value="${esc(p.id)}">${esc(p.kodePemancing)} - ${esc(p.namaPemancing)}</option>`);
+
+  let html = '<option value="">-- Pilih Pemancing --</option>';
+  if (opsiTerdaftar.length > 0) {
+    html += `<optgroup label="Terdaftar di ${esc(sesiAktif)} (${opsiTerdaftar.length})">${opsiTerdaftar.join('')}</optgroup>`;
+    if (opsiLain.length > 0) {
+      html += `<optgroup label="Pemancing Lainnya (${opsiLain.length})">${opsiLain.join('')}</optgroup>`;
+    }
+  } else {
+    html += opsiLain.join('');
+  }
+  sel.innerHTML = html;
+  if (lama && Array.from(sel.options).some(o => o.value === lama)) {
+    sel.value = lama;
+  }
+
+  const hintEl = $('dnc-tangkapan-pemancing-auto-info');
+  if (hintEl) {
+    if (!stateMemori.lombaAktifM3) {
+      hintEl.className = 'dnc-auto-field-hint';
+      hintEl.innerHTML = '<span>Otomatis memprioritaskan pemancing terdaftar pada sesi aktif beserta nomor lapaknya.</span>';
+    } else if (opsiTerdaftar.length > 0) {
+      hintEl.className = 'dnc-auto-field-hint aktif';
+      hintEl.innerHTML = `<span><strong>${opsiTerdaftar.length} pemancing</strong> terdaftar di ${esc(sesiAktif)}. Memilih pemancing terdaftar otomatis mengisi nomor &amp; blok lapaknya.</span>`;
+    } else {
+      hintEl.className = 'dnc-auto-field-hint';
+      hintEl.innerHTML = `<span>Belum ada pemancing terdata di ${esc(sesiAktif)}. Gunakan tombol <strong>Data Pemancing</strong> pada kartu sesi di atas.</span>`;
+    }
+  }
+}
+
+function terapkanLapakDariPemancingM3() {
+  if ($('dnc-tangkapan-id')?.value) return;
+  const pmcId = $('dnc-tangkapan-pemancing')?.value || '';
+  const sesiAktif = $('dnc-tangkapan-sesi')?.value || '';
+  const hintEl = $('dnc-tangkapan-pemancing-auto-info');
+  if (!pmcId || !sesiAktif || !stateMemori.lombaAktifM3) return;
+  const reg = pendaftaranAktifUntukSesiM3(sesiAktif).find(r => r.pemancingId === pmcId);
+  if (!reg) return;
+  const kodeLapak = normalisasiKodeLapakPicker(reg.nomorLapak) || String(reg.nomorLapak || '').trim();
+  const blok = deteksiBlokLapak({ blokLapak: reg.blokLapak, nomorLapak: kodeLapak }) || 'Lapak A';
+  if (kodeLapak && $('dnc-tangkapan-lapak')) $('dnc-tangkapan-lapak').value = kodeLapak;
+  if ($('dnc-tangkapan-blok-lapak')) $('dnc-tangkapan-blok-lapak').value = blok;
+  sinkronHighlightLapakPicker(kodeLapak);
+  if (hintEl) {
+    hintEl.className = 'dnc-auto-field-hint aktif';
+    hintEl.innerHTML = `<span>Lapak otomatis terisi: <strong>${esc(formatLabelLapak(blok, kodeLapak))}</strong> • Status biaya sesi: <strong>${esc(reg.statusBayar || 'Belum Lunas')}</strong>.</span>`;
+  }
 }
 
 function sinkronSelectKategori(idSesi, idKat, opsi = {}) {
@@ -3087,7 +3189,9 @@ function sinkronSelectKategori(idSesi, idKat, opsi = {}) {
 }
 
 function renderM3Kosong() {
+  stateMemori.pendaftaranM3 = [];
   stateMemori.terpilihTangkapan.clear();
+  isiSelectPemancingM3();
   $('dnc-btn-hapus-semua-m3')?.classList.add('dnc-disembunyikan');
   $('dnc-btn-hapus-juara-kategori')?.classList.add('dnc-disembunyikan');
   $('dnc-bulk-bar-tangkapan')?.classList.add('dnc-disembunyikan');
@@ -3130,13 +3234,15 @@ async function muatDetailLombaM3(lombaId) {
   }
 
   const lomba = stateMemori.jadwal.find(j => j.id === lombaId);
-  const [sesiKat, tangkapan] = await Promise.all([
+  const [sesiKat, tangkapan, daftarLomba] = await Promise.all([
     dbList(COLLECTIONS.SESI_KATEGORI, { whereEq: { lombaId }, limit: 30 }),
-    dbList(COLLECTIONS.TANGKAPAN, { whereEq: { lombaId }, limit: 300 })
+    dbList(COLLECTIONS.TANGKAPAN, { whereEq: { lombaId }, limit: 300 }),
+    dbList(COLLECTIONS.PENDAFTARAN, { whereEq: { lombaId }, limit: 250 })
   ]);
 
   stateMemori.sesiKategori = sesiKat;
   stateMemori.tangkapan = tangkapan;
+  stateMemori.pendaftaranM3 = daftarLomba;
   bersihkanPilihanUsangTangkapan();
   perbaruiKontrolHapusM3();
 
@@ -3164,6 +3270,7 @@ async function muatDetailLombaM3(lombaId) {
   renderTimerSesiM3();
   sinkronkanBaselineFaseTimer();
   sinkronFormTangkapanOtomatis();
+  isiSelectPemancingM3();
   renderPreviewPoinTangkapan();
   renderBannerJendelaSesi1();
   renderTabelTangkapanM3();
@@ -3972,6 +4079,7 @@ function sinkronFormTangkapanOtomatis(opsi = {}) {
     if (opsiSesiAda && selSesi.value !== infoSesiAuto.sesiKe) {
       selSesi.value = infoSesiAuto.sesiKe;
       sinkronSelectKategori('dnc-tangkapan-sesi', 'dnc-tangkapan-kategori', { sertakanPolos: true });
+      isiSelectPemancingM3(infoSesiAuto.sesiKe);
     }
   }
 
@@ -4153,11 +4261,31 @@ function renderTimerSesiM3() {
         </div>`;
     }).join('');
 
+    const pesertaSesi = pendaftaranAktifUntukSesiM3(sesiDef.sesiKe);
+    const jumlahLapakTerisi = lapakTerisiUntukSesiM3(sesiDef.sesiKe).size;
+    const sisaSlotLapak = Math.max(0, 60 - jumlahLapakTerisi);
+    const kelasBadgeSlot = sisaSlotLapak === 0 ? 'penuh' : 'tersedia';
+    const tombolPesertaSesi = apakahBolehDataPesertaSesi()
+      ? `<button type="button" class="dnc-tombol dnc-tombol-primer dnc-tombol-kecil" data-action="kelola-peserta-sesi" data-sesi="${esc(sesiDef.sesiKe)}">
+           <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-users"></use></svg>
+           <span>Data Pemancing (${pesertaSesi.length})</span>
+         </button>`
+      : '';
+
     return `
       <div class="dnc-kartu-sesi" data-kartu-sesi="${esc(sesiDef.sesiKe)}">
         <div class="dnc-sesi-judul">
           <span>${esc(sesiDef.sesiKe)}</span>
           <span class="dnc-badge dnc-badge-info">${esc(labelDur)} · ${sesiDef.kategoriList.length} Kategori</span>
+        </div>
+
+        <div class="dnc-sesi-slot-bar">
+          <div>
+            <strong>Lapak Terisi:</strong>
+            <span class="dnc-sesi-slot-badge ${kelasBadgeSlot} dnc-tabular">${jumlahLapakTerisi} / 60</span>
+            <span class="dnc-sesi-peserta-meta" style="margin-left:4px;">${sisaSlotLapak > 0 ? `Sisa ${sisaSlotLapak} lapak` : 'Lapak Penuh'}</span>
+          </div>
+          ${tombolPesertaSesi}
         </div>
 
         <div class="dnc-sesi-master ${cls}" data-sesi-master="${esc(sesiDef.sesiKe)}">
@@ -4709,6 +4837,310 @@ async function bukaModalDurasiSesi(sesiKe) {
 function bukaModalDurasiTimer(skId) {
   const sk = stateMemori.sesiKategori.find(x => x.id === skId);
   if (sk) return bukaModalDurasiSesi(sk.sesiKe);
+}
+
+async function hapusPesertaDariSesiM3(regId, sesiKe) {
+  if (!wajibAdminOwner('menghapus pemancing terdaftar dari sesi')) return;
+  const reg = (stateMemori.pendaftaranM3 || []).find(r => r.id === regId);
+  if (!reg) return;
+  const daftarSesi = daftarSesiDariTeks(reg.sesiDiikuti);
+  const sisaSesi = daftarSesi.filter(s => s !== sesiKe);
+
+  if (sisaSesi.length > 0) {
+    await dbUpdate(COLLECTIONS.PENDAFTARAN, reg.id, { sesiDiikuti: sisaSesi.join(', ') });
+  } else {
+    const trxList = await dbList(COLLECTIONS.TRANSAKSI, { whereEq: { referensiId: reg.id }, limit: 10 });
+    for (const trx of trxList) await dbDelete(COLLECTIONS.TRANSAKSI, trx.id);
+    await dbDelete(COLLECTIONS.PENDAFTARAN, reg.id);
+  }
+  tandaiSemuaKotor('DNC-M1', 'DNC-M5');
+  await muatDetailLombaM3(stateMemori.lombaAktifM3);
+  tampilkanToast(`Pemancing ${reg.namaPemancingSnapshot} dihapus dari ${sesiKe}.`);
+}
+
+function bukaModalPesertaSesiM3(sesiKe) {
+  if (!apakahBolehDataPesertaSesi()) {
+    tampilkanToast('Akses dibatasi untuk mendata pemancing sesi.', 'error');
+    return;
+  }
+  if (!stateMemori.lombaAktifM3) {
+    tampilkanToast('Pilih jadwal lomba terlebih dahulu.', 'info');
+    return;
+  }
+  const lomba = stateMemori.jadwal.find(j => j.id === stateMemori.lombaAktifM3);
+  if (!lomba) return;
+  if (stateMemori.pemancing.length === 0) {
+    tampilkanToast('Tambahkan data pemancing terlebih dahulu di menu Pemancing & Jadwal.', 'info');
+    return;
+  }
+
+  const biayaDefault = Math.max(0, Number(lomba.biayaDaftarDefault || 0));
+  const draftList = [];
+  let lapakDipilih = '';
+
+  const renderChipGrid = (mulai, akhir, clsBlok, petaTerisi, petaDraft) => {
+    let out = '';
+    for (let i = mulai; i <= akhir; i++) {
+      const kode = String(i).padStart(2, '0');
+      const adaTerisi = petaTerisi.get(kode);
+      const adaDraft = petaDraft.get(kode);
+      let cls = `dnc-sesi-lapak-chip ${clsBlok}`;
+      let disabledAttr = '';
+      let title = `Lapak ${kode} (${i <= 30 ? 'Lapak A' : 'Lapak B'}) - Tersedia`;
+      if (adaTerisi) {
+        cls += ' terisi';
+        disabledAttr = 'disabled';
+        title = `Lapak ${kode} terisi: ${adaTerisi.namaPemancingSnapshot}`;
+      } else if (adaDraft) {
+        cls += ' draft';
+        disabledAttr = 'disabled';
+        title = `Lapak ${kode} di daftar draft: ${adaDraft.namaPemancing}`;
+      } else if (lapakDipilih === kode) {
+        cls += ' dipilih';
+        title = `Lapak ${kode} dipilih`;
+      }
+      out += `<button type="button" class="${cls}" data-sesi-lapak="${kode}" title="${esc(title)}" ${disabledAttr}>${kode}</button>`;
+    }
+    return out;
+  };
+
+  bukaModalFormDnc({
+    judul: `Pendataan Pemancing & Lapak 01–60 • ${sesiKe}`,
+    teksSimpan: 'Simpan Peserta & Buat Tagihan (0)',
+    lebar: true,
+    fields: [],
+    onRender: wadah => {
+      const renderIsiModal = () => {
+        const pesertaTersimpan = pendaftaranAktifUntukSesiM3(sesiKe);
+        const petaTerisi = lapakTerisiUntukSesiM3(sesiKe);
+        const petaDraft = new Map(draftList.map(d => [d.nomorLapak, d]));
+        const totalTerpakai = petaTerisi.size + draftList.length;
+        const sisaSlot = Math.max(0, 60 - totalTerpakai);
+
+        const prevPmc = wadah.querySelector('#dnc-modal-sesi-pmc')?.value || '';
+        const prevBiaya = wadah.querySelector('#dnc-modal-sesi-biaya')?.value;
+        const nilaiBiaya = prevBiaya !== undefined && prevBiaya !== '' ? prevBiaya : String(biayaDefault);
+
+        const opsiPmc = stateMemori.pemancing
+          .map(p => `<option value="${esc(p.id)}" ${p.id === prevPmc ? 'selected' : ''}>${esc(p.kodePemancing)} - ${esc(p.namaPemancing)}</option>`)
+          .join('');
+
+        const barisDraftHtml = draftList.map((d, idx) => `
+          <div class="dnc-sesi-peserta-baris is-draft">
+            <div class="dnc-sesi-peserta-info">
+              <div><span class="dnc-badge dnc-badge-peringatan dnc-tabular" style="margin-right:6px;">Draft • Lapak ${esc(d.nomorLapak)}</span><strong>${esc(d.namaPemancing)}</strong></div>
+              <div class="dnc-sesi-peserta-meta">${esc(d.blokLapak)} · Tagihan otomatis: ${esc(formatRupiah(d.nominalBiaya))} (Belum Lunas)</div>
+            </div>
+            <div class="dnc-sesi-peserta-aksi">
+              <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-hapus-draft-sesi="${idx}">Batal</button>
+            </div>
+          </div>`).join('');
+
+        const barisTersimpanHtml = pesertaTersimpan.map(r => {
+          const blok = deteksiBlokLapak(r) || 'Lapak A';
+          const lapakKode = normalisasiKodeLapakPicker(r.nomorLapak) || String(r.nomorLapak || '-');
+          const badgeStatus = r.statusBayar === 'Lunas'
+            ? '<span class="dnc-badge dnc-badge-sukses">Lunas</span>'
+            : '<span class="dnc-badge dnc-badge-peringatan">Belum Lunas</span>';
+          const btnHapus = apakahAdminOwner()
+            ? `<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-hapus-terdaftar-sesi="${esc(r.id)}">Hapus</button>`
+            : '';
+          return `
+            <div class="dnc-sesi-peserta-baris">
+              <div class="dnc-sesi-peserta-info">
+                <div><span class="dnc-badge dnc-badge-primer dnc-tabular" style="margin-right:6px;">Lapak ${esc(lapakKode)}</span><strong>${esc(r.namaPemancingSnapshot)}</strong></div>
+                <div class="dnc-sesi-peserta-meta">${esc(blok)} · Biaya: ${esc(formatRupiah(r.nominalBiaya))}</div>
+              </div>
+              <div class="dnc-sesi-peserta-aksi">${badgeStatus}${btnHapus}</div>
+            </div>`;
+        }).join('');
+
+        wadah.innerHTML = `
+          <div class="dnc-sesi-slot-bar">
+            <div>
+              <strong>${esc(lomba.namaLomba)}</strong> · <span class="dnc-badge dnc-badge-info">${esc(sesiKe)}</span>
+              <div class="dnc-sesi-peserta-meta">Biaya default jadwal: <strong>${esc(formatRupiah(biayaDefault))}</strong> · Status awal otomatis <strong>Belum Lunas</strong> (masuk Tagihan DNC-M5).</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="dnc-sesi-slot-badge ${sisaSlot === 0 ? 'penuh' : 'tersedia'} dnc-tabular">Terisi ${totalTerpakai} / 60</span>
+              <span class="dnc-sesi-slot-badge dnc-tabular">Sisa ${sisaSlot} Lapak</span>
+            </div>
+          </div>
+
+          <div class="dnc-sesi-form-kotak">
+            <div class="dnc-sesi-form-grid">
+              <div class="dnc-grup-field" style="margin-bottom:0;">
+                <label for="dnc-modal-sesi-pmc" class="dnc-label">Pilih Pemancing</label>
+                <select id="dnc-modal-sesi-pmc" class="dnc-select">
+                  <option value="">-- Pilih Pemancing --</option>
+                  ${opsiPmc}
+                </select>
+              </div>
+              <div class="dnc-grup-field" style="margin-bottom:0;">
+                <label for="dnc-modal-sesi-lapak" class="dnc-label">Nomor Lapak (01–60)</label>
+                <input type="text" id="dnc-modal-sesi-lapak" class="dnc-input dnc-tabular" value="${esc(lapakDipilih)}" placeholder="Klik nomor di grid bawah" readonly>
+              </div>
+              <div class="dnc-grup-field" style="margin-bottom:0;">
+                <label for="dnc-modal-sesi-biaya" class="dnc-label">Biaya Sesi (Rp)</label>
+                <input type="number" id="dnc-modal-sesi-biaya" class="dnc-input dnc-tabular" min="0" step="1000" value="${esc(nilaiBiaya)}">
+              </div>
+            </div>
+
+            <div class="dnc-sesi-lapak-seksi">
+              <div class="dnc-sesi-lapak-header">
+                <strong style="font-size:12.5px;">Pilih Nomor Lapak Tersedia (01–60)</strong>
+                <div class="dnc-sesi-lapak-legenda">
+                  <span class="dnc-sesi-legenda-item"><span class="dnc-sesi-legenda-dot"></span>Tersedia</span>
+                  <span class="dnc-sesi-legenda-item"><span class="dnc-sesi-legenda-dot dipilih"></span>Dipilih</span>
+                  <span class="dnc-sesi-legenda-item"><span class="dnc-sesi-legenda-dot draft"></span>Draft Baru</span>
+                  <span class="dnc-sesi-legenda-item"><span class="dnc-sesi-legenda-dot terisi"></span>Sudah Terisi</span>
+                </div>
+              </div>
+              <div class="dnc-sesi-lapak-blok-label">Lapak A (01–30)</div>
+              <div class="dnc-sesi-lapak-grid">${renderChipGrid(1, 30, 'lapak-a', petaTerisi, petaDraft)}</div>
+              <div class="dnc-sesi-lapak-blok-label">Lapak B (31–60)</div>
+              <div class="dnc-sesi-lapak-grid">${renderChipGrid(31, 60, 'lapak-b', petaTerisi, petaDraft)}</div>
+            </div>
+
+            <div class="dnc-sesi-form-aksi">
+              <span class="dnc-bantuan-field" style="margin:0;">Anda dapat menambahkan beberapa pemancing ke daftar draft sekaligus sebelum menekan tombol Simpan di bawah.</span>
+              <button type="button" id="dnc-btn-tambah-draft-sesi" class="dnc-tombol dnc-tombol-aksen dnc-tombol-kecil" ${sisaSlot === 0 ? 'disabled' : ''}>
+                <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
+                <span>Tambah ke Daftar Draft</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="dnc-sesi-lapak-header" style="margin-bottom:6px;">
+              <strong style="font-size:13px;">Daftar Pemancing ${esc(sesiKe)} (${draftList.length} draft baru · ${pesertaTersimpan.length} tersimpan)</strong>
+            </div>
+            <div class="dnc-sesi-peserta-wrap">
+              ${barisDraftHtml}${barisTersimpanHtml || (!barisDraftHtml ? '<p class="dnc-bantuan-field" style="margin:6px 0;">Belum ada pemancing terdata pada sesi ini.</p>' : '')}
+            </div>
+          </div>`;
+
+        const btnSimpan = $('dnc-btn-simpan-modal');
+        if (btnSimpan) {
+          btnSimpan.textContent = draftList.length > 0
+            ? `Simpan ${draftList.length} Peserta & Buat Tagihan`
+            : 'Simpan Peserta & Buat Tagihan';
+        }
+      };
+
+      const tambahDraftDariInput = (wajibError = true) => {
+        const pmcId = wadah.querySelector('#dnc-modal-sesi-pmc')?.value || '';
+        const kode = normalisasiKodeLapakPicker(lapakDipilih || wadah.querySelector('#dnc-modal-sesi-lapak')?.value || '');
+        const biayaVal = Math.max(0, Number(wadah.querySelector('#dnc-modal-sesi-biaya')?.value || 0));
+        if (!pmcId || !kode) {
+          if (wajibError) tampilkanToast('Pilih pemancing dan klik nomor lapak (01–60) yang tersedia terlebih dahulu.', 'info');
+          return false;
+        }
+        const petaTerisi = lapakTerisiUntukSesiM3(sesiKe);
+        if (petaTerisi.has(kode) || draftList.some(d => d.nomorLapak === kode)) {
+          if (wajibError) tampilkanToast(`Lapak ${kode} sudah digunakan pada ${sesiKe}. Pilih lapak lain.`, 'error');
+          return false;
+        }
+        if (petaTerisi.size + draftList.length >= 60) {
+          if (wajibError) tampilkanToast(`Kapasitas maksimal 60 lapak pada ${sesiKe} sudah penuh.`, 'error');
+          return false;
+        }
+        const pmc = stateMemori.pemancing.find(p => p.id === pmcId);
+        if (!pmc) return false;
+        const blok = deteksiBlokLapak({ nomorLapak: kode }) || 'Lapak A';
+        draftList.push({
+          pemancingId: pmc.id,
+          namaPemancing: pmc.namaPemancing,
+          nomorLapak: kode,
+          blokLapak: blok,
+          nominalBiaya: biayaVal
+        });
+        lapakDipilih = '';
+        const selPmc = wadah.querySelector('#dnc-modal-sesi-pmc');
+        if (selPmc) selPmc.value = '';
+        renderIsiModal();
+        return true;
+      };
+
+      wadah.addEventListener('click', async ev => {
+        const chip = ev.target.closest('[data-sesi-lapak]');
+        if (chip && !chip.disabled) {
+          lapakDipilih = chip.dataset.sesiLapak || '';
+          renderIsiModal();
+          return;
+        }
+        if (ev.target.closest('#dnc-btn-tambah-draft-sesi')) {
+          tambahDraftDariInput(true);
+          return;
+        }
+        const btnHapusDraft = ev.target.closest('[data-hapus-draft-sesi]');
+        if (btnHapusDraft) {
+          const idx = Number(btnHapusDraft.dataset.hapusDraftSesi);
+          if (!Number.isNaN(idx)) {
+            draftList.splice(idx, 1);
+            renderIsiModal();
+          }
+          return;
+        }
+        const btnHapusTerdaftar = ev.target.closest('[data-hapus-terdaftar-sesi]');
+        if (btnHapusTerdaftar) {
+          const regId = btnHapusTerdaftar.dataset.hapusTerdaftarSesi;
+          await denganLoading(btnHapusTerdaftar, '...', async () => {
+            await hapusPesertaDariSesiM3(regId, sesiKe);
+            renderIsiModal();
+          });
+        }
+      });
+
+      wadah._dncTambahDraftPending = () => tambahDraftDariInput(false);
+      renderIsiModal();
+    },
+    onSubmit: async () => {
+      const wadah = $('dnc-modal-fields');
+      if (draftList.length === 0 && typeof wadah?._dncTambahDraftPending === 'function') {
+        wadah._dncTambahDraftPending();
+      }
+      if (draftList.length === 0) {
+        throw new Error('Tambahkan minimal 1 pemancing beserta nomor lapak (01–60) ke daftar draft terlebih dahulu.');
+      }
+
+      const daftarTerbaru = await dbList(COLLECTIONS.PENDAFTARAN, { whereEq: { lombaId: lomba.id }, limit: 250 });
+      stateMemori.pendaftaranM3 = daftarTerbaru;
+      const petaTerisi = lapakTerisiUntukSesiM3(sesiKe);
+      if (petaTerisi.size + draftList.length > 60) {
+        throw new Error(`Jumlah peserta melebihi kapasitas maksimal 60 lapak pada ${sesiKe}.`);
+      }
+      for (const item of draftList) {
+        if (petaTerisi.has(item.nomorLapak)) {
+          throw new Error(`Lapak ${item.nomorLapak} baru saja terisi pada ${sesiKe}. Silakan pilih lapak lain.`);
+        }
+      }
+
+      const pencatat = penggunaAktif?.namaLengkap || penggunaAktif?.role || 'Panitia';
+      const tglDefault = lomba.tanggalLomba || hariIniIso();
+      for (const item of draftList) {
+        await dbCreate(COLLECTIONS.PENDAFTARAN, {
+          lombaId: lomba.id,
+          namaLombaSnapshot: lomba.namaLomba,
+          pemancingId: item.pemancingId,
+          namaPemancingSnapshot: item.namaPemancing,
+          blokLapak: item.blokLapak,
+          nomorLapak: item.nomorLapak,
+          sesiDiikuti: sesiKe,
+          nominalBiaya: item.nominalBiaya,
+          statusBayar: 'Belum Lunas',
+          metodeBayar: '-',
+          tanggalBayar: tglDefault,
+          sumberInput: 'Pendataan Sesi M3',
+          dicatatOleh: pencatat
+        });
+      }
+
+      tandaiSemuaKotor('DNC-M1', 'DNC-M5');
+      await muatDetailLombaM3(lomba.id);
+      tampilkanToast(`${draftList.length} pemancing berhasil didata pada ${sesiKe}. Tagihan Belum Lunas otomatis tersedia di menu Lomba & Kantin.`);
+    }
+  });
 }
 
 function normalisasiKodeLapakPicker(val) {
@@ -6496,6 +6928,7 @@ async function muatDataM5(paksa = false) {
   terapkanAksesTabM5(penggunaAktif?.role || 'Admin');
   isiDropdownM5();
   if (!isKantinOnly) {
+    renderTabelTagihanPendaftaran();
     renderTabelPendaftaran();
     renderTabelArusKas();
   }
@@ -6543,6 +6976,105 @@ function isiDropdownM5() {
   }
 }
 
+function renderTabelTagihanPendaftaran() {
+  if (!$('dnc-tabel-tagihan-pendaftaran')) return;
+  const q = teks($('dnc-cari-tagihan-pendaftaran')?.value);
+  const belumLunas = stateMemori.pendaftaran
+    .filter(r => r.statusBayar !== 'Lunas')
+    .filter(r => {
+      if (!q) return true;
+      const blok = deteksiBlokLapak(r);
+      return teks(`${r.namaPemancingSnapshot} ${r.namaLombaSnapshot} ${r.sesiDiikuti} ${blok} ${r.nomorLapak}`).includes(q);
+    });
+
+  const pesertaUnik = new Set(belumLunas.map(r => r.pemancingId || r.namaPemancingSnapshot)).size;
+  const totalNominal = belumLunas.reduce((acc, r) => acc + Math.max(0, Number(r.nominalBiaya || 0)), 0);
+  if ($('dnc-tagihan-daftar-total-peserta')) $('dnc-tagihan-daftar-total-peserta').textContent = `${pesertaUnik} pemancing`;
+  if ($('dnc-tagihan-daftar-total-item')) $('dnc-tagihan-daftar-total-item').textContent = `${belumLunas.length} tagihan sesi`;
+  if ($('dnc-tagihan-daftar-total-nominal')) $('dnc-tagihan-daftar-total-nominal').textContent = `Total Tagihan: ${formatRupiah(totalNominal)}`;
+
+  const bolehLunasi = apakahBolehLunasiPendaftaran();
+  renderTabelDnc(
+    'dnc-tabel-tagihan-pendaftaran',
+    ['Tanggal', 'Lomba / Sesi', 'Pemancing / Lapak', 'Biaya Tagihan', 'Aksi'],
+    belumLunas,
+    r => {
+      const blok = deteksiBlokLapak(r);
+      const tombolAksi = [];
+      if (bolehLunasi) {
+        tombolAksi.push(`<button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="lunasi-daftar" data-id="${esc(r.id)}">Lunasi</button>`);
+      }
+      if (apakahAdminOwner()) {
+        tombolAksi.push(`<button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-daftar" data-id="${esc(r.id)}">Ubah</button>`);
+      }
+      const aksiHtml = tombolAksi.length > 0
+        ? `<div class="dnc-tagihan-aksi-grup">${tombolAksi.join('')}</div>`
+        : '<span class="dnc-badge dnc-badge-netral">Menunggu Keuangan</span>';
+      return [
+        esc(formatTanggal(r.tanggalBayar)),
+        `<strong>${esc(r.namaLombaSnapshot)}</strong><br><small style="color:var(--text-muted);">${esc(r.sesiDiikuti || '-')}</small>`,
+        `<strong>${esc(r.namaPemancingSnapshot)}</strong><br><small style="color:var(--text-muted);">${esc(formatLabelLapak(blok, r.nomorLapak))}</small>`,
+        `<span class="dnc-tagihan-total-pill">${esc(formatRupiah(r.nominalBiaya))}</span>`,
+        aksiHtml
+      ];
+    },
+    q ? 'Tidak ada tagihan biaya pendaftaran yang cocok dengan pencarian.' : 'Tidak ada tagihan biaya pendaftaran yang belum lunas.'
+  );
+}
+
+function bukaModalPelunasanPendaftaran(id) {
+  if (!apakahBolehLunasiPendaftaran()) {
+    tampilkanToast('Akses dibatasi: hanya Admin Keuangan atau Admin yang dapat melunasi tagihan biaya pendaftaran.', 'error');
+    return;
+  }
+  const reg = stateMemori.pendaftaran.find(r => r.id === id);
+  if (!reg) return;
+  if (reg.statusBayar === 'Lunas') {
+    tampilkanToast('Tagihan biaya pendaftaran ini sudah berstatus Lunas.', 'info');
+    return;
+  }
+  const blok = deteksiBlokLapak(reg) || 'Lapak A';
+  const ringkasanHtml = `
+    <div class="dnc-modal-tagihan-box">
+      <div class="dnc-modal-tagihan-header">
+        <div>
+          <strong>${esc(reg.namaPemancingSnapshot)}</strong>
+          <span class="dnc-tagihan-rincian-meta">${esc(reg.namaLombaSnapshot)} • ${esc(reg.sesiDiikuti || '-')} • ${esc(formatLabelLapak(blok, reg.nomorLapak))}</span>
+        </div>
+        <span class="dnc-tagihan-total-pill">${esc(formatRupiah(reg.nominalBiaya))}</span>
+      </div>
+    </div>`;
+
+  bukaModalFormDnc({
+    judul: 'Pelunasan Biaya Pendaftaran Lomba',
+    teksSimpan: 'Konfirmasi Lunas & Masuk Kas',
+    fields: [
+      { name: 'nominalBiaya', label: 'Nominal Pelunasan (Rp)', type: 'number', required: true, min: 0, value: Math.max(0, Number(reg.nominalBiaya || 0)) },
+      { name: 'metodeBayar', label: 'Metode Pembayaran', type: 'select', required: true, value: 'Tunai', options: ['Tunai', 'Transfer', 'QRIS'] },
+      { name: 'tanggalBayar', label: 'Tanggal Pelunasan', type: 'date', required: true, value: hariIniIso(), help: 'Nominal otomatis dicatat ke Rekap Arus Kas (Biaya Lomba) pada tanggal ini.' }
+    ],
+    onRender: wadah => { wadah.insertAdjacentHTML('afterbegin', ringkasanHtml); },
+    onSubmit: async val => {
+      if (!apakahBolehLunasiPendaftaran()) throw new Error('Akses ditolak: hanya Admin Keuangan atau Admin yang dapat melunasi tagihan pendaftaran.');
+      const pelunas = penggunaAktif?.namaLengkap || penggunaAktif?.role || 'Admin Keuangan';
+      const nominalFinal = Math.max(0, Number(val.nominalBiaya || 0));
+      const payloadUpdate = {
+        nominalBiaya: nominalFinal,
+        statusBayar: 'Lunas',
+        metodeBayar: val.metodeBayar || 'Tunai',
+        tanggalBayar: val.tanggalBayar || hariIniIso(),
+        dilunasiOleh: pelunas,
+        dilunasiPada: new Date().toISOString()
+      };
+      await dbUpdate(COLLECTIONS.PENDAFTARAN, reg.id, payloadUpdate);
+      await sinkronkanTransaksiBiayaLomba({ ...reg, ...payloadUpdate, id: reg.id });
+      tandaiSemuaKotor('DNC-M1', 'DNC-M3');
+      await muatDataM5(true);
+      tampilkanToast(`Pelunasan biaya pendaftaran ${reg.namaPemancingSnapshot} (${formatRupiah(nominalFinal)}) berhasil dicatat & masuk arus kas.`);
+    }
+  });
+}
+
 function renderTabelPendaftaran() {
   const q = teks($('dnc-cari-daftar')?.value);
   const fLomba = $('dnc-filter-daftar-lomba')?.value || '';
@@ -6568,12 +7100,17 @@ function renderTabelPendaftaran() {
       `<span class="dnc-tabular"><strong>${esc(formatRupiah(r.nominalBiaya))}</strong></span>`,
       esc(r.metodeBayar),
       `<span class="dnc-badge ${r.statusBayar === 'Lunas' ? 'dnc-badge-sukses' : 'dnc-badge-peringatan'}">${esc(r.statusBayar)}</span>`,
-      apakahAdminOwner()
-        ? `<div class="dnc-aksi-tumpuk">
-             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-daftar" data-id="${esc(r.id)}">Ubah</button>
-             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-daftar" data-id="${esc(r.id)}">Hapus</button>
-           </div>`
-        : htmlTagAksesAdmin()
+      (() => {
+        const btns = [];
+        if (r.statusBayar !== 'Lunas' && apakahBolehLunasiPendaftaran()) {
+          btns.push(`<button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="lunasi-daftar" data-id="${esc(r.id)}">Lunasi</button>`);
+        }
+        if (apakahAdminOwner()) {
+          btns.push(`<button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-daftar" data-id="${esc(r.id)}">Ubah</button>`);
+          btns.push(`<button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-daftar" data-id="${esc(r.id)}">Hapus</button>`);
+        }
+        return btns.length > 0 ? `<div class="dnc-aksi-tumpuk">${btns.join('')}</div>` : htmlTagAksesAdmin();
+      })()
     ]
   );
 }
@@ -6677,6 +7214,7 @@ function bukaFormPendaftaran(existing = null) {
         regSaved = await dbCreate(COLLECTIONS.PENDAFTARAN, payload);
       }
       await sinkronkanTransaksiBiayaLomba(regSaved);
+      tandaiSemuaKotor('DNC-M3');
       await muatDataM5(true);
       tampilkanToast(isEdit ? 'Pendaftaran & kas lomba berhasil diperbarui.' : 'Pendaftaran lomba berhasil dicatat.');
     }
@@ -6695,7 +7233,7 @@ async function hapusPendaftaran(id) {
       const trxList = await dbList(COLLECTIONS.TRANSAKSI, { whereEq: { referensiId: id }, limit: 10 });
       for (const trx of trxList) await dbDelete(COLLECTIONS.TRANSAKSI, trx.id);
       await dbDelete(COLLECTIONS.PENDAFTARAN, id);
-      tandaiSemuaKotor('DNC-M1');
+      tandaiSemuaKotor('DNC-M1', 'DNC-M3');
       await muatDataM5(true);
       tampilkanToast('Pendaftaran dan sinkronisasi kas berhasil dihapus.');
     }
@@ -7432,6 +7970,7 @@ function pasangEventListenerDnc() {
     else if (act === 'selesai-sesi') denganLoading(btn, '...', () => aksiSelesaiSesi(btn.dataset.sesi));
     else if (act === 'hapus-timer-sesi') aksiHapusTimerSesi(btn.dataset.sesi);
     else if (act === 'set-durasi-sesi') bukaModalDurasiSesi(btn.dataset.sesi);
+    else if (act === 'kelola-peserta-sesi') bukaModalPesertaSesiM3(btn.dataset.sesi);
     else if (act === 'mulai-timer') denganLoading(btn, '...', () => aksiMulaiTimer(id));
     else if (act === 'jeda-timer') denganLoading(btn, '...', () => aksiJedaTimer(id));
     else if (act === 'lanjut-timer') denganLoading(btn, '...', () => aksiLanjutTimer(id));
@@ -7488,7 +8027,8 @@ function pasangEventListenerDnc() {
       });
     } else if (act === 'hapus-sesi-m3') {
       hapusDataSesiM3(btn.dataset.sesi);
-    } else if (act === 'edit-daftar') bukaFormPendaftaran(stateMemori.pendaftaran.find(r => r.id === id));
+    } else if (act === 'lunasi-daftar') bukaModalPelunasanPendaftaran(id);
+    else if (act === 'edit-daftar') bukaFormPendaftaran(stateMemori.pendaftaran.find(r => r.id === id));
     else if (act === 'hapus-daftar') hapusPendaftaran(id);
     else if (act === 'hapus-item-keranjang') {
       const idx = Number(btn.dataset.idx);
@@ -7596,9 +8136,12 @@ function pasangEventListenerDnc() {
     stateMemori.overrideManualKategoriForm = false;
     sinkronSelectKategori('dnc-tangkapan-sesi', 'dnc-tangkapan-kategori', { sertakanPolos: true });
     sinkronFormTangkapanOtomatis();
+    isiSelectPemancingM3();
+    terapkanLapakDariPemancingM3();
     renderPreviewPoinTangkapan();
     renderBannerJendelaSesi1();
   });
+  $('dnc-tangkapan-pemancing')?.addEventListener('change', terapkanLapakDariPemancingM3);
   $('dnc-tangkapan-kategori').addEventListener('change', () => {
     stateMemori.overrideManualKategoriForm = true;
     sinkronFormTangkapanOtomatis();
@@ -7824,6 +8367,7 @@ function pasangEventListenerDnc() {
   // Tombol, Form & Filter Menu M5
   $('dnc-btn-refresh-m5').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m5'), 'Memuat...', () => muatDataM5(true)));
   $('dnc-btn-tambah-pendaftaran').addEventListener('click', () => bukaFormPendaftaran());
+  $('dnc-cari-tagihan-pendaftaran')?.addEventListener('input', debounce(renderTabelTagihanPendaftaran));
   $('dnc-cari-daftar').addEventListener('input', debounce(renderTabelPendaftaran));
   $('dnc-filter-daftar-lomba').addEventListener('change', renderTabelPendaftaran);
   $('dnc-filter-daftar-status').addEventListener('change', renderTabelPendaftaran);

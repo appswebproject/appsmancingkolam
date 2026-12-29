@@ -355,7 +355,6 @@ const stateMemori = {
   draftGambarLogin: '',
   hadiahTahunan: null,
   terpilihJadwal: new Set(),
-  terpilihPemancing: new Set(),
   terpilihTangkapan: new Set(),
   overrideManualSesiForm: false,
   overrideManualKategoriForm: false
@@ -2114,17 +2113,15 @@ function terapkanAksesRoleUI(role = 'Admin') {
     const el = $(idInp);
     if (el) el.disabled = !isAdmin;
   });
-  ['dnc-th-pilih-jadwal', 'dnc-th-pilih-pemancing'].forEach(idTh => {
+  ['dnc-th-pilih-jadwal'].forEach(idTh => {
     $(idTh)?.classList.toggle('dnc-disembunyikan', !isAdmin);
   });
   $('dnc-btn-hapus-semua-m3')?.classList.toggle('dnc-disembunyikan', !isAdmin || !stateMemori.lombaAktifM3);
   $('dnc-btn-hapus-juara-kategori')?.classList.toggle('dnc-disembunyikan', !isAdmin || !stateMemori.lombaAktifM3);
   if (!isAdmin) {
     stateMemori.terpilihJadwal.clear();
-    stateMemori.terpilihPemancing.clear();
     stateMemori.terpilihTangkapan.clear();
     $('dnc-bulk-bar-jadwal')?.classList.add('dnc-disembunyikan');
-    $('dnc-bulk-bar-pemancing')?.classList.add('dnc-disembunyikan');
     $('dnc-bulk-bar-tangkapan')?.classList.add('dnc-disembunyikan');
   }
 }
@@ -2241,7 +2238,6 @@ async function keluarAplikasi() {
   stateMemori.pengguna = [];
   stateMemori.keranjangKantin = [];
   stateMemori.terpilihJadwal.clear();
-  stateMemori.terpilihPemancing.clear();
   stateMemori.terpilihTangkapan.clear();
   tandaiSemuaKotor('DNC-M1', 'DNC-M2', 'DNC-M3', 'DNC-M4', 'DNC-M5', 'DNC-M6');
   $('dnc-login-password').value = '';
@@ -2475,27 +2471,23 @@ function bersihkanPilihanUsangM2() {
   Array.from(stateMemori.terpilihJadwal).forEach(id => {
     if (!idJadwalValid.has(id)) stateMemori.terpilihJadwal.delete(id);
   });
-  const idPemancingValid = new Set(stateMemori.pemancing.map(p => p.id));
-  Array.from(stateMemori.terpilihPemancing).forEach(id => {
-    if (!idPemancingValid.has(id)) stateMemori.terpilihPemancing.delete(id);
-  });
 }
 
-function perbaruiBilahMassalM2(tipe) {
-  const isJadwal = tipe === 'jadwal';
-  const setPilih = isJadwal ? stateMemori.terpilihJadwal : stateMemori.terpilihPemancing;
+function perbaruiBilahMassalM2(tipe = 'jadwal') {
+  if (tipe !== 'jadwal') return;
+  const setPilih = stateMemori.terpilihJadwal;
   const isAdmin = apakahAdminOwner();
   if (!isAdmin) setPilih.clear();
 
-  $(`dnc-th-pilih-${tipe}`)?.classList.toggle('dnc-disembunyikan', !isAdmin);
-  const countEl = $(`dnc-bulk-count-${tipe}`);
+  $('dnc-th-pilih-jadwal')?.classList.toggle('dnc-disembunyikan', !isAdmin);
+  const countEl = $('dnc-bulk-count-jadwal');
   if (countEl) countEl.textContent = String(setPilih.size);
-  $(`dnc-bulk-bar-${tipe}`)?.classList.toggle('dnc-disembunyikan', !isAdmin || setPilih.size === 0);
+  $('dnc-bulk-bar-jadwal')?.classList.toggle('dnc-disembunyikan', !isAdmin || setPilih.size === 0);
 
-  const checkAll = $(`dnc-check-all-${tipe}`);
+  const checkAll = $('dnc-check-all-jadwal');
   if (checkAll) {
-    const tbody = $(`dnc-tabel-${tipe}`);
-    const boxes = tbody ? Array.from(tbody.querySelectorAll(`input.dnc-check-pilih[data-bulk-tipe="${tipe}"]`)) : [];
+    const tbody = $('dnc-tabel-jadwal');
+    const boxes = tbody ? Array.from(tbody.querySelectorAll('input.dnc-check-pilih[data-bulk-tipe="jadwal"]')) : [];
     const jmlTercentang = boxes.filter(cb => cb.checked).length;
     checkAll.disabled = !isAdmin || boxes.length === 0;
     checkAll.checked = boxes.length > 0 && jmlTercentang === boxes.length;
@@ -2516,7 +2508,6 @@ async function muatDataM2(paksa = false) {
   bersihkanPilihanUsangM2();
   isiOpsiFilterTahunJadwal();
   renderTabelJadwal();
-  renderTabelPemancing();
   sudahDimuat['DNC-M2'] = true;
 }
 
@@ -2589,44 +2580,6 @@ function renderTabelJadwal() {
     }
   );
   perbaruiBilahMassalM2('jadwal');
-}
-
-function renderTabelPemancing() {
-  const isAdmin = apakahAdminOwner();
-  if (!isAdmin) stateMemori.terpilihPemancing.clear();
-  const q = teks($('dnc-cari-pemancing')?.value);
-  const filtered = stateMemori.pemancing.filter(p => {
-    if (!q) return true;
-    return teks(`${p.kodePemancing} ${p.namaPemancing} ${p.nomorHp} ${p.komunitas}`).includes(q);
-  });
-
-  renderTabelDnc(
-    'dnc-tabel-pemancing',
-    ['Pilih', 'Kode', 'Nama Pemancing', 'Nomor HP', 'Komunitas', 'Catatan', 'Aksi'],
-    filtered,
-    p => [
-      isAdmin
-        ? `<input type="checkbox" class="dnc-check-pilih" data-bulk-tipe="pemancing" data-id="${esc(p.id)}" aria-label="Pilih pemancing ${esc(p.namaPemancing)}"${stateMemori.terpilihPemancing.has(p.id) ? ' checked' : ''}>`
-        : '',
-      `<span class="dnc-tabular">${esc(p.kodePemancing)}</span>`,
-      `<strong>${esc(p.namaPemancing)}</strong>`,
-      esc(p.nomorHp || '-'),
-      esc(p.komunitas || '-'),
-      esc(p.catatan || '-'),
-      isAdmin
-        ? `<div class="dnc-aksi-tumpuk">
-             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-pemancing" data-id="${esc(p.id)}">Ubah</button>
-             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-pemancing" data-id="${esc(p.id)}">Hapus</button>
-           </div>`
-        : htmlTagAksesAdmin()
-    ],
-    'Belum ada data',
-    {
-      sembunyikanPilih: !isAdmin,
-      isRowSelected: p => isAdmin && stateMemori.terpilihPemancing.has(p.id)
-    }
-  );
-  perbaruiBilahMassalM2('pemancing');
 }
 
 function bukaFormJadwal(existing = null) {
@@ -2922,112 +2875,6 @@ async function hapusMassalJadwalLomba() {
           ? `${berhasil} jadwal lomba berhasil dihapus beserta ${infoRelasi.join(' & ')}.`
           : `${berhasil} jadwal lomba berhasil dihapus.`
       );
-    }
-  );
-}
-
-function bukaFormPemancing(existing = null) {
-  if (existing && !wajibAdminOwner('mengubah data pemancing')) return;
-  const isEdit = Boolean(existing);
-  const defaultKode = kodeOtomatis(stateMemori.pemancing, 'kodePemancing', 'PMC-');
-  bukaModalFormDnc({
-    judul: isEdit ? 'Ubah Data Pemancing' : 'Tambah Data Pemancing',
-    fields: [
-      { name: 'kodePemancing', label: 'Kode Pemancing', type: 'text', required: true, value: existing ? existing.kodePemancing : defaultKode, help: 'Format disarankan: PMC-001' },
-      { name: 'namaPemancing', label: 'Nama Pemancing', type: 'text', required: true, value: existing ? existing.namaPemancing : '' },
-      { name: 'nomorHp', label: 'Nomor HP', type: 'tel', value: existing ? existing.nomorHp : '', placeholder: '08xxxxxxxxxx' },
-      { name: 'komunitas', label: 'Tim / Komunitas', type: 'text', value: existing ? existing.komunitas : '' },
-      { name: 'catatan', label: 'Catatan', type: 'textarea', value: existing ? existing.catatan : '' }
-    ],
-    onSubmit: async val => {
-      if (!val.kodePemancing || !val.namaPemancing) {
-        throw new Error('Kode dan nama pemancing wajib diisi.');
-      }
-      cekUnik(stateMemori.pemancing, 'kodePemancing', val.kodePemancing, existing?.id || null, 'Kode Pemancing');
-      const payload = {
-        kodePemancing: val.kodePemancing,
-        namaPemancing: val.namaPemancing,
-        nomorHp: val.nomorHp,
-        komunitas: val.komunitas,
-        catatan: val.catatan
-      };
-      if (isEdit) {
-        await dbUpdate(COLLECTIONS.PEMANCING, existing.id, payload);
-        tampilkanToast('Data pemancing berhasil diperbarui.');
-      } else {
-        await dbCreate(COLLECTIONS.PEMANCING, payload);
-        tampilkanToast('Data pemancing berhasil ditambahkan.');
-      }
-      tandaiSemuaKotor('DNC-M1', 'DNC-M3', 'DNC-M4', 'DNC-M5');
-      await muatDataM2(true);
-    }
-  });
-}
-
-async function hapusPemancing(id) {
-  if (!wajibAdminOwner('menghapus data pemancing')) return;
-  const target = stateMemori.pemancing.find(p => p.id === id);
-  if (!target) return;
-  bukaKonfirmasi(
-    'Hapus Data Pemancing',
-    `Hapus "${target.namaPemancing}"? Pemancing yang memiliki riwayat pendaftaran atau tangkapan tidak dapat dihapus.`,
-    'Hapus',
-    async () => {
-      const [regList, tgkList] = await Promise.all([
-        dbList(COLLECTIONS.PENDAFTARAN, { whereEq: { pemancingId: id }, limit: 1 }),
-        dbList(COLLECTIONS.TANGKAPAN, { whereEq: { pemancingId: id }, limit: 1 })
-      ]);
-      if (regList.length > 0 || tgkList.length > 0) {
-        throw new Error('Pemancing tidak dapat dihapus karena masih memiliki riwayat pendaftaran atau tangkapan.');
-      }
-      await dbDelete(COLLECTIONS.PEMANCING, id);
-      stateMemori.terpilihPemancing.delete(id);
-      tandaiSemuaKotor('DNC-M1', 'DNC-M3', 'DNC-M4', 'DNC-M5');
-      await muatDataM2(true);
-      tampilkanToast('Data pemancing berhasil dihapus.');
-    }
-  );
-}
-
-async function hapusMassalPemancing() {
-  if (!wajibAdminOwner('menghapus data pemancing secara massal')) return;
-  const ids = Array.from(stateMemori.terpilihPemancing).filter(id => stateMemori.pemancing.some(p => p.id === id));
-  if (ids.length === 0) {
-    tampilkanToast('Pilih minimal 1 data pemancing terlebih dahulu.', 'info');
-    return;
-  }
-  bukaKonfirmasi(
-    'Hapus Massal Data Pemancing',
-    `Hapus ${ids.length} data pemancing terpilih? Pemancing yang masih memiliki riwayat pendaftaran atau tangkapan akan otomatis dilewati.`,
-    `Hapus ${ids.length} Pemancing`,
-    async () => {
-      let berhasil = 0;
-      const dilewati = [];
-      for (const id of ids) {
-        const target = stateMemori.pemancing.find(p => p.id === id);
-        const [regList, tgkList] = await Promise.all([
-          dbList(COLLECTIONS.PENDAFTARAN, { whereEq: { pemancingId: id }, limit: 1 }),
-          dbList(COLLECTIONS.TANGKAPAN, { whereEq: { pemancingId: id }, limit: 1 })
-        ]);
-        if (regList.length > 0 || tgkList.length > 0) {
-          dilewati.push(target?.namaPemancing || id);
-          continue;
-        }
-        await dbDelete(COLLECTIONS.PEMANCING, id);
-        berhasil += 1;
-      }
-      stateMemori.terpilihPemancing.clear();
-      if (berhasil > 0) {
-        tandaiSemuaKotor('DNC-M1', 'DNC-M3', 'DNC-M4', 'DNC-M5');
-      }
-      await muatDataM2(true);
-      if (berhasil > 0 && dilewati.length === 0) {
-        tampilkanToast(`${berhasil} data pemancing berhasil dihapus.`);
-      } else if (berhasil > 0 && dilewati.length > 0) {
-        tampilkanToast(`${berhasil} pemancing dihapus; ${dilewati.length} dilewati karena masih memiliki riwayat pendaftaran atau tangkapan.`, 'info');
-      } else {
-        tampilkanToast(`Tidak ada pemancing dihapus: ${dilewati.length} pemancing terpilih masih memiliki riwayat pendaftaran atau tangkapan.`, 'error');
-      }
     }
   );
 }
@@ -4858,7 +4705,35 @@ async function hapusPesertaDariSesiM3(regId, sesiKe) {
   tampilkanToast(`Pemancing ${reg.namaPemancingSnapshot} dihapus dari ${sesiKe}.`);
 }
 
-function bukaModalPesertaSesiM3(sesiKe) {
+async function simpanAtauTemukanPemancingBaruM3(item) {
+  const namaBersih = String(item.namaPemancing || '').trim();
+  const hpBersih = String(item.nomorHp || '').trim();
+  const komunitasBersih = String(item.komunitas || '').trim();
+  const namaNorm = teks(namaBersih);
+  const hpNorm = hpBersih.replace(/\D+/g, '');
+
+  const cocok = stateMemori.pemancing.find(p => {
+    if (teks(p.namaPemancing) !== namaNorm) return false;
+    const pHpNorm = String(p.nomorHp || '').replace(/\D+/g, '');
+    if (!hpNorm || !pHpNorm) return true;
+    return pHpNorm === hpNorm;
+  });
+  if (cocok) return cocok;
+
+  const kodeBaru = kodeOtomatis(stateMemori.pemancing, 'kodePemancing', 'PMC-');
+  const baru = await dbCreate(COLLECTIONS.PEMANCING, {
+    kodePemancing: kodeBaru,
+    namaPemancing: namaBersih,
+    nomorHp: hpBersih,
+    komunitas: komunitasBersih,
+    catatan: 'Didaftarkan melalui pendataan sesi M3'
+  });
+  stateMemori.pemancing.push(baru);
+  return baru;
+}
+
+function bukaModalPesertaSesiM3(sesiKe, opsi = {}) {
+  const modeMulaiSesi = Boolean(opsi && opsi.modeMulaiSesi);
   if (!apakahBolehDataPesertaSesi()) {
     tampilkanToast('Akses dibatasi untuk mendata pemancing sesi.', 'error');
     return;
@@ -4869,14 +4744,11 @@ function bukaModalPesertaSesiM3(sesiKe) {
   }
   const lomba = stateMemori.jadwal.find(j => j.id === stateMemori.lombaAktifM3);
   if (!lomba) return;
-  if (stateMemori.pemancing.length === 0) {
-    tampilkanToast('Tambahkan data pemancing terlebih dahulu di menu Pemancing & Jadwal.', 'info');
-    return;
-  }
 
   const biayaDefault = Math.max(0, Number(lomba.biayaDaftarDefault || 0));
   const draftList = [];
   let lapakDipilih = '';
+  let modeInputPmc = stateMemori.pemancing.length > 0 ? 'lama' : 'baru';
 
   const renderChipGrid = (mulai, akhir, clsBlok, petaTerisi, petaDraft) => {
     let out = '';
@@ -4905,8 +4777,10 @@ function bukaModalPesertaSesiM3(sesiKe) {
   };
 
   bukaModalFormDnc({
-    judul: `Pendataan Pemancing & Lapak 01–60 • ${sesiKe}`,
-    teksSimpan: 'Simpan Peserta & Buat Tagihan (0)',
+    judul: modeMulaiSesi
+      ? `Mulai ${sesiKe} • Pendataan Pemancing & Lapak 01–60`
+      : `Pendataan Pemancing & Lapak 01–60 • ${sesiKe}`,
+    teksSimpan: modeMulaiSesi ? `Simpan Peserta & Mulai ${sesiKe}` : 'Simpan Peserta & Buat Tagihan',
     lebar: true,
     fields: [],
     onRender: wadah => {
@@ -4918,18 +4792,26 @@ function bukaModalPesertaSesiM3(sesiKe) {
         const sisaSlot = Math.max(0, 60 - totalTerpakai);
 
         const prevPmc = wadah.querySelector('#dnc-modal-sesi-pmc')?.value || '';
+        const prevNamaBaru = wadah.querySelector('#dnc-modal-sesi-nama-baru')?.value || '';
+        const prevHpBaru = wadah.querySelector('#dnc-modal-sesi-hp-baru')?.value || '';
+        const prevKomBaru = wadah.querySelector('#dnc-modal-sesi-komunitas-baru')?.value || '';
         const prevBiaya = wadah.querySelector('#dnc-modal-sesi-biaya')?.value;
         const nilaiBiaya = prevBiaya !== undefined && prevBiaya !== '' ? prevBiaya : String(biayaDefault);
 
-        const opsiPmc = stateMemori.pemancing
-          .map(p => `<option value="${esc(p.id)}" ${p.id === prevPmc ? 'selected' : ''}>${esc(p.kodePemancing)} - ${esc(p.namaPemancing)}</option>`)
+        const daftarPmcSorted = [...stateMemori.pemancing].sort((a, b) => teks(a.namaPemancing).localeCompare(teks(b.namaPemancing)));
+        const opsiPmc = daftarPmcSorted
+          .map(p => `<option value="${esc(p.id)}" ${p.id === prevPmc ? 'selected' : ''}>${esc(p.kodePemancing)} - ${esc(p.namaPemancing)}${p.komunitas ? ` (${esc(p.komunitas)})` : ''}</option>`)
           .join('');
 
         const barisDraftHtml = draftList.map((d, idx) => `
           <div class="dnc-sesi-peserta-baris is-draft">
             <div class="dnc-sesi-peserta-info">
-              <div><span class="dnc-badge dnc-badge-peringatan dnc-tabular" style="margin-right:6px;">Draft • Lapak ${esc(d.nomorLapak)}</span><strong>${esc(d.namaPemancing)}</strong></div>
-              <div class="dnc-sesi-peserta-meta">${esc(d.blokLapak)} · Tagihan otomatis: ${esc(formatRupiah(d.nominalBiaya))} (Belum Lunas)</div>
+              <div>
+                <span class="dnc-badge dnc-badge-peringatan dnc-tabular" style="margin-right:6px;">Draft • Lapak ${esc(d.nomorLapak)}</span>
+                <strong>${esc(d.namaPemancing)}</strong>
+                ${d.isPemancingBaru ? '<span class="dnc-badge dnc-badge-info" style="margin-left:6px;">Pemancing Baru</span>' : ''}
+              </div>
+              <div class="dnc-sesi-peserta-meta">${esc(d.blokLapak)}${d.komunitas ? ` · ${esc(d.komunitas)}` : ''}${d.nomorHp ? ` · ${esc(d.nomorHp)}` : ''} · Tagihan otomatis: ${esc(formatRupiah(d.nominalBiaya))} (Belum Lunas)</div>
             </div>
             <div class="dnc-sesi-peserta-aksi">
               <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-hapus-draft-sesi="${idx}">Batal</button>
@@ -4955,7 +4837,40 @@ function bukaModalPesertaSesiM3(sesiKe) {
             </div>`;
         }).join('');
 
+        const bannerMulaiHtml = modeMulaiSesi
+          ? `<div class="dnc-sesi-mulai-banner">
+               <div>
+                 <strong>Langkah Awal ${esc(sesiKe)}:</strong> Data pemancing beserta nomor lapak sebelum timer berjalan. Semua peserta baru otomatis tercatat sebagai <strong>Tagihan Belum Lunas</strong> di menu <em>Lomba &amp; Kantin</em> untuk dilunasi Admin Keuangan.
+               </div>
+               <button type="button" id="dnc-btn-mulai-tanpa-tambah" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil">Mulai Timer Tanpa Tambah Peserta</button>
+             </div>`
+          : '';
+
+        const inputPemancingHtml = modeInputPmc === 'baru'
+          ? `<div class="dnc-sesi-baru-grid">
+               <div class="dnc-grup-field" style="margin-bottom:0;">
+                 <label for="dnc-modal-sesi-nama-baru" class="dnc-label">Nama Pemancing Baru <span class="dnc-wajib">*</span></label>
+                 <input type="text" id="dnc-modal-sesi-nama-baru" class="dnc-input" value="${esc(prevNamaBaru)}" placeholder="Contoh: Pak Budi Santoso">
+               </div>
+               <div class="dnc-grup-field" style="margin-bottom:0;">
+                 <label for="dnc-modal-sesi-hp-baru" class="dnc-label">Nomor HP (Opsional)</label>
+                 <input type="tel" id="dnc-modal-sesi-hp-baru" class="dnc-input" value="${esc(prevHpBaru)}" placeholder="08xxxxxxxxxx">
+               </div>
+               <div class="dnc-grup-field" style="margin-bottom:0;">
+                 <label for="dnc-modal-sesi-komunitas-baru" class="dnc-label">Tim / Komunitas (Opsional)</label>
+                 <input type="text" id="dnc-modal-sesi-komunitas-baru" class="dnc-input" value="${esc(prevKomBaru)}" placeholder="Contoh: Strike Mania">
+               </div>
+             </div>`
+          : `<div class="dnc-grup-field" style="margin-bottom:0;">
+               <label for="dnc-modal-sesi-pmc" class="dnc-label">Pilih Pemancing Terdaftar</label>
+               <select id="dnc-modal-sesi-pmc" class="dnc-select">
+                 <option value="">-- Pilih Pemancing (${daftarPmcSorted.length} tersimpan) --</option>
+                 ${opsiPmc}
+               </select>
+             </div>`;
+
         wadah.innerHTML = `
+          ${bannerMulaiHtml}
           <div class="dnc-sesi-slot-bar">
             <div>
               <strong>${esc(lomba.namaLomba)}</strong> · <span class="dnc-badge dnc-badge-info">${esc(sesiKe)}</span>
@@ -4968,14 +4883,18 @@ function bukaModalPesertaSesiM3(sesiKe) {
           </div>
 
           <div class="dnc-sesi-form-kotak">
-            <div class="dnc-sesi-form-grid">
-              <div class="dnc-grup-field" style="margin-bottom:0;">
-                <label for="dnc-modal-sesi-pmc" class="dnc-label">Pilih Pemancing</label>
-                <select id="dnc-modal-sesi-pmc" class="dnc-select">
-                  <option value="">-- Pilih Pemancing --</option>
-                  ${opsiPmc}
-                </select>
-              </div>
+            <div class="dnc-sesi-mode-bar">
+              <button type="button" class="dnc-sesi-mode-btn ${modeInputPmc === 'lama' ? 'aktif' : ''}" data-sesi-mode-pmc="lama" ${daftarPmcSorted.length === 0 ? 'disabled' : ''}>
+                Pilih dari Daftar (${daftarPmcSorted.length})
+              </button>
+              <button type="button" class="dnc-sesi-mode-btn ${modeInputPmc === 'baru' ? 'aktif' : ''}" data-sesi-mode-pmc="baru">
+                + Input Pemancing Baru
+              </button>
+            </div>
+
+            ${inputPemancingHtml}
+
+            <div class="dnc-sesi-lapak-biaya-grid">
               <div class="dnc-grup-field" style="margin-bottom:0;">
                 <label for="dnc-modal-sesi-lapak" class="dnc-label">Nomor Lapak (01–60)</label>
                 <input type="text" id="dnc-modal-sesi-lapak" class="dnc-input dnc-tabular" value="${esc(lapakDipilih)}" placeholder="Klik nomor di grid bawah" readonly>
@@ -5003,7 +4922,7 @@ function bukaModalPesertaSesiM3(sesiKe) {
             </div>
 
             <div class="dnc-sesi-form-aksi">
-              <span class="dnc-bantuan-field" style="margin:0;">Anda dapat menambahkan beberapa pemancing ke daftar draft sekaligus sebelum menekan tombol Simpan di bawah.</span>
+              <span class="dnc-bantuan-field" style="margin:0;">Anda dapat menambahkan beberapa pemancing (lama maupun baru) ke daftar draft sekaligus sebelum menekan tombol Simpan di bawah.</span>
               <button type="button" id="dnc-btn-tambah-draft-sesi" class="dnc-tombol dnc-tombol-aksen dnc-tombol-kecil" ${sisaSlot === 0 ? 'disabled' : ''}>
                 <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-plus"></use></svg>
                 <span>Tambah ke Daftar Draft</span>
@@ -5022,21 +4941,70 @@ function bukaModalPesertaSesiM3(sesiKe) {
 
         const btnSimpan = $('dnc-btn-simpan-modal');
         if (btnSimpan) {
-          btnSimpan.textContent = draftList.length > 0
-            ? `Simpan ${draftList.length} Peserta & Buat Tagihan`
-            : 'Simpan Peserta & Buat Tagihan';
+          if (modeMulaiSesi) {
+            if (draftList.length > 0) {
+              btnSimpan.textContent = `Simpan ${draftList.length} Peserta & Mulai ${sesiKe}`;
+            } else if (pesertaTersimpan.length > 0) {
+              btnSimpan.textContent = `Mulai ${sesiKe} (${pesertaTersimpan.length} Peserta)`;
+            } else {
+              btnSimpan.textContent = `Simpan Peserta & Mulai ${sesiKe}`;
+            }
+          } else {
+            btnSimpan.textContent = draftList.length > 0
+              ? `Simpan ${draftList.length} Peserta & Buat Tagihan`
+              : 'Simpan Peserta & Buat Tagihan';
+          }
         }
       };
 
       const tambahDraftDariInput = (wajibError = true) => {
-        const pmcId = wadah.querySelector('#dnc-modal-sesi-pmc')?.value || '';
         const kode = normalisasiKodeLapakPicker(lapakDipilih || wadah.querySelector('#dnc-modal-sesi-lapak')?.value || '');
         const biayaVal = Math.max(0, Number(wadah.querySelector('#dnc-modal-sesi-biaya')?.value || 0));
+        const petaTerisi = lapakTerisiUntukSesiM3(sesiKe);
+
+        if (modeInputPmc === 'baru') {
+          const namaBaru = String(wadah.querySelector('#dnc-modal-sesi-nama-baru')?.value || '').trim();
+          const hpBaru = String(wadah.querySelector('#dnc-modal-sesi-hp-baru')?.value || '').trim();
+          const komBaru = String(wadah.querySelector('#dnc-modal-sesi-komunitas-baru')?.value || '').trim();
+          if (!namaBaru || !kode) {
+            if (wajibError) tampilkanToast('Isi nama pemancing baru dan klik nomor lapak (01–60) yang tersedia terlebih dahulu.', 'info');
+            return false;
+          }
+          if (petaTerisi.has(kode) || draftList.some(d => d.nomorLapak === kode)) {
+            if (wajibError) tampilkanToast(`Lapak ${kode} sudah digunakan pada ${sesiKe}. Pilih lapak lain.`, 'error');
+            return false;
+          }
+          if (petaTerisi.size + draftList.length >= 60) {
+            if (wajibError) tampilkanToast(`Kapasitas maksimal 60 lapak pada ${sesiKe} sudah penuh.`, 'error');
+            return false;
+          }
+          const blok = deteksiBlokLapak({ nomorLapak: kode }) || 'Lapak A';
+          draftList.push({
+            isPemancingBaru: true,
+            pemancingId: '',
+            namaPemancing: namaBaru,
+            nomorHp: hpBaru,
+            komunitas: komBaru,
+            nomorLapak: kode,
+            blokLapak: blok,
+            nominalBiaya: biayaVal
+          });
+          lapakDipilih = '';
+          const inpNama = wadah.querySelector('#dnc-modal-sesi-nama-baru');
+          const inpHp = wadah.querySelector('#dnc-modal-sesi-hp-baru');
+          const inpKom = wadah.querySelector('#dnc-modal-sesi-komunitas-baru');
+          if (inpNama) inpNama.value = '';
+          if (inpHp) inpHp.value = '';
+          if (inpKom) inpKom.value = '';
+          renderIsiModal();
+          return true;
+        }
+
+        const pmcId = wadah.querySelector('#dnc-modal-sesi-pmc')?.value || '';
         if (!pmcId || !kode) {
           if (wajibError) tampilkanToast('Pilih pemancing dan klik nomor lapak (01–60) yang tersedia terlebih dahulu.', 'info');
           return false;
         }
-        const petaTerisi = lapakTerisiUntukSesiM3(sesiKe);
         if (petaTerisi.has(kode) || draftList.some(d => d.nomorLapak === kode)) {
           if (wajibError) tampilkanToast(`Lapak ${kode} sudah digunakan pada ${sesiKe}. Pilih lapak lain.`, 'error');
           return false;
@@ -5049,8 +5017,11 @@ function bukaModalPesertaSesiM3(sesiKe) {
         if (!pmc) return false;
         const blok = deteksiBlokLapak({ nomorLapak: kode }) || 'Lapak A';
         draftList.push({
+          isPemancingBaru: false,
           pemancingId: pmc.id,
           namaPemancing: pmc.namaPemancing,
+          nomorHp: pmc.nomorHp || '',
+          komunitas: pmc.komunitas || '',
           nomorLapak: kode,
           blokLapak: blok,
           nominalBiaya: biayaVal
@@ -5062,7 +5033,25 @@ function bukaModalPesertaSesiM3(sesiKe) {
         return true;
       };
 
-      wadah.addEventListener('click', async ev => {
+      if (wadah._dncSesiClickHandler) {
+        wadah.removeEventListener('click', wadah._dncSesiClickHandler);
+      }
+      wadah._dncSesiClickHandler = async ev => {
+        const btnMode = ev.target.closest('[data-sesi-mode-pmc]');
+        if (btnMode && !btnMode.disabled) {
+          modeInputPmc = btnMode.dataset.sesiModePmc === 'baru' ? 'baru' : 'lama';
+          renderIsiModal();
+          return;
+        }
+        const btnMulaiLangsung = ev.target.closest('#dnc-btn-mulai-tanpa-tambah');
+        if (btnMulaiLangsung) {
+          bukaKunciAudioTimer();
+          await denganLoading(btnMulaiLangsung, 'Memulai...', async () => {
+            await aksiMulaiSesi(sesiKe);
+            tutupModalFormDnc();
+          });
+          return;
+        }
         const chip = ev.target.closest('[data-sesi-lapak]');
         if (chip && !chip.disabled) {
           lapakDipilih = chip.dataset.sesiLapak || '';
@@ -5090,18 +5079,29 @@ function bukaModalPesertaSesiM3(sesiKe) {
             renderIsiModal();
           });
         }
-      });
+      };
+      wadah.addEventListener('click', wadah._dncSesiClickHandler);
 
       wadah._dncTambahDraftPending = () => tambahDraftDariInput(false);
       renderIsiModal();
     },
     onSubmit: async () => {
+      if (modeMulaiSesi) bukaKunciAudioTimer();
       const wadah = $('dnc-modal-fields');
       if (draftList.length === 0 && typeof wadah?._dncTambahDraftPending === 'function') {
         wadah._dncTambahDraftPending();
       }
+      const pesertaSudahAda = pendaftaranAktifUntukSesiM3(sesiKe);
       if (draftList.length === 0) {
-        throw new Error('Tambahkan minimal 1 pemancing beserta nomor lapak (01–60) ke daftar draft terlebih dahulu.');
+        if (modeMulaiSesi && pesertaSudahAda.length > 0) {
+          await aksiMulaiSesi(sesiKe);
+          return;
+        }
+        throw new Error(
+          modeMulaiSesi
+            ? 'Tambahkan minimal 1 pemancing beserta nomor lapak (01–60), atau klik "Mulai Timer Tanpa Tambah Peserta".'
+            : 'Tambahkan minimal 1 pemancing beserta nomor lapak (01–60) ke daftar draft terlebih dahulu.'
+        );
       }
 
       const daftarTerbaru = await dbList(COLLECTIONS.PENDAFTARAN, { whereEq: { lombaId: lomba.id }, limit: 250 });
@@ -5118,12 +5118,23 @@ function bukaModalPesertaSesiM3(sesiKe) {
 
       const pencatat = penggunaAktif?.namaLengkap || penggunaAktif?.role || 'Panitia';
       const tglDefault = lomba.tanggalLomba || hariIniIso();
+      let jumlahPemancingBaru = 0;
+
       for (const item of draftList) {
+        let pmcIdFinal = item.pemancingId;
+        let namaFinal = item.namaPemancing;
+        if (item.isPemancingBaru) {
+          const jmlSebelum = stateMemori.pemancing.length;
+          const pmcSaved = await simpanAtauTemukanPemancingBaruM3(item);
+          pmcIdFinal = pmcSaved.id;
+          namaFinal = pmcSaved.namaPemancing;
+          if (stateMemori.pemancing.length > jmlSebelum) jumlahPemancingBaru += 1;
+        }
         await dbCreate(COLLECTIONS.PENDAFTARAN, {
           lombaId: lomba.id,
           namaLombaSnapshot: lomba.namaLomba,
-          pemancingId: item.pemancingId,
-          namaPemancingSnapshot: item.namaPemancing,
+          pemancingId: pmcIdFinal,
+          namaPemancingSnapshot: namaFinal,
           blokLapak: item.blokLapak,
           nomorLapak: item.nomorLapak,
           sesiDiikuti: sesiKe,
@@ -5136,9 +5147,17 @@ function bukaModalPesertaSesiM3(sesiKe) {
         });
       }
 
-      tandaiSemuaKotor('DNC-M1', 'DNC-M5');
-      await muatDetailLombaM3(lomba.id);
-      tampilkanToast(`${draftList.length} pemancing berhasil didata pada ${sesiKe}. Tagihan Belum Lunas otomatis tersedia di menu Lomba & Kantin.`);
+      tandaiSemuaKotor('DNC-M1', 'DNC-M2', 'DNC-M4', 'DNC-M5');
+      isiSelectPemancingM3();
+
+      const infoBaru = jumlahPemancingBaru > 0 ? ` (${jumlahPemancingBaru} pemancing baru tersimpan)` : '';
+      if (modeMulaiSesi) {
+        await aksiMulaiSesi(sesiKe);
+        tampilkanToast(`${draftList.length} pemancing didata${infoBaru} & ${sesiKe} dimulai! Tagihan Belum Lunas otomatis masuk ke menu Lomba & Kantin.`);
+      } else {
+        await muatDetailLombaM3(lomba.id);
+        tampilkanToast(`${draftList.length} pemancing berhasil didata pada ${sesiKe}${infoBaru}. Tagihan Belum Lunas otomatis tersedia di menu Lomba & Kantin.`);
+      }
     }
   });
 }
@@ -7117,8 +7136,12 @@ function renderTabelPendaftaran() {
 
 function bukaFormPendaftaran(existing = null) {
   if (existing && !wajibAdminOwner('mengubah data pendaftaran lomba')) return;
-  if (stateMemori.jadwal.length === 0 || stateMemori.pemancing.length === 0) {
-    tampilkanToast('Tambahkan jadwal lomba dan data pemancing terlebih dahulu di menu Pemancing & Jadwal.', 'info');
+  if (stateMemori.jadwal.length === 0) {
+    tampilkanToast('Tambahkan jadwal lomba terlebih dahulu di menu Jadwal Lomba.', 'info');
+    return;
+  }
+  if (stateMemori.pemancing.length === 0) {
+    tampilkanToast('Belum ada data pemancing. Daftarkan pemancing baru saat Mulai Sesi atau tombol Data Pemancing di menu Lomba & Juara.', 'info');
     return;
   }
   const isEdit = Boolean(existing);
@@ -7791,14 +7814,14 @@ function bukaFormPengguna(existing = null) {
     ? [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: existing.namaLengkap || '' },
         { name: 'email', label: 'Email Pengguna', type: 'email', required: true, readOnly: true, value: existing.email || '', help: 'Email akun login tidak dapat diubah dari sini. Gunakan tombol Reset Pass jika pengguna lupa password.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Jadwal Lomba, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: Boolean(existing.statusAktif) }
       ]
     : [
         { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', required: true, value: '', placeholder: 'Contoh: Petugas Kantin 1' },
         { name: 'email', label: 'Email Login', type: 'email', required: true, value: '', placeholder: 'nama@kolamanda.com' },
         { name: 'password', label: 'Password Login', type: 'password', required: true, value: '', placeholder: 'Minimal 6 karakter', help: 'Akun login Firebase Authentication akan dibuat otomatis tanpa perlu menyalin UID.' },
-        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Pemancing & Jadwal, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
+        { name: 'role', label: 'Role', type: 'select', required: true, value: roleAwal, options: ROLE_VALID_LIST, help: 'Admin: akses penuh. Admin Keuangan: Dashboard & Keuangan/Kantin. Panitia: Jadwal Lomba, Timbang & Juara, serta lihat Event & Poin Tahunan. Petugas Kantin: khusus Kasir Kantin & Produk/Stok.' },
         { name: 'statusAktif', label: 'Status Akun Aktif', type: 'checkbox', value: true }
       ];
 
@@ -7961,9 +7984,10 @@ function pasangEventListenerDnc() {
 
     if (act === 'edit-jadwal') bukaFormJadwal(stateMemori.jadwal.find(j => j.id === id));
     else if (act === 'hapus-jadwal') hapusJadwalLomba(id);
-    else if (act === 'edit-pemancing') bukaFormPemancing(stateMemori.pemancing.find(p => p.id === id));
-    else if (act === 'hapus-pemancing') hapusPemancing(id);
-    else if (act === 'mulai-sesi') denganLoading(btn, '...', () => aksiMulaiSesi(btn.dataset.sesi));
+    else if (act === 'mulai-sesi') {
+      if (apakahBolehDataPesertaSesi()) bukaModalPesertaSesiM3(btn.dataset.sesi, { modeMulaiSesi: true });
+      else denganLoading(btn, '...', () => aksiMulaiSesi(btn.dataset.sesi));
+    }
     else if (act === 'jeda-sesi') denganLoading(btn, '...', () => aksiJedaSesi(btn.dataset.sesi));
     else if (act === 'lanjut-sesi') denganLoading(btn, '...', () => aksiLanjutSesi(btn.dataset.sesi));
     else if (act === 'reset-sesi') denganLoading(btn, '...', () => aksiResetSesi(btn.dataset.sesi));
@@ -8062,62 +8086,54 @@ function pasangEventListenerDnc() {
   // Tombol Menu M1
   $('dnc-btn-refresh-m1').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m1'), 'Memuat...', () => muatDataM1(true)));
 
-  // Tombol & Filter Menu M2
+  // Tombol & Filter Menu M2 (Jadwal Lomba)
   $('dnc-btn-tambah-jadwal').addEventListener('click', () => bukaFormJadwal());
   $('dnc-btn-refresh-jadwal').addEventListener('click', () => denganLoading($('dnc-btn-refresh-jadwal'), 'Memuat...', () => muatDataM2(true)));
-  $('dnc-btn-tambah-pemancing').addEventListener('click', () => bukaFormPemancing());
-  $('dnc-btn-refresh-pemancing').addEventListener('click', () => denganLoading($('dnc-btn-refresh-pemancing'), 'Memuat...', () => muatDataM2(true)));
   $('dnc-cari-jadwal').addEventListener('input', debounce(renderTabelJadwal));
   $('dnc-filter-jenis-lomba').addEventListener('change', renderTabelJadwal);
   $('dnc-filter-sesi-lomba')?.addEventListener('change', renderTabelJadwal);
   $('dnc-filter-tahun-lomba').addEventListener('change', renderTabelJadwal);
   $('dnc-filter-status-lomba').addEventListener('change', renderTabelJadwal);
-  $('dnc-cari-pemancing').addEventListener('input', debounce(renderTabelPemancing));
 
-  // Multi-Select & Hapus Massal (DNC-M2, khusus Admin)
-  ['jadwal', 'pemancing'].forEach(tipe => {
-    const setPilih = () => (tipe === 'jadwal' ? stateMemori.terpilihJadwal : stateMemori.terpilihPemancing);
-    $(`dnc-check-all-${tipe}`)?.addEventListener('change', e => {
-      if (!apakahAdminOwner()) {
-        e.target.checked = false;
-        return;
-      }
-      const centang = e.target.checked;
-      const tbody = $(`dnc-tabel-${tipe}`);
-      if (!tbody) return;
-      tbody.querySelectorAll(`input.dnc-check-pilih[data-bulk-tipe="${tipe}"]`).forEach(cb => {
-        cb.checked = centang;
-        const id = cb.dataset.id;
-        if (centang) setPilih().add(id);
-        else setPilih().delete(id);
-        cb.closest('tr')?.classList.toggle('dnc-baris-terpilih', centang);
-      });
-      perbaruiBilahMassalM2(tipe);
-    });
-
-    $(`dnc-tabel-${tipe}`)?.addEventListener('change', e => {
-      const cb = e.target.closest(`input.dnc-check-pilih[data-bulk-tipe="${tipe}"]`);
-      if (!cb) return;
-      if (!apakahAdminOwner()) {
-        cb.checked = false;
-        return;
-      }
+  // Multi-Select & Hapus Massal Jadwal (DNC-M2, khusus Admin)
+  $('dnc-check-all-jadwal')?.addEventListener('change', e => {
+    if (!apakahAdminOwner()) {
+      e.target.checked = false;
+      return;
+    }
+    const centang = e.target.checked;
+    const tbody = $('dnc-tabel-jadwal');
+    if (!tbody) return;
+    tbody.querySelectorAll('input.dnc-check-pilih[data-bulk-tipe="jadwal"]').forEach(cb => {
+      cb.checked = centang;
       const id = cb.dataset.id;
-      if (cb.checked) setPilih().add(id);
-      else setPilih().delete(id);
-      cb.closest('tr')?.classList.toggle('dnc-baris-terpilih', cb.checked);
-      perbaruiBilahMassalM2(tipe);
+      if (centang) stateMemori.terpilihJadwal.add(id);
+      else stateMemori.terpilihJadwal.delete(id);
+      cb.closest('tr')?.classList.toggle('dnc-baris-terpilih', centang);
     });
+    perbaruiBilahMassalM2('jadwal');
+  });
 
-    $(`dnc-btn-batal-pilih-${tipe}`)?.addEventListener('click', () => {
-      setPilih().clear();
-      if (tipe === 'jadwal') renderTabelJadwal();
-      else renderTabelPemancing();
-    });
+  $('dnc-tabel-jadwal')?.addEventListener('change', e => {
+    const cb = e.target.closest('input.dnc-check-pilih[data-bulk-tipe="jadwal"]');
+    if (!cb) return;
+    if (!apakahAdminOwner()) {
+      cb.checked = false;
+      return;
+    }
+    const id = cb.dataset.id;
+    if (cb.checked) stateMemori.terpilihJadwal.add(id);
+    else stateMemori.terpilihJadwal.delete(id);
+    cb.closest('tr')?.classList.toggle('dnc-baris-terpilih', cb.checked);
+    perbaruiBilahMassalM2('jadwal');
+  });
+
+  $('dnc-btn-batal-pilih-jadwal')?.addEventListener('click', () => {
+    stateMemori.terpilihJadwal.clear();
+    renderTabelJadwal();
   });
 
   $('dnc-btn-hapus-massal-jadwal')?.addEventListener('click', hapusMassalJadwalLomba);
-  $('dnc-btn-hapus-massal-pemancing')?.addEventListener('click', hapusMassalPemancing);
 
   // Tombol, Form & Filter Menu M3
   $('dnc-btn-refresh-m3').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m3'), 'Memuat...', () => muatDataM3(true)));

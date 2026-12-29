@@ -3454,6 +3454,200 @@ svg.dnc-ikon-besar {
   white-space: nowrap;
 }
 
+/* --- Distribusi Otomatis Biaya Lomba, Saldo Empang & Hadiah Sesi (DNC-M5 & DNC-M4) --- */
+.dnc-distribusi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dnc-distribusi-kartu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 3px solid var(--primary);
+}
+
+.dnc-distribusi-kartu.empang {
+  border-top-color: var(--success);
+  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 45%);
+}
+
+.dnc-distribusi-kartu.hadiah {
+  border-top-color: var(--primary);
+  background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 45%);
+}
+
+.dnc-distribusi-kartu.tahunan {
+  border-top-color: var(--accent);
+  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 45%);
+}
+
+.dnc-distribusi-kartu-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dnc-distribusi-kartu-nilai {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.dnc-distribusi-kartu-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.dnc-distribusi-badge-empang,
+.dnc-distribusi-badge-hadiah,
+.dnc-distribusi-badge-tahunan {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dnc-distribusi-badge-empang {
+  background: var(--success-soft);
+  color: #166534;
+  border: 1px solid #BBF7D0;
+}
+
+.dnc-distribusi-badge-hadiah {
+  background: var(--primary-soft);
+  color: var(--secondary);
+  border: 1px solid #BFDBFE;
+}
+
+.dnc-distribusi-badge-tahunan {
+  background: var(--warning-soft);
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.dnc-distribusi-preview-box {
+  background: #F8FAFC;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.dnc-distribusi-preview-judul {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dnc-distribusi-preview-baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.dnc-distribusi-preview-baris:first-of-type {
+  border-top: none;
+}
+
+.dnc-distribusi-preview-nominal {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.dnc-distribusi-preview-catatan {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.dnc-hadiah-realita-dana-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+  border: 1px solid #FCD34D;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dnc-hadiah-realita-dana-box.dnc-disembunyikan {
+  display: none;
+}
+
+.dnc-hadiah-realita-dana-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: #78350F;
+}
+
+.dnc-hadiah-realita-dana-info strong {
+  color: #451A03;
+  font-size: 14px;
+}
+
+.dnc-hadiah-realita-dana-nilai {
+  font-size: 18px;
+  font-weight: 800;
+  color: #92400E;
+  font-variant-numeric: tabular-nums;
+  background: #FFFFFF;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #F59E0B;
+  white-space: nowrap;
+}
+
+.dnc-rekap-hadiah-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
 /* --- Cetak Laporan --- */
 .dnc-judul-cetak {
   display: none;
@@ -4252,6 +4446,38 @@ svg.dnc-ikon-besar {
 
   .dnc-sesi-peserta-aksi .dnc-tombol,
   .dnc-sesi-form-aksi .dnc-tombol {
+    min-height: 44px;
+  }
+
+  /* Distribusi Saldo Empang & Hadiah Sesi di HP */
+  .dnc-distribusi-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .dnc-distribusi-kartu-nilai {
+    font-size: 19px;
+  }
+
+  .dnc-distribusi-preview-baris {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .dnc-hadiah-realita-dana-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dnc-hadiah-realita-dana-nilai {
+    width: 100%;
+    text-align: center;
+  }
+
+  .dnc-rekap-hadiah-toolbar .dnc-input,
+  .dnc-rekap-hadiah-toolbar .dnc-select {
+    width: 100%;
     min-height: 44px;
   }
 

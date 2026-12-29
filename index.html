@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229c">
+  <link rel="stylesheet" href="./style.css?v=20261229d">
 </head>
 <body>
 
@@ -1335,6 +1335,20 @@
 
               <div id="dnc-hadiah-info-realita" class="dnc-hadiah-realita-box dnc-disembunyikan" role="status" aria-live="polite"></div>
 
+              <div id="dnc-hadiah-info-realita-dana" class="dnc-hadiah-realita-dana-box dnc-disembunyikan" role="status" aria-live="polite">
+                <div class="dnc-hadiah-realita-dana-info">
+                  <strong>Dana Hadiah Tahunan Realita (Event Khusus Lunas — Rp 20.000/Peserta)</strong>
+                  <span id="dnc-hadiah-realita-dana-sub">Menghitung setoran Event Khusus yang sudah lunas di menu Keuangan...</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="dnc-hadiah-realita-dana-nilai" class="dnc-hadiah-realita-dana-nilai">Rp 0</span>
+                  <button type="button" id="dnc-btn-terapkan-dana-realita" class="dnc-tombol dnc-tombol-aksen dnc-tombol-kecil" title="Terapkan jumlah event dan rata-rata lapak lunas aktual dari setoran Event Khusus">
+                    <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-refresh"></use></svg>
+                    <span>Pakai Dana Realita</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="dnc-hadiah-kontrol-bar">
                 <span class="dnc-hadiah-badge-kunci">
                   <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-check"></use></svg>
@@ -1446,6 +1460,33 @@
 
           <!-- Sub-Tab Pendaftaran / Biaya Lomba -->
           <div id="panel-m5-pendaftaran" class="dnc-tab-panel aktif" data-tab-group="m5">
+            <div class="dnc-distribusi-grid" aria-label="Ringkasan Distribusi Otomatis Biaya Lomba">
+              <div class="dnc-distribusi-kartu empang">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Total Saldo Empang</span>
+                  <span class="dnc-distribusi-badge-empang">Pemasukan Empang</span>
+                </div>
+                <div id="dnc-dist-total-empang" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-dist-sub-empang" class="dnc-distribusi-kartu-sub">Akumulasi alokasi empang dari biaya lomba lunas</div>
+              </div>
+              <div class="dnc-distribusi-kartu hadiah">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Total Hadiah Sesi</span>
+                  <span class="dnc-distribusi-badge-hadiah">Per Tanggal &amp; Sesi</span>
+                </div>
+                <div id="dnc-dist-total-hadiah-sesi" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-dist-sub-hadiah-sesi" class="dnc-distribusi-kartu-sub">Akumulasi dana hadiah seluruh sesi lunas</div>
+              </div>
+              <div class="dnc-distribusi-kartu tahunan">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Dana Hadiah Tahunan</span>
+                  <span class="dnc-distribusi-badge-tahunan">Event Khusus</span>
+                </div>
+                <div id="dnc-dist-total-tahunan" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-dist-sub-tahunan" class="dnc-distribusi-kartu-sub">Rp 20.000/peserta Event Khusus lunas &rarr; M4 Hadiah Tahunan</div>
+              </div>
+            </div>
+
             <div id="dnc-kartu-tagihan-pendaftaran" class="dnc-kartu dnc-tagihan-daftar-box" style="margin-bottom:16px;">
               <div class="dnc-kartu-header dnc-tagihan-daftar-header">
                 <div>
@@ -1483,11 +1524,53 @@
               </div>
             </div>
 
+            <div id="dnc-kartu-rekap-hadiah-sesi" class="dnc-kartu" style="margin-bottom:16px;">
+              <div class="dnc-kartu-header">
+                <div>
+                  <h2 class="dnc-kartu-judul">Rekap Distribusi Saldo Empang &amp; Hadiah Sesi (Per Tanggal &amp; Sesi)</h2>
+                  <p class="dnc-kartu-sub">Pembagian otomatis biaya lomba yang sudah lunas ke Saldo Empang, Hadiah Sesi masing-masing tanggal/sesi, serta Dana Hadiah Tahunan khusus Event Khusus.</p>
+                </div>
+              </div>
+              <div class="dnc-rekap-hadiah-toolbar dnc-tidak-cetak">
+                <div class="dnc-filter-grup">
+                  <input type="date" id="dnc-filter-rekap-hadiah-tanggal" class="dnc-input dnc-filter-tanggal" aria-label="Filter tanggal rekap hadiah sesi">
+                  <select id="dnc-filter-rekap-hadiah-sesi" class="dnc-select dnc-filter-select" aria-label="Filter sesi rekap hadiah">
+                    <option value="">Semua Sesi</option>
+                    <option value="Sesi 1">Sesi 1</option>
+                    <option value="Sesi 2">Sesi 2</option>
+                    <option value="Sesi 3">Sesi 3</option>
+                    <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam</option>
+                    <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam</option>
+                  </select>
+                </div>
+                <button type="button" id="dnc-btn-reset-rekap-hadiah" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil">Reset Filter</button>
+              </div>
+              <div class="dnc-pembungkus-tabel">
+                <table class="dnc-tabel">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Lomba &amp; Jenis</th>
+                      <th>Sesi / Kelompok Hadiah</th>
+                      <th>Peserta Lunas</th>
+                      <th>Saldo Empang</th>
+                      <th>Hadiah Sesi</th>
+                      <th>Hadiah Tahunan</th>
+                      <th>Total Lunas</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dnc-tabel-rekap-hadiah-sesi">
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada biaya lomba yang lunas.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             <div class="dnc-kartu">
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Daftar &amp; Riwayat Pendaftaran Biaya Lomba</h2>
-                  <p class="dnc-kartu-sub">Seluruh catatan biaya pendaftaran lomba (Lunas &amp; Belum Lunas) beserta nomor lapak dan sesi yang diikuti.</p>
+                  <p class="dnc-kartu-sub">Seluruh catatan biaya pendaftaran lomba (Lunas &amp; Belum Lunas) beserta nomor lapak, sesi, dan rincian alokasi dana otomatis.</p>
                 </div>
               </div>
               <div class="dnc-toolbar">
@@ -1519,13 +1602,14 @@
                       <th>Pemancing</th>
                       <th>Lapak / Sesi</th>
                       <th>Biaya</th>
+                      <th>Alokasi Dana</th>
                       <th>Metode</th>
                       <th>Status</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-pendaftaran">
-                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="9" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1784,6 +1868,33 @@
               </div>
             </div>
 
+            <div class="dnc-distribusi-grid" aria-label="Rincian Alokasi Pemasukan Biaya Lomba (Filter)">
+              <div class="dnc-distribusi-kartu empang">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Saldo Empang (Filter)</span>
+                  <span class="dnc-distribusi-badge-empang">Kas Empang</span>
+                </div>
+                <div id="dnc-arus-dist-empang" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-arus-dist-empang-sub" class="dnc-distribusi-kartu-sub">Pemasukan bersih bagian empang sesuai filter</div>
+              </div>
+              <div class="dnc-distribusi-kartu hadiah">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Hadiah Sesi (Filter)</span>
+                  <span class="dnc-distribusi-badge-hadiah">Pos Hadiah</span>
+                </div>
+                <div id="dnc-arus-dist-hadiah" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-arus-dist-hadiah-sub" class="dnc-distribusi-kartu-sub">Akumulasi dana hadiah sesi sesuai filter</div>
+              </div>
+              <div class="dnc-distribusi-kartu tahunan">
+                <div class="dnc-distribusi-kartu-label">
+                  <span>Hadiah Tahunan (Filter)</span>
+                  <span class="dnc-distribusi-badge-tahunan">Event Khusus</span>
+                </div>
+                <div id="dnc-arus-dist-tahunan" class="dnc-distribusi-kartu-nilai">Rp 0</div>
+                <div id="dnc-arus-dist-tahunan-sub" class="dnc-distribusi-kartu-sub">Setoran Rp 20.000 Event Khusus sesuai filter</div>
+              </div>
+            </div>
+
             <div class="dnc-kartu">
               <div class="dnc-toolbar dnc-tidak-cetak">
                 <div class="dnc-filter-grup">
@@ -1796,7 +1907,10 @@
                   </select>
                   <select id="dnc-filter-arus-sumber" class="dnc-select dnc-filter-select">
                     <option value="">Semua Sumber</option>
-                    <option value="Biaya Lomba">Biaya Lomba</option>
+                    <option value="Saldo Empang">Saldo Empang</option>
+                    <option value="Hadiah Sesi">Hadiah Sesi</option>
+                    <option value="Hadiah Tahunan (Event Khusus)">Hadiah Tahunan (Event Khusus)</option>
+                    <option value="Biaya Lomba">Biaya Lomba (Lama)</option>
                     <option value="Penjualan Kantin">Penjualan Kantin</option>
                     <option value="Operasional Kantin">Operasional Kantin</option>
                     <option value="Operasional Kolam">Operasional Kolam</option>
@@ -2065,6 +2179,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261229c"></script>
+  <script type="module" src="./app.js?v=20261229d"></script>
 </body>
 </html>

@@ -28,11 +28,21 @@ const COLLECTIONS = {
   PENGATURAN: 'pengaturan_sistem'
 };
 
+const ALIAS_NAMA_SESI = {
+  'Sesi Mingguan 4 Jam': 'Sesi Mingguan Malam 4 Jam'
+};
+
+const SESI_MINGGUAN_TERPISAH = new Set([
+  'Sesi Mingguan Malam 4 Jam',
+  'Sesi Mingguan Siang 3 Jam'
+]);
+
 const STRUKTUR_SESI_STANDAR = [
   { sesiKe: 'Sesi 1', kategoriList: ['SS', 'Induk Bintang', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi1Menit', durasiDefaultMenit: 180 },
   { sesiKe: 'Sesi 2', kategoriList: ['SS'], kunciDurasi: 'defaultDurasiSesi2Menit', durasiDefaultMenit: 120 },
   { sesiKe: 'Sesi 3', kategoriList: ['Induk Bintang', 'SS'], kunciDurasi: 'defaultDurasiSesi3Menit', durasiDefaultMenit: 120 },
-  { sesiKe: 'Sesi Mingguan 4 Jam', kategoriList: ['Induk C1', 'Induk C2', 'SS', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi4Menit', durasiDefaultMenit: 240 }
+  { sesiKe: 'Sesi Mingguan Malam 4 Jam', kategoriList: ['Induk C1', 'Induk C2', 'SS', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi4Menit', durasiDefaultMenit: 240 },
+  { sesiKe: 'Sesi Mingguan Siang 3 Jam', kategoriList: ['Induk C1', 'Induk C2', 'SS', 'Induk Ekstra'], kunciDurasi: 'defaultDurasiSesi5Menit', durasiDefaultMenit: 180 }
 ];
 
 const ATURAN_JENDELA_SESI = {
@@ -48,11 +58,17 @@ const ATURAN_JENDELA_SESI = {
     'Induk Bintang': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi 3' },
     'SS': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi 3' }
   },
-  'Sesi Mingguan 4 Jam': {
-    'Induk C1': { durasiMenit: 120, modeJendela: 'awal', label: '2 jam pertama Sesi Mingguan 4 Jam' },
-    'Induk C2': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan 4 Jam' },
-    'SS': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan 4 Jam' },
-    'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi Mingguan 4 Jam' }
+  'Sesi Mingguan Malam 4 Jam': {
+    'Induk C1': { durasiMenit: 120, modeJendela: 'awal', label: '2 jam pertama Sesi Mingguan Malam 4 Jam' },
+    'Induk C2': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan Malam 4 Jam' },
+    'SS': { durasiMenit: 120, modeJendela: 'akhir', label: '2 jam terakhir Sesi Mingguan Malam 4 Jam' },
+    'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi Mingguan Malam 4 Jam' }
+  },
+  'Sesi Mingguan Siang 3 Jam': {
+    'Induk C1': { durasiMenit: 90, modeJendela: 'awal', label: '1,5 jam pertama Sesi Mingguan Siang 3 Jam' },
+    'Induk C2': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi Mingguan Siang 3 Jam' },
+    'SS': { durasiMenit: 90, modeJendela: 'akhir', label: '1,5 jam terakhir Sesi Mingguan Siang 3 Jam' },
+    'Induk Ekstra': { durasiMenit: 60, modeJendela: 'akhir', label: '1 jam terakhir Sesi Mingguan Siang 3 Jam' }
   }
 };
 
@@ -377,6 +393,7 @@ function dapatkanPengaturanDefault() {
     defaultDurasiSesi2Menit: 120,
     defaultDurasiSesi3Menit: 120,
     defaultDurasiSesi4Menit: 240,
+    defaultDurasiSesi5Menit: 180,
     defaultPoinInduk1: 5,
     defaultPoinInduk2: 4,
     defaultPoinInduk3: 3,
@@ -533,22 +550,61 @@ function kodeOtomatis(daftar, field, prefix) {
   return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
 }
 
+function normalisasiNamaSesi(namaSesi) {
+  const raw = String(namaSesi || '').trim();
+  if (!raw) return '';
+  return ALIAS_NAMA_SESI[raw] || raw;
+}
+
+function normalisasiDaftarSesiTeks(sesiDiikuti) {
+  const hasil = [];
+  const sudah = new Set();
+  for (const bagian of String(sesiDiikuti || '').split(',')) {
+    const norm = normalisasiNamaSesi(bagian);
+    if (norm && !sudah.has(norm)) {
+      sudah.add(norm);
+      hasil.push(norm);
+    }
+  }
+  return hasil.join(', ');
+}
+
+function apakahSesiMingguanTerpisah(sesiKe) {
+  return SESI_MINGGUAN_TERPISAH.has(normalisasiNamaSesi(sesiKe));
+}
+
+function normalisasiDokumenSesiLama(namaKoleksi, doc) {
+  if (!doc || typeof doc !== 'object') return doc;
+  if (namaKoleksi === COLLECTIONS.JADWAL && doc.sesiLomba) {
+    const norm = normalisasiNamaSesi(doc.sesiLomba);
+    if (norm !== doc.sesiLomba) return { ...doc, sesiLomba: norm };
+  } else if ((namaKoleksi === COLLECTIONS.SESI_KATEGORI || namaKoleksi === COLLECTIONS.TANGKAPAN) && doc.sesiKe) {
+    const norm = normalisasiNamaSesi(doc.sesiKe);
+    if (norm !== doc.sesiKe) return { ...doc, sesiKe: norm };
+  } else if (namaKoleksi === COLLECTIONS.PENDAFTARAN && doc.sesiDiikuti) {
+    const norm = normalisasiDaftarSesiTeks(doc.sesiDiikuti);
+    if (norm !== doc.sesiDiikuti) return { ...doc, sesiDiikuti: norm };
+  }
+  return doc;
+}
+
 function kategoriTersediaUntukSesi(sesiKe) {
-  const found = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiKe);
+  const sesiNorm = normalisasiNamaSesi(sesiKe);
+  const found = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiNorm);
   return found ? found.kategoriList : ['SS'];
 }
 
 function dapatkanStrukturSesiLomba(lomba) {
-  const sesiTarget = String(lomba?.sesiLomba || '').trim();
+  const sesiTarget = normalisasiNamaSesi(lomba?.sesiLomba);
   if (sesiTarget) {
     const cocok = STRUKTUR_SESI_STANDAR.find(s => s.sesiKe === sesiTarget);
     if (cocok) return [cocok];
   }
-  return STRUKTUR_SESI_STANDAR.filter(s => s.sesiKe !== 'Sesi Mingguan 4 Jam');
+  return STRUKTUR_SESI_STANDAR.filter(s => !apakahSesiMingguanTerpisah(s.sesiKe));
 }
 
 function dapatkanLabelSesiLomba(lomba) {
-  const sesiTarget = String(lomba?.sesiLomba || '').trim();
+  const sesiTarget = normalisasiNamaSesi(lomba?.sesiLomba);
   if (sesiTarget && STRUKTUR_SESI_STANDAR.some(s => s.sesiKe === sesiTarget)) {
     return sesiTarget;
   }
@@ -556,10 +612,12 @@ function dapatkanLabelSesiLomba(lomba) {
 }
 
 function kelasBadgeSesiLomba(sesiLomba) {
-  if (sesiLomba === 'Sesi 1') return 'dnc-badge-primer';
-  if (sesiLomba === 'Sesi 2') return 'dnc-badge-peringatan';
-  if (sesiLomba === 'Sesi 3') return 'dnc-badge-sukses';
-  if (sesiLomba === 'Sesi Mingguan 4 Jam') return 'dnc-badge-info';
+  const sesiNorm = normalisasiNamaSesi(sesiLomba);
+  if (sesiNorm === 'Sesi 1') return 'dnc-badge-primer';
+  if (sesiNorm === 'Sesi 2') return 'dnc-badge-peringatan';
+  if (sesiNorm === 'Sesi 3') return 'dnc-badge-sukses';
+  if (sesiNorm === 'Sesi Mingguan Malam 4 Jam') return 'dnc-badge-ungu';
+  if (sesiNorm === 'Sesi Mingguan Siang 3 Jam') return 'dnc-badge-info';
   return 'dnc-badge-info';
 }
 
@@ -1424,6 +1482,7 @@ if (IS_PREVIEW) {
         defaultDurasiSesi2Menit: 120,
         defaultDurasiSesi3Menit: 120,
         defaultDurasiSesi4Menit: 240,
+        defaultDurasiSesi5Menit: 180,
         defaultPoinInduk1: 5,
         defaultPoinInduk2: 4,
         defaultPoinInduk3: 3
@@ -1734,7 +1793,7 @@ function buatIdAcak(prefix = 'id') {
 async function dbList(namaKoleksi, opsi = {}) {
   const maxLimit = opsi.limit || 300;
   if (IS_PREVIEW) {
-    let rows = (_memoriPreview[namaKoleksi] || []).map(x => ({ ...x }));
+    let rows = (_memoriPreview[namaKoleksi] || []).map(x => normalisasiDokumenSesiLama(namaKoleksi, { ...x }));
     if (opsi.whereEq) {
       for (const [k, v] of Object.entries(opsi.whereEq)) {
         rows = rows.filter(r => r[k] === v);
@@ -1756,7 +1815,7 @@ async function dbList(namaKoleksi, opsi = {}) {
   }
   constraints.push(fsMod.limit(maxLimit));
   const snap = await fsMod.getDocs(fsMod.query(colRef, ...constraints));
-  const rows = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+  const rows = snap.docs.map(d => normalisasiDokumenSesiLama(namaKoleksi, { ...d.data(), id: d.id }));
   if (opsi.whereEq) {
     rows.sort((a, b) => keTimestampMs(b.dibuat) - keTimestampMs(a.dibuat));
   }
@@ -1767,11 +1826,11 @@ async function dbGetById(namaKoleksi, id) {
   if (!id) return null;
   if (IS_PREVIEW) {
     const found = (_memoriPreview[namaKoleksi] || []).find(x => x.id === id);
-    return found ? { ...found } : null;
+    return found ? normalisasiDokumenSesiLama(namaKoleksi, { ...found }) : null;
   }
   const { db, fsMod } = await initFirebaseJikaProduksi();
   const snap = await fsMod.getDoc(fsMod.doc(db, namaKoleksi, id));
-  return snap.exists() ? { ...snap.data(), id: snap.id } : null;
+  return snap.exists() ? normalisasiDokumenSesiLama(namaKoleksi, { ...snap.data(), id: snap.id }) : null;
 }
 
 async function dbCreate(namaKoleksi, data, customId = null) {
@@ -2618,15 +2677,16 @@ function bukaFormJadwal(existing = null) {
         name: 'sesiLomba',
         label: 'Sesi Lomba',
         type: 'select',
-        value: existing ? (existing.sesiLomba || '') : 'Sesi 1',
+        value: existing ? normalisasiNamaSesi(existing.sesiLomba || '') : 'Sesi 1',
         options: [
           { value: 'Sesi 1', label: 'Sesi 1 (3 Jam: SS, Induk Bintang, Induk Ekstra)' },
           { value: 'Sesi 2', label: 'Sesi 2 (2 Jam: SS)' },
           { value: 'Sesi 3', label: 'Sesi 3 (2 Jam: Induk Bintang, SS)' },
-          { value: 'Sesi Mingguan 4 Jam', label: 'Sesi Mingguan 4 Jam (4 Jam: Induk C1, Induk C2, SS, Induk Ekstra)' },
+          { value: 'Sesi Mingguan Malam 4 Jam', label: 'Sesi Mingguan Malam 4 Jam (4 Jam: Induk C1, Induk C2, SS, Induk Ekstra)' },
+          { value: 'Sesi Mingguan Siang 3 Jam', label: 'Sesi Mingguan Siang 3 Jam (3 Jam: Induk C1, Induk C2, SS, Induk Ekstra)' },
           { value: '', label: 'Semua Sesi (1–3) — Paket Multi-Sesi' }
         ],
-        help: 'Pilih 1 sesi terpisah (termasuk Sesi Mingguan 4 Jam) agar biaya & timer berdiri sendiri, atau pilih Semua Sesi (1–3) untuk paket 3 sesi.'
+        help: 'Pilih 1 sesi terpisah (termasuk Sesi Mingguan Malam 4 Jam / Sesi Mingguan Siang 3 Jam) agar biaya & timer berdiri sendiri, atau pilih Semua Sesi (1–3) untuk paket 3 sesi.'
       },
       { name: 'tanggalLomba', label: 'Tanggal Pelaksanaan', type: 'date', required: true, value: existing ? existing.tanggalLomba : hariIniIso() },
       { name: 'jenisLomba', label: 'Jenis Lomba', type: 'select', required: true, value: existing ? existing.jenisLomba : 'Reguler', options: ['Reguler', 'Event Khusus'] },
@@ -2688,7 +2748,7 @@ function bukaFormJadwal(existing = null) {
       const payload = {
         kodeLomba: val.kodeLomba,
         namaLomba: val.namaLomba,
-        sesiLomba: val.sesiLomba || '',
+        sesiLomba: normalisasiNamaSesi(val.sesiLomba || ''),
         tanggalLomba: val.tanggalLomba,
         tahunPeriode,
         jenisLomba: val.jenisLomba,
@@ -2923,11 +2983,20 @@ function isiSelectLombaM3() {
 }
 
 function daftarSesiDariTeks(sesiDiikuti) {
-  return String(sesiDiikuti || '').split(',').map(s => s.trim()).filter(Boolean);
+  const hasil = [];
+  const sudah = new Set();
+  for (const s of String(sesiDiikuti || '').split(',')) {
+    const norm = normalisasiNamaSesi(s);
+    if (norm && !sudah.has(norm)) {
+      sudah.add(norm);
+      hasil.push(norm);
+    }
+  }
+  return hasil;
 }
 
 function pendaftaranAktifUntukSesiM3(sesiKe) {
-  const target = String(sesiKe || '').trim();
+  const target = normalisasiNamaSesi(sesiKe);
   if (!target) return [];
   return (stateMemori.pendaftaranM3 || [])
     .filter(r => daftarSesiDariTeks(r.sesiDiikuti).includes(target))
@@ -3294,11 +3363,12 @@ function ujiSuaraNotifikasiTimer() {
 }
 
 function dapatkanAturanJendelaKategori(sesiKe, kategori, sk) {
-  const aturanBase = ATURAN_JENDELA_SESI[sesiKe]?.[kategori] || null;
+  const sesiNorm = normalisasiNamaSesi(sesiKe);
+  const aturanBase = ATURAN_JENDELA_SESI[sesiNorm]?.[kategori] || null;
   const modeJendela = sk?.aturanModeJendela === 'awal'
     ? 'awal'
     : (aturanBase?.modeJendela === 'awal' ? 'awal' : 'akhir');
-  const pakaiDefaultBaruMingguan = sesiKe === 'Sesi Mingguan 4 Jam' && aturanBase && !sk?.aturanModeJendela;
+  const pakaiDefaultBaruMingguan = apakahSesiMingguanTerpisah(sesiNorm) && aturanBase && !sk?.aturanModeJendela;
   const menitAturan = (!pakaiDefaultBaruMingguan && Number(sk?.aturanMulaiAkhirMenit || 0) > 0)
     ? Number(sk.aturanMulaiAkhirMenit)
     : (aturanBase ? aturanBase.durasiMenit : 0);
@@ -3306,7 +3376,7 @@ function dapatkanAturanJendelaKategori(sesiKe, kategori, sk) {
   const kataArah = modeJendela === 'awal' ? 'pertama' : 'terakhir';
   const label = aturanBase && aturanBase.durasiMenit === menitAturan && (aturanBase.modeJendela || 'akhir') === modeJendela
     ? aturanBase.label
-    : `${formatLabelDurasi(menitAturan)} ${kataArah} ${sesiKe}`;
+    : `${formatLabelDurasi(menitAturan)} ${kataArah} ${sesiNorm}`;
   return { durasiMenit: menitAturan, modeJendela, label };
 }
 
@@ -4690,8 +4760,9 @@ async function hapusPesertaDariSesiM3(regId, sesiKe) {
   if (!wajibAdminOwner('menghapus pemancing terdaftar dari sesi')) return;
   const reg = (stateMemori.pendaftaranM3 || []).find(r => r.id === regId);
   if (!reg) return;
+  const sesiNormHapus = normalisasiNamaSesi(sesiKe);
   const daftarSesi = daftarSesiDariTeks(reg.sesiDiikuti);
-  const sisaSesi = daftarSesi.filter(s => s !== sesiKe);
+  const sisaSesi = daftarSesi.filter(s => s !== sesiNormHapus);
 
   if (sisaSesi.length > 0) {
     await dbUpdate(COLLECTIONS.PENDAFTARAN, reg.id, { sesiDiikuti: sisaSesi.join(', ') });
@@ -5507,13 +5578,16 @@ function renderTabelTangkapanM3() {
       return `<th>${esc(k)}</th>`;
     }).join('')}</tr></thead>`;
 
-    const clsKartu = sesiKe === 'Sesi 1'
+    const sesiNormKartu = normalisasiNamaSesi(sesiKe);
+    const clsKartu = sesiNormKartu === 'Sesi 1'
       ? 'sesi-1'
-      : (sesiKe === 'Sesi 2'
+      : (sesiNormKartu === 'Sesi 2'
         ? 'sesi-2'
-        : (sesiKe === 'Sesi 3'
+        : (sesiNormKartu === 'Sesi 3'
           ? 'sesi-3'
-          : (sesiKe === 'Sesi Mingguan 4 Jam' ? 'sesi-mingguan-4-jam' : 'sesi-1')));
+          : (sesiNormKartu === 'Sesi Mingguan Malam 4 Jam'
+            ? 'sesi-mingguan-malam-4-jam'
+            : (sesiNormKartu === 'Sesi Mingguan Siang 3 Jam' ? 'sesi-mingguan-siang-3-jam' : 'sesi-1'))));
     const tbodyIdAttr = sIdx === 0 ? ' id="dnc-tabel-tangkapan"' : '';
     const tbodyIsi = rowsSesi.length === 0
       ? `<tr><td colspan="${kolomLabels.length}" class="dnc-tabel-kosong">Belum ada tangkapan tercatat pada ${esc(sesiKe)}.</td></tr>`
@@ -7148,8 +7222,8 @@ function bukaFormPendaftaran(existing = null) {
   const defaultLomba = existing ? stateMemori.jadwal.find(j => j.id === existing.lombaId) : stateMemori.jadwal[0];
   const blokAwal = existing ? (deteksiBlokLapak(existing) || 'Lapak A') : 'Lapak A';
   const defaultSesiDaftar = existing
-    ? existing.sesiDiikuti
-    : (defaultLomba?.sesiLomba || 'Sesi 1, Sesi 2, Sesi 3');
+    ? normalisasiDaftarSesiTeks(existing.sesiDiikuti)
+    : (normalisasiNamaSesi(defaultLomba?.sesiLomba || '') || 'Sesi 1, Sesi 2, Sesi 3');
 
   bukaModalFormDnc({
     judul: isEdit ? 'Ubah Pendaftaran Lomba' : 'Tambah Pendaftaran Lomba',
@@ -7174,7 +7248,7 @@ function bukaFormPendaftaran(existing = null) {
       {
         name: 'sesiDiikuti', label: 'Sesi yang Diikuti', type: 'checkboxes', required: true,
         value: defaultSesiDaftar,
-        options: ['Sesi 1', 'Sesi 2', 'Sesi 3', 'Sesi Mingguan 4 Jam']
+        options: ['Sesi 1', 'Sesi 2', 'Sesi 3', 'Sesi Mingguan Malam 4 Jam', 'Sesi Mingguan Siang 3 Jam']
       },
       { name: 'nominalBiaya', label: 'Nominal Biaya Lomba (Rp)', type: 'number', required: true, min: 0, value: existing ? existing.nominalBiaya : (defaultLomba?.biayaDaftarDefault || 0) },
       { name: 'statusBayar', label: 'Status Pembayaran', type: 'select', required: true, value: existing ? existing.statusBayar : 'Lunas', options: ['Lunas', 'Belum Lunas'] },
@@ -7199,9 +7273,9 @@ function bukaFormPendaftaran(existing = null) {
         inpB.value = lmb.biayaDaftarDefault || 0;
         const cbs = wadah.querySelectorAll('input[type="checkbox"][name="sesiDiikuti"]');
         if (cbs.length > 0) {
-          const sesiLmb = String(lmb.sesiLomba || '').trim();
+          const sesiLmb = normalisasiNamaSesi(lmb.sesiLomba || '');
           cbs.forEach(cb => {
-            cb.checked = sesiLmb ? (cb.value === sesiLmb) : (cb.value !== 'Sesi Mingguan 4 Jam');
+            cb.checked = sesiLmb ? (cb.value === sesiLmb) : !apakahSesiMingguanTerpisah(cb.value);
           });
         }
       };
@@ -7766,6 +7840,7 @@ async function muatDataM6(paksa = false) {
   $('dnc-set-durasi-s2').value = c.defaultDurasiSesi2Menit ?? 120;
   $('dnc-set-durasi-s3').value = c.defaultDurasiSesi3Menit ?? 120;
   if ($('dnc-set-durasi-s4')) $('dnc-set-durasi-s4').value = c.defaultDurasiSesi4Menit ?? 240;
+  if ($('dnc-set-durasi-s5')) $('dnc-set-durasi-s5').value = c.defaultDurasiSesi5Menit ?? 180;
   if ($('dnc-set-poin-induk1')) $('dnc-set-poin-induk1').value = c.defaultPoinInduk1 ?? 5;
   if ($('dnc-set-poin-induk2')) $('dnc-set-poin-induk2').value = c.defaultPoinInduk2 ?? 4;
   if ($('dnc-set-poin-induk3')) $('dnc-set-poin-induk3').value = c.defaultPoinInduk3 ?? 3;
@@ -8536,6 +8611,7 @@ function pasangEventListenerDnc() {
       defaultDurasiSesi2Menit: Math.max(1, Math.round(Number($('dnc-set-durasi-s2').value || 120))),
       defaultDurasiSesi3Menit: Math.max(1, Math.round(Number($('dnc-set-durasi-s3').value || 120))),
       defaultDurasiSesi4Menit: Math.max(1, Math.round(Number($('dnc-set-durasi-s4')?.value || 240))),
+      defaultDurasiSesi5Menit: Math.max(1, Math.round(Number($('dnc-set-durasi-s5')?.value || 180))),
       defaultPoinInduk1: Math.max(0, Math.round(Number($('dnc-set-poin-induk1')?.value ?? 5))),
       defaultPoinInduk2: Math.max(0, Math.round(Number($('dnc-set-poin-induk2')?.value ?? 4))),
       defaultPoinInduk3: Math.max(0, Math.round(Number($('dnc-set-poin-induk3')?.value ?? 3))),

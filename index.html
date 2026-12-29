@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229b">
+  <link rel="stylesheet" href="./style.css?v=20261229c">
 </head>
 <body>
 
@@ -152,7 +152,7 @@
 
           <div class="dnc-login-tagline">
             <h1>Kendali Penuh Operasional Kolam &amp; Turnamen</h1>
-            <p>Kelola lomba multi-sesi (Sesi 1–3 &amp; Sesi Mingguan 4 Jam) dengan durasi fleksibel tiap kategori, penentuan otomatis juara 1–3, klasemen poin tahunan, dan arus kas kantin dalam satu tempat.</p>
+            <p>Kelola lomba multi-sesi (Sesi 1–3, Sesi Mingguan Malam 4 Jam &amp; Sesi Mingguan Siang 3 Jam) dengan durasi fleksibel tiap kategori, penentuan otomatis juara 1–3, klasemen poin tahunan, dan arus kas kantin dalam satu tempat.</p>
           </div>
 
           <ul class="dnc-login-poin">
@@ -429,7 +429,7 @@
           <div class="dnc-header-halaman">
             <div>
               <h1 class="dnc-judul-halaman">Jadwal Lomba &amp; Sesi</h1>
-              <p class="dnc-subjudul-halaman">Kelola jadwal lomba reguler/event terpisah per sesi (Sesi 1, Sesi 2, Sesi 3, atau Sesi Mingguan 4 Jam dengan biaya pendaftaran masing-masing). Pendataan pemancing dilakukan langsung saat klik Mulai Sesi di menu Timbang &amp; Juara.</p>
+              <p class="dnc-subjudul-halaman">Kelola jadwal lomba reguler/event terpisah per sesi (Sesi 1, Sesi 2, Sesi 3, Sesi Mingguan Malam 4 Jam, atau Sesi Mingguan Siang 3 Jam dengan biaya pendaftaran masing-masing). Pendataan pemancing dilakukan langsung saat klik Mulai Sesi di menu Timbang &amp; Juara.</p>
             </div>
           </div>
 
@@ -449,7 +449,8 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
-                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
+                    <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam</option>
+                    <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam</option>
                   </select>
                   <select id="dnc-filter-tahun-lomba" class="dnc-select dnc-filter-select">
                     <option value="">Semua Tahun</option>
@@ -563,7 +564,7 @@
               <div class="dnc-toolbar" style="margin-bottom:0;align-items:center;">
                 <div>
                   <h2 class="dnc-kartu-judul" style="margin-bottom:2px;">Jadwal Otomatis Sesi &amp; Notifikasi Suara</h2>
-                  <p class="dnc-kartu-sub" style="margin:0;"><strong>Sesi 1 (3 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (2 jam terakhir), Induk Bintang (1,5 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi 2 (2 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (1 jam terakhir) &bull; <strong>Sesi 3 (2 jam):</strong> 30 menit awal <strong>Polos</strong> (Induk 1–3 saja), Induk Bintang (1,5 jam terakhir), SS (1 jam terakhir) &bull; <strong>Sesi Mingguan 4 Jam (4 jam):</strong> Induk C1 (2 jam pertama), Induk C2 (2 jam terakhir), SS (2 jam terakhir), Induk Ekstra (1 jam terakhir).</p>
+                  <p class="dnc-kartu-sub" style="margin:0;"><strong>Sesi 1 (3 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (2 jam terakhir), Induk Bintang (1,5 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi 2 (2 jam):</strong> 1 jam awal <strong>Polos</strong> (Induk 1–3 saja), SS (1 jam terakhir) &bull; <strong>Sesi 3 (2 jam):</strong> 30 menit awal <strong>Polos</strong> (Induk 1–3 saja), Induk Bintang (1,5 jam terakhir), SS (1 jam terakhir) &bull; <strong>Sesi Mingguan Malam 4 Jam (4 jam):</strong> Induk C1 (2 jam pertama), Induk C2 (2 jam terakhir), SS (2 jam terakhir), Induk Ekstra (1 jam terakhir) &bull; <strong>Sesi Mingguan Siang 3 Jam (3 jam):</strong> Induk C1 (1,5 jam pertama), Induk C2 (1,5 jam terakhir), SS (1,5 jam terakhir), Induk Ekstra (1 jam terakhir).</p>
                 </div>
                 <div class="dnc-audio-bar">
                   <button type="button" id="dnc-btn-terapkan-aturan-s1" class="dnc-tombol dnc-tombol-aksen">
@@ -618,7 +619,8 @@
                       <option value="Sesi 1">Sesi 1</option>
                       <option value="Sesi 2">Sesi 2</option>
                       <option value="Sesi 3">Sesi 3</option>
-                      <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
+                      <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam</option>
+                      <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam</option>
                     </select>
                     <div id="dnc-tangkapan-sesi-auto-info" class="dnc-auto-field-hint" role="status">
                       <span>Mengikuti sesi timer yang sedang berjalan.</span>
@@ -784,7 +786,8 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
-                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
+                    <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam</option>
+                    <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam</option>
                   </select>
                   <select id="dnc-filter-tangkapan-kategori" class="dnc-select dnc-filter-select">
                     <option value="">Semua Kategori</option>
@@ -857,7 +860,8 @@
                     <option value="Sesi 1">Sesi 1</option>
                     <option value="Sesi 2">Sesi 2</option>
                     <option value="Sesi 3">Sesi 3</option>
-                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam</option>
+                    <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam</option>
+                    <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam</option>
                   </select>
                   <select id="dnc-juara-kategori" class="dnc-select dnc-filter-select"></select>
                 </div>
@@ -882,7 +886,8 @@
                     <option value="Sesi 1" selected>Sesi 1 (3 Jam)</option>
                     <option value="Sesi 2">Sesi 2 (2 Jam)</option>
                     <option value="Sesi 3">Sesi 3 (2 Jam)</option>
-                    <option value="Sesi Mingguan 4 Jam">Sesi Mingguan 4 Jam (4 Jam)</option>
+                    <option value="Sesi Mingguan Malam 4 Jam">Sesi Mingguan Malam 4 Jam (4 Jam)</option>
+                    <option value="Sesi Mingguan Siang 3 Jam">Sesi Mingguan Siang 3 Jam (3 Jam)</option>
                   </select>
                 </div>
               </div>
@@ -1108,7 +1113,7 @@
               <div class="dnc-kartu-header">
                 <div>
                   <h2 class="dnc-kartu-judul">Rekap Hasil Juara 1–3 Seluruh Sesi</h2>
-                  <p class="dnc-kartu-sub">Rangkuman pemenang pada setiap kategori di Sesi 1, Sesi 2, Sesi 3, dan Sesi Mingguan 4 Jam.</p>
+                  <p class="dnc-kartu-sub">Rangkuman pemenang pada setiap kategori di Sesi 1, Sesi 2, Sesi 3, Sesi Mingguan Malam 4 Jam, dan Sesi Mingguan Siang 3 Jam.</p>
                 </div>
               </div>
               <div id="dnc-wadah-rekap-semua-sesi" class="dnc-rekap-sesi-grid">
@@ -1894,8 +1899,12 @@
                     <input type="number" id="dnc-set-durasi-s3" class="dnc-input dnc-tabular" min="1" required>
                   </div>
                   <div class="dnc-grup-field">
-                    <label for="dnc-set-durasi-s4" class="dnc-label">Sesi Mingguan 4 Jam (Default 240)</label>
+                    <label for="dnc-set-durasi-s4" class="dnc-label">Sesi Mingguan Malam 4 Jam (Default 240)</label>
                     <input type="number" id="dnc-set-durasi-s4" class="dnc-input dnc-tabular" min="1" required>
+                  </div>
+                  <div class="dnc-grup-field">
+                    <label for="dnc-set-durasi-s5" class="dnc-label">Sesi Mingguan Siang 3 Jam (Default 180)</label>
+                    <input type="number" id="dnc-set-durasi-s5" class="dnc-input dnc-tabular" min="1" required>
                   </div>
                 </div>
 
@@ -2056,6 +2065,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261229b"></script>
+  <script type="module" src="./app.js?v=20261229c"></script>
 </body>
 </html>

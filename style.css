@@ -2817,8 +2817,13 @@ svg.dnc-ikon-besar {
 }
 
 .dnc-riwayat-sesi-kartu.sesi-mungguan-4-jam,
-.dnc-riwayat-sesi-kartu.sesi-mingguan-4-jam {
+.dnc-riwayat-sesi-kartu.sesi-mingguan-4-jam,
+.dnc-riwayat-sesi-kartu.sesi-mingguan-malam-4-jam {
   border-top: 3px solid #7C3AED;
+}
+
+.dnc-riwayat-sesi-kartu.sesi-mingguan-siang-3-jam {
+  border-top: 3px solid #0284C7;
 }
 
 .dnc-riwayat-sesi-header {

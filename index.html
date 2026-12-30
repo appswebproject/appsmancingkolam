@@ -7,24 +7,35 @@
   <meta name="theme-color" content="#2563EB">
   <title>Sistem Manajemen Lomba Pemancingan - DigitalNetCare</title>
   <meta name="description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lomba Pancing">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sistem Manajemen Lomba Pemancingan">
+  <meta property="og:locale" content="id_ID">
   <meta property="og:title" content="Sistem Manajemen Lomba Pemancingan - DigitalNetCare">
   <meta property="og:description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
   <meta property="og:url" content="https://appswebproject.github.io/appsmancingkolam/">
-  <meta property="og:image" content="https://appswebproject.github.io/appsmancingkolam/favicon.jpg">
+  <meta property="og:image" content="https://appswebproject.github.io/appsmancingkolam/og-image.jpg?v=20261230b">
+  <meta property="og:image:secure_url" content="https://appswebproject.github.io/appsmancingkolam/og-image.jpg?v=20261230b">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:alt" content="Logo Sistem Manajemen Lomba Pemancingan">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Banner Sistem Manajemen Lomba Pemancingan">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Sistem Manajemen Lomba Pemancingan - DigitalNetCare">
   <meta name="twitter:description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
-  <meta name="twitter:image" content="https://appswebproject.github.io/appsmancingkolam/favicon.jpg">
+  <meta name="twitter:image" content="https://appswebproject.github.io/appsmancingkolam/og-image.jpg?v=20261230b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/jpeg" href="./favicon.jpg">
-  <link rel="shortcut icon" type="image/jpeg" href="./favicon.jpg">
-  <link rel="apple-touch-icon" href="./favicon.jpg">
-  <link rel="stylesheet" href="./style.css?v=20261230a">
+  <link rel="manifest" href="./manifest.json?v=20261230b">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=20261230b">
+  <link rel="icon" type="image/jpeg" href="./favicon.jpg?v=20261230b">
+  <link rel="shortcut icon" type="image/jpeg" href="./favicon.jpg?v=20261230b">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=20261230b">
+  <link rel="stylesheet" href="./style.css?v=20261230b">
 </head>
 <body>
 
@@ -286,6 +297,10 @@
             <div class="dnc-pengguna-role" id="dnc-sidebar-user-role">Admin</div>
           </div>
         </div>
+        <button type="button" id="dnc-btn-install-pwa" class="dnc-tombol dnc-tombol-aksen dnc-tombol-penuh dnc-disembunyikan">
+          <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-download"></use></svg>
+          <span>Install Aplikasi</span>
+        </button>
         <button type="button" id="dnc-btn-keluar-desktop" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-penuh">
           <svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-logout"></use></svg>
           <span>Keluar</span>
@@ -2247,6 +2262,10 @@
           <svg class="dnc-ikon"><use href="#icon-settings"></use></svg>
           <span>Pengaturan &amp; Admin</span>
         </button>
+        <button type="button" id="dnc-btn-install-pwa-hp" class="dnc-sheet-item dnc-disembunyikan" data-action="install-pwa">
+          <svg class="dnc-ikon"><use href="#icon-download"></use></svg>
+          <span>Install Aplikasi</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2254,6 +2273,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261230a"></script>
+  <script type="module" src="./app.js?v=20261230b"></script>
 </body>
 </html>

@@ -80,43 +80,148 @@ const PREVIEW_ADMIN_EMAIL = 'admin@preview.dnc';
 const PREVIEW_ADMIN_PASS = 'preview123';
 
 // ===== BLOK: DNC_PWA =====
+let deferredInstallPromptDnc = null;
+
+function apakahModeStandalonePwa() {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function apakahBrowserIosSafari() {
+  try {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/i.test(ua)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isWebkit = /WebKit/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+    return isIos && isWebkit;
+  } catch (_) {
+    return false;
+  }
+}
+
+function perbaruiTombolInstallPwa() {
+  const tampil = !apakahModeStandalonePwa() && (Boolean(deferredInstallPromptDnc) || apakahBrowserIosSafari());
+  const btnDesktop = document.getElementById('dnc-btn-install-pwa');
+  const btnHp = document.getElementById('dnc-btn-install-pwa-hp');
+  if (btnDesktop) btnDesktop.classList.toggle('dnc-disembunyikan', !tampil);
+  if (btnHp) btnHp.classList.toggle('dnc-disembunyikan', !tampil);
+
+  const btnLainnya = document.getElementById('dnc-btn-sheet-lainnya');
+  if (btnLainnya) {
+    const adaItemSheet = Array.from(document.querySelectorAll('#dnc-sheet-lainnya .dnc-sheet-item'))
+      .some(el => !el.classList.contains('dnc-disembunyikan'));
+    btnLainnya.classList.toggle('dnc-disembunyikan', !adaItemSheet);
+  }
+}
+
+async function jalankanInstallPwaDnc() {
+  document.getElementById('dnc-sheet-lainnya')?.classList.add('dnc-disembunyikan');
+  if (deferredInstallPromptDnc) {
+    const promptEvent = deferredInstallPromptDnc;
+    deferredInstallPromptDnc = null;
+    try {
+      await promptEvent.prompt();
+      const pilihan = await promptEvent.userChoice;
+      if (pilihan?.outcome === 'accepted') {
+        if (typeof tampilkanToast === 'function') {
+          tampilkanToast('Instalasi aplikasi sedang diproses oleh perangkat Anda.', 'sukses');
+        }
+      } else {
+        deferredInstallPromptDnc = null;
+      }
+    } catch (_) {
+      if (typeof tampilkanToast === 'function') {
+        tampilkanToast('Gunakan menu browser (ikon Install / Tambahkan ke Layar Utama) untuk memasang aplikasi.', 'info');
+      }
+    } finally {
+      perbaruiTombolInstallPwa();
+    }
+    return;
+  }
+
+  if (apakahBrowserIosSafari()) {
+    if (typeof tampilkanToast === 'function') {
+      tampilkanToast('Untuk install di iPhone/iPad: ketuk ikon Bagikan (Share) di Safari lalu pilih "Tambah ke Layar Utama".', 'info');
+    }
+    return;
+  }
+
+  if (typeof tampilkanToast === 'function') {
+    tampilkanToast('Buka menu browser (⋮) lalu pilih "Install aplikasi" atau "Tambahkan ke Layar Utama".', 'info');
+  }
+}
+
+function pasangHandlerInstallPwa() {
+  const btnDesktop = document.getElementById('dnc-btn-install-pwa');
+  const btnHp = document.getElementById('dnc-btn-install-pwa-hp');
+  if (btnDesktop && !btnDesktop.dataset.pwaBound) {
+    btnDesktop.dataset.pwaBound = '1';
+    btnDesktop.addEventListener('click', jalankanInstallPwaDnc);
+  }
+  if (btnHp && !btnHp.dataset.pwaBound) {
+    btnHp.dataset.pwaBound = '1';
+    btnHp.addEventListener('click', jalankanInstallPwaDnc);
+  }
+  perbaruiTombolInstallPwa();
+}
+
 (function initPwaDnc() {
   try {
-    const iconUrl = new URL('./favicon.jpg', location.href).href;
-    const manifest = {
-      name: 'Sistem Manajemen Lomba Pemancingan',
-      short_name: 'Lomba Pancing',
-      start_url: location.href,
-      scope: './',
-      display: 'standalone',
-      background_color: '#F8FAFC',
-      theme_color: '#2563EB',
-      icons: [
-        { src: iconUrl, sizes: '192x192', type: 'image/jpeg' },
-        { src: iconUrl, sizes: '512x512', type: 'image/jpeg' }
-      ]
-    };
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-    document.head.appendChild(link);
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = './manifest.json?v=20261230b';
+      document.head.appendChild(link);
+    }
   } catch (_) {
-    // Abaikan jika browser membatasi injeksi manifest
+    // Abaikan jika browser membatasi akses DOM head
   }
 
   try {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      const swCode = `
-        self.addEventListener('install', () => self.skipWaiting());
-        self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-        self.addEventListener('fetch', () => {});
-      `;
-      const blob = new Blob([swCode], { type: 'application/javascript' });
-      const swUrl = URL.createObjectURL(blob);
-      navigator.serviceWorker.register(swUrl).catch(() => {});
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPromptDnc = e;
+      perbaruiTombolInstallPwa();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPromptDnc = null;
+      perbaruiTombolInstallPwa();
+      if (typeof tampilkanToast === 'function') {
+        tampilkanToast('Aplikasi berhasil di-install ke perangkat Anda.', 'sukses');
+      }
+    });
+  } catch (_) {
+    // Event install PWA opsional
+  }
+
+  try {
+    const isSecureContextPwa = location.protocol === 'https:'
+      || location.hostname === 'localhost'
+      || location.hostname === '127.0.0.1';
+    if ('serviceWorker' in navigator && isSecureContextPwa) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js?v=20261230b', { scope: './' })
+          .then(reg => {
+            reg.addEventListener('updatefound', () => {
+              const swBaru = reg.installing;
+              if (!swBaru) return;
+              swBaru.addEventListener('statechange', () => {
+                if (swBaru.state === 'installed' && navigator.serviceWorker.controller) {
+                  swBaru.postMessage({ type: 'SKIP_WAITING' });
+                }
+              });
+            });
+          })
+          .catch(() => {});
+      });
     }
   } catch (_) {
-    // Blob SW opsional, tidak mengganggu jalannya aplikasi
+    // Registrasi Service Worker opsional
   }
 })();
 
@@ -2392,7 +2497,7 @@ function terapkanAksesRoleUI(role = 'Admin') {
 
   const btnLainnya = $('dnc-btn-sheet-lainnya');
   if (btnLainnya) {
-    const adaItemSheet = Array.from(document.querySelectorAll('#dnc-sheet-lainnya .dnc-sheet-item[data-menu]'))
+    const adaItemSheet = Array.from(document.querySelectorAll('#dnc-sheet-lainnya .dnc-sheet-item'))
       .some(el => !el.classList.contains('dnc-disembunyikan'));
     btnLainnya.classList.toggle('dnc-disembunyikan', !adaItemSheet);
   }
@@ -2700,13 +2805,14 @@ function resetPeriodeM1() {
 async function muatDataM1(paksa = false) {
   if (sudahDimuat['DNC-M1'] && !paksa) return;
 
-  const [jadwal, transaksi, tangkapan, pemancing, seriesEvent, produk] = await Promise.all([
+  const [jadwal, transaksi, tangkapan, pemancing, seriesEvent, produk, pendaftaran] = await Promise.all([
     dbList(COLLECTIONS.JADWAL, { limit: 150 }),
     dbList(COLLECTIONS.TRANSAKSI, { limit: 1000 }),
     dbList(COLLECTIONS.TANGKAPAN, { limit: 300 }),
     dbList(COLLECTIONS.PEMANCING, { limit: 200 }),
     dbList(COLLECTIONS.SERIES, { limit: 100 }),
-    dbList(COLLECTIONS.PRODUK, { limit: 200 }).catch(() => [])
+    dbList(COLLECTIONS.PRODUK, { limit: 200 }).catch(() => []),
+    dbList(COLLECTIONS.PENDAFTARAN, { limit: 1000 }).catch(() => null)
   ]);
 
   stateMemori.jadwal = jadwal;
@@ -2717,10 +2823,35 @@ async function muatDataM1(paksa = false) {
   if (Array.isArray(produk) && (produk.length > 0 || stateMemori.produk.length === 0)) {
     stateMemori.produk = produk;
   }
+  if (Array.isArray(pendaftaran)) {
+    stateMemori.pendaftaran = pendaftaran;
+  }
 
   sinkronKontrolPeriodeM1(true);
   renderDashboardM1();
   sudahDimuat['DNC-M1'] = true;
+}
+
+function hitungTotalEmpangDariPendaftaranM1(periode) {
+  let totalEmpangPendaftaran = 0;
+  let jmlPemancingLunas = 0;
+  let jmlSlotSesi = 0;
+  const setRegTerhitung = new Set();
+
+  for (const reg of (stateMemori.pendaftaran || [])) {
+    if (reg.statusBayar !== 'Lunas') continue;
+    const dist = hitungDistribusiBiayaLomba(reg);
+    const tglEfektif = String(reg.tanggalBayar || dist.tanggalSesi || '');
+    if (!apakahTanggalDalamPeriodeM1(tglEfektif, periode)) continue;
+    if (reg.id) setRegTerhitung.add(reg.id);
+    if (dist.totalEmpang > 0) {
+      totalEmpangPendaftaran += dist.totalEmpang;
+      jmlPemancingLunas += 1;
+      jmlSlotSesi += dist.rincianSesi.length;
+    }
+  }
+
+  return { totalEmpangPendaftaran, jmlPemancingLunas, jmlSlotSesi, setRegTerhitung };
 }
 
 function renderDashboardM1() {
@@ -2728,14 +2859,16 @@ function renderDashboardM1() {
   const periode = dapatkanPeriodeAktifM1();
   const petaProduk = new Map((stateMemori.produk || []).map(p => [p.id, p]));
 
+  const rekapEmpangReg = hitungTotalEmpangDariPendaftaranM1(periode);
+
   let biayaLombaPeriode = 0;
   let omzetKantinPeriode = 0;
-  let totalSaldoEmpang = 0;
+  let totalSaldoEmpang = rekapEmpangReg.totalEmpangPendaftaran;
   let totalLabaKantin = 0;
   let totalPengeluaran = 0;
   let cntBiayaLomba = 0;
   let cntKantin = 0;
-  let cntSaldoEmpang = 0;
+  let cntSaldoEmpangManual = 0;
   let cntPengeluaran = 0;
 
   for (const t of stateMemori.transaksi) {
@@ -2749,8 +2882,11 @@ function renderDashboardM1() {
         cntBiayaLomba += 1;
       }
       if (t.sumberKas === 'Saldo Empang') {
-        totalSaldoEmpang += nom;
-        cntSaldoEmpang += 1;
+        const sudahDariPendaftaran = Boolean(t.referensiId && rekapEmpangReg.setRegTerhitung.has(t.referensiId));
+        if (!sudahDariPendaftaran) {
+          totalSaldoEmpang += nom;
+          cntSaldoEmpangManual += 1;
+        }
       }
       if (t.sumberKas === 'Penjualan Kantin') {
         omzetKantinPeriode += nom;
@@ -2786,7 +2922,12 @@ function renderDashboardM1() {
   if ($('dnc-kpi-kantin-ket')) $('dnc-kpi-kantin-ket').textContent = `${cntKantin} nota lunas · ${periode.label}`;
 
   if ($('dnc-kpi-saldo-empang')) $('dnc-kpi-saldo-empang').textContent = formatRupiah(totalSaldoEmpang);
-  if ($('dnc-kpi-saldo-empang-ket')) $('dnc-kpi-saldo-empang-ket').textContent = `${cntSaldoEmpang} setoran porsi empang · ${periode.label}`;
+  if ($('dnc-kpi-saldo-empang-ket')) {
+    const ketEmpang = rekapEmpangReg.jmlPemancingLunas > 0
+      ? `${rekapEmpangReg.jmlPemancingLunas} pemancing lunas (${rekapEmpangReg.jmlSlotSesi} sesi)${cntSaldoEmpangManual > 0 ? ` + ${cntSaldoEmpangManual} manual` : ''} · ${periode.label}`
+      : `${cntSaldoEmpangManual} setoran porsi empang · ${periode.label}`;
+    $('dnc-kpi-saldo-empang-ket').textContent = ketEmpang;
+  }
 
   if ($('dnc-kpi-laba-kantin')) $('dnc-kpi-laba-kantin').textContent = formatRupiah(totalLabaKantin);
   if ($('dnc-kpi-laba-kantin-ket')) $('dnc-kpi-laba-kantin-ket').textContent = `Akumulasi keuntungan item terjual · ${periode.label}`;
@@ -8811,9 +8952,10 @@ function pasangEventListenerDnc() {
     });
   });
 
-  // Tombol Keluar
+  // Tombol Keluar & Install PWA
   $('dnc-btn-keluar-desktop').addEventListener('click', keluarAplikasi);
   $('dnc-btn-keluar-hp').addEventListener('click', keluarAplikasi);
+  pasangHandlerInstallPwa();
 
   // Navigasi Menu Desktop, Bottom Tab HP, dan Bottom Sheet
   document.querySelectorAll('[data-menu]').forEach(btn => {

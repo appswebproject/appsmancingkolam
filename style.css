@@ -641,7 +641,7 @@ svg.dnc-ikon-besar {
 
 .dnc-grid-kpi {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -673,6 +673,16 @@ svg.dnc-ikon-besar {
 .dnc-kpi-kartu.aksen {
   border-color: rgba(245, 158, 11, 0.38);
   background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+}
+
+.dnc-kpi-kartu.hijau {
+  border-color: rgba(22, 163, 74, 0.34);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);
+}
+
+.dnc-kpi-kartu.info {
+  border-color: rgba(2, 132, 199, 0.34);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%);
 }
 
 .dnc-kpi-atas {
@@ -716,6 +726,11 @@ svg.dnc-ikon-besar {
   color: var(--danger);
 }
 
+.dnc-kpi-ikon.info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
 .dnc-kpi-nilai {
   font-size: 20px;
   font-weight: 700;
@@ -723,6 +738,10 @@ svg.dnc-ikon-besar {
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   word-break: break-word;
+}
+
+.dnc-kpi-nilai.negatif {
+  color: var(--danger);
 }
 
 .dnc-kpi-ket {
@@ -3648,6 +3667,107 @@ svg.dnc-ikon-besar {
   margin-bottom: 12px;
 }
 
+/* --- Filter Periode Tanggal Dashboard (DNC-M1) --- */
+.dnc-m1-periode-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.dnc-m1-periode-baris {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.dnc-m1-periode-kontrol {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.dnc-m1-periode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+}
+
+.dnc-m1-periode-field label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dnc-m1-periode-aksi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dnc-m1-periode-info {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dnc-m1-periode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* --- Indikator Keuntungan Produk & Penjualan Kantin (DNC-M5) --- */
+.dnc-kantin-laba-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dnc-kantin-laba-ringkas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--success-soft);
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Cetak Laporan --- */
 .dnc-judul-cetak {
   display: none;
@@ -4479,6 +4599,50 @@ svg.dnc-ikon-besar {
   .dnc-rekap-hadiah-toolbar .dnc-select {
     width: 100%;
     min-height: 44px;
+  }
+
+  .dnc-m1-periode-bar {
+    padding: 12px;
+  }
+
+  .dnc-m1-periode-baris {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dnc-m1-periode-kontrol {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .dnc-m1-periode-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dnc-m1-periode-field .dnc-input,
+  .dnc-m1-periode-field .dnc-select {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .dnc-m1-periode-aksi {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .dnc-m1-periode-aksi .dnc-tombol {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .dnc-m1-periode-info {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .dnc-footer {

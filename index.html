@@ -6,11 +6,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#2563EB">
   <title>Sistem Manajemen Lomba Pemancingan - DigitalNetCare</title>
+  <meta name="description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sistem Manajemen Lomba Pemancingan - DigitalNetCare">
+  <meta property="og:description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
+  <meta property="og:url" content="https://appswebproject.github.io/appsmancingkolam/">
+  <meta property="og:image" content="https://appswebproject.github.io/appsmancingkolam/favicon.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Logo Sistem Manajemen Lomba Pemancingan">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sistem Manajemen Lomba Pemancingan - DigitalNetCare">
+  <meta name="twitter:description" content="Aplikasi manajemen operasional lomba pemancingan, penimbangan juara, klasemen poin tahunan, kasir kantin, dan arus kas.">
+  <meta name="twitter:image" content="https://appswebproject.github.io/appsmancingkolam/favicon.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563EB'/%3E%3Cpath d='M18 32c6-9 18-11 28-4l6-5v18l-6-5c-10 7-22 5-28-4z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='28' cy='30' r='2.5' fill='%23F59E0B'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=20261229d">
+  <link rel="icon" type="image/jpeg" href="./favicon.jpg">
+  <link rel="shortcut icon" type="image/jpeg" href="./favicon.jpg">
+  <link rel="apple-touch-icon" href="./favicon.jpg">
+  <link rel="stylesheet" href="./style.css?v=20261230a">
 </head>
 <body>
 
@@ -289,7 +303,7 @@
           <div class="dnc-header-halaman">
             <div>
               <h1 class="dnc-judul-halaman">Dashboard Operasional</h1>
-              <p class="dnc-subjudul-halaman">Ringkasan biaya lomba, penjualan kantin, saldo kas, serta klasemen poin tahun berjalan.</p>
+              <p class="dnc-subjudul-halaman">Ringkasan biaya lomba, saldo empang, penjualan &amp; laba kantin, saldo kas bersih, serta klasemen poin sesuai periode.</p>
             </div>
             <div class="dnc-header-aksi">
               <button type="button" id="dnc-btn-refresh-m1" class="dnc-tombol dnc-tombol-sekunder">
@@ -299,14 +313,51 @@
             </div>
           </div>
 
+          <div id="dnc-m1-periode-wrap" class="dnc-m1-periode-bar">
+            <div class="dnc-m1-periode-baris">
+              <div class="dnc-m1-periode-kontrol">
+                <div class="dnc-m1-periode-field">
+                  <label for="dnc-m1-periode-preset">Periode Cepat</label>
+                  <select id="dnc-m1-periode-preset" class="dnc-select">
+                    <option value="bulan_ini">Bulan Ini</option>
+                    <option value="hari_ini">Hari Ini</option>
+                    <option value="tahun_ini">Tahun Ini</option>
+                    <option value="semua">Semua Tanggal</option>
+                    <option value="kustom">Rentang Kustom</option>
+                  </select>
+                </div>
+                <div class="dnc-m1-periode-field">
+                  <label for="dnc-m1-tgl-mulai">Dari Tanggal</label>
+                  <input type="date" id="dnc-m1-tgl-mulai" class="dnc-input">
+                </div>
+                <div class="dnc-m1-periode-field">
+                  <label for="dnc-m1-tgl-selesai">Sampai Tanggal</label>
+                  <input type="date" id="dnc-m1-tgl-selesai" class="dnc-input">
+                </div>
+              </div>
+              <div class="dnc-m1-periode-aksi">
+                <button type="button" id="dnc-m1-btn-terapkan-periode" class="dnc-tombol dnc-tombol-primer">
+                  <span>Terapkan</span>
+                </button>
+                <button type="button" id="dnc-m1-btn-reset-periode" class="dnc-tombol dnc-tombol-sekunder">
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+            <div id="dnc-m1-periode-info" class="dnc-m1-periode-info">
+              <span id="dnc-m1-periode-badge" class="dnc-m1-periode-badge">Periode: Bulan Ini</span>
+              <span id="dnc-m1-periode-ket">Saldo Kas Bersih = Total Saldo Empang + Total Laba Penjualan Kantin - Pengeluaran</span>
+            </div>
+          </div>
+
           <div class="dnc-grid-kpi">
-            <div class="dnc-kpi-kartu utama">
+            <div class="dnc-kpi-kartu">
               <div class="dnc-kpi-atas">
-                <span class="dnc-kpi-label">Biaya Lomba Bulan Ini</span>
+                <span class="dnc-kpi-label" id="dnc-kpi-biaya-lomba-label">Biaya Lomba</span>
                 <span class="dnc-kpi-ikon"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-wallet"></use></svg></span>
               </div>
               <div class="dnc-kpi-nilai" id="dnc-kpi-biaya-lomba">Rp 0</div>
-              <div class="dnc-kpi-ket" id="dnc-kpi-biaya-lomba-ket">Pendaftaran lunas</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-biaya-lomba-ket">Pendaftaran lunas sesuai periode</div>
             </div>
 
             <div class="dnc-kpi-kartu">
@@ -315,16 +366,34 @@
                 <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-cart"></use></svg></span>
               </div>
               <div class="dnc-kpi-nilai" id="dnc-kpi-kantin">Rp 0</div>
-              <div class="dnc-kpi-ket" id="dnc-kpi-kantin-ket">Bulan berjalan</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-kantin-ket">Omzet lunas sesuai periode</div>
             </div>
 
-            <div class="dnc-kpi-kartu">
+            <div id="dnc-card-saldo-empang" class="dnc-kpi-kartu info">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Total Saldo Empang</span>
+                <span class="dnc-kpi-ikon info"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-fish"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-saldo-empang">Rp 0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-saldo-empang-ket">Porsi kas empang sesuai periode</div>
+            </div>
+
+            <div id="dnc-card-laba-kantin" class="dnc-kpi-kartu hijau">
+              <div class="dnc-kpi-atas">
+                <span class="dnc-kpi-label">Total Laba Penjualan Kantin</span>
+                <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-star"></use></svg></span>
+              </div>
+              <div class="dnc-kpi-nilai" id="dnc-kpi-laba-kantin">Rp 0</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-laba-kantin-ket">Akumulasi keuntungan item terjual</div>
+            </div>
+
+            <div class="dnc-kpi-kartu utama">
               <div class="dnc-kpi-atas">
                 <span class="dnc-kpi-label">Saldo Kas Bersih</span>
                 <span class="dnc-kpi-ikon hijau"><svg class="dnc-ikon dnc-ikon-kecil"><use href="#icon-trend"></use></svg></span>
               </div>
               <div class="dnc-kpi-nilai" id="dnc-kpi-saldo-kas">Rp 0</div>
-              <div class="dnc-kpi-ket" id="dnc-kpi-saldo-kas-ket">Pemasukan - pengeluaran</div>
+              <div class="dnc-kpi-ket" id="dnc-kpi-saldo-kas-ket">Saldo Empang + Laba Kantin - Pengeluaran</div>
             </div>
 
             <div class="dnc-kpi-kartu">
@@ -1676,6 +1745,11 @@
                     <span id="dnc-keranjang-total">Rp 0</span>
                   </div>
 
+                  <div id="dnc-keranjang-laba-wrap" class="dnc-kantin-laba-ringkas">
+                    <span>Estimasi Laba Penjualan</span>
+                    <span id="dnc-keranjang-laba-total">Rp 0</span>
+                  </div>
+
                   <div class="dnc-baris-form-2">
                     <div class="dnc-grup-field">
                       <label for="dnc-kasir-pemancing" class="dnc-label">Pemancing (Opsional)</label>
@@ -1827,13 +1901,14 @@
                       <th>Nama Produk</th>
                       <th>Kategori</th>
                       <th>Harga Jual</th>
+                      <th>Keuntungan / Item</th>
                       <th>Stok</th>
                       <th>Status</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="dnc-tabel-produk">
-                    <tr><td colspan="7" class="dnc-tabel-kosong">Belum ada data</td></tr>
+                    <tr><td colspan="8" class="dnc-tabel-kosong">Belum ada data</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2179,6 +2254,6 @@
   <!-- Wadah Toast Notifikasi -->
   <div id="dnc-toast-container" class="dnc-toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=20261229d"></script>
+  <script type="module" src="./app.js?v=20261230a"></script>
 </body>
 </html>

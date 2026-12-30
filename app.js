@@ -82,8 +82,7 @@ const PREVIEW_ADMIN_PASS = 'preview123';
 // ===== BLOK: DNC_PWA =====
 (function initPwaDnc() {
   try {
-    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="38" fill="#2563EB"/><path d="M46 96c20-30 58-36 90-13l22-17v60l-22-17c-32 23-70 17-90-13z" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="round"/><circle cx="78" cy="90" r="8" fill="#F59E0B"/></svg>`;
-    const iconUri = 'data:image/svg+xml,' + encodeURIComponent(iconSvg);
+    const iconUrl = new URL('./favicon.jpg', location.href).href;
     const manifest = {
       name: 'Sistem Manajemen Lomba Pemancingan',
       short_name: 'Lomba Pancing',
@@ -93,8 +92,8 @@ const PREVIEW_ADMIN_PASS = 'preview123';
       background_color: '#F8FAFC',
       theme_color: '#2563EB',
       icons: [
-        { src: iconUri, sizes: '192x192', type: 'image/svg+xml' },
-        { src: iconUri, sizes: '512x512', type: 'image/svg+xml' }
+        { src: iconUrl, sizes: '192x192', type: 'image/jpeg' },
+        { src: iconUrl, sizes: '512x512', type: 'image/jpeg' }
       ]
     };
     const link = document.createElement('link');
@@ -373,7 +372,12 @@ const stateMemori = {
   terpilihJadwal: new Set(),
   terpilihTangkapan: new Set(),
   overrideManualSesiForm: false,
-  overrideManualKategoriForm: false
+  overrideManualKategoriForm: false,
+  filterPeriodeM1: {
+    preset: 'bulan_ini',
+    mulai: '',
+    selesai: ''
+  }
 };
 
 function tandaiSemuaKotor(...menus) {
@@ -1679,8 +1683,8 @@ if (IS_PREVIEW) {
       }
     ],
     produk_kantin: [
-      { id: 'prd-1', dibuat: new Date().toISOString(), kodeProduk: 'KNT-001', namaProduk: 'Kopi Hitam Panas', kategoriProduk: 'Minuman', hargaJual: 6000, stok: 45, statusAktif: true },
-      { id: 'prd-2', dibuat: new Date().toISOString(), kodeProduk: 'KNT-002', namaProduk: 'Umpan Pelet Wangi Spesial', kategoriProduk: 'Umpan & Aksesoris', hargaJual: 20000, stok: 24, statusAktif: true }
+      { id: 'prd-1', dibuat: new Date().toISOString(), kodeProduk: 'KNT-001', namaProduk: 'Kopi Hitam Panas', kategoriProduk: 'Minuman', hargaJual: 6000, keuntunganPerItem: 2500, stok: 45, statusAktif: true },
+      { id: 'prd-2', dibuat: new Date().toISOString(), kodeProduk: 'KNT-002', namaProduk: 'Umpan Pelet Wangi Spesial', kategoriProduk: 'Umpan & Aksesoris', hargaJual: 20000, keuntunganPerItem: 6000, stok: 24, statusAktif: true }
     ],
     transaksi_keuangan: [
       {
@@ -1707,8 +1711,13 @@ if (IS_PREVIEW) {
         referensiId: '',
         pemancingId: 'pmc-2',
         namaPembeliSnapshot: 'Pak Budi Santoso',
+        itemsKantin: [
+          { produkId: 'prd-2', namaProduk: 'Umpan Pelet Wangi Spesial', qty: 2, hargaJual: 20000, keuntunganPerItem: 6000, subtotalKeuntungan: 12000 },
+          { produkId: 'prd-1', namaProduk: 'Kopi Hitam Panas', qty: 1, hargaJual: 6000, keuntunganPerItem: 2500, subtotalKeuntungan: 2500 }
+        ],
         detailItem: 'Umpan Pelet Wangi Spesial x2, Kopi Hitam Panas x1',
         totalNominal: 46000,
+        totalKeuntungan: 14500,
         statusBayar: 'Lunas',
         metodeBayar: 'Tunai',
         tanggalPelunasan: tglHariIni,
@@ -2534,15 +2543,170 @@ async function keluarAplikasi() {
 }
 
 // ===== BLOK: DNC_M1_DASHBOARD =====
+function dapatkanKeuntunganPerItemProduk(prod) {
+  if (!prod) return 0;
+  const raw = prod.keuntunganPerItem ?? prod.keuntungan ?? 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function hitungLabaTransaksiKantin(t, petaProduk = null) {
+  if (!t || t.sumberKas !== 'Penjualan Kantin') return 0;
+  const tersimpan = Number(t.totalKeuntungan);
+  if (t.totalKeuntungan !== undefined && t.totalKeuntungan !== null && t.totalKeuntungan !== '' && Number.isFinite(tersimpan)) {
+    return Math.max(0, tersimpan);
+  }
+  if (Array.isArray(t.itemsKantin) && t.itemsKantin.length > 0) {
+    let totalLaba = 0;
+    for (const item of t.itemsKantin) {
+      if (!item) continue;
+      const qty = Math.max(0, Number(item.qty || 0));
+      const subLaba = Number(item.subtotalKeuntungan);
+      if (item.subtotalKeuntungan !== undefined && item.subtotalKeuntungan !== null && Number.isFinite(subLaba)) {
+        totalLaba += Math.max(0, subLaba);
+        continue;
+      }
+      const labaUnit = Number(item.keuntunganPerItem);
+      if (item.keuntunganPerItem !== undefined && item.keuntunganPerItem !== null && Number.isFinite(labaUnit)) {
+        totalLaba += qty * Math.max(0, labaUnit);
+        continue;
+      }
+      if (petaProduk && item.produkId && petaProduk.has(item.produkId)) {
+        totalLaba += qty * dapatkanKeuntunganPerItemProduk(petaProduk.get(item.produkId));
+      }
+    }
+    return totalLaba;
+  }
+  return 0;
+}
+
+function hitungRentangPresetM1(preset = 'bulan_ini') {
+  const hariIni = hariIniIso();
+  const [yStr, mStr] = hariIni.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  if (preset === 'hari_ini') {
+    return { preset: 'hari_ini', mulai: hariIni, selesai: hariIni, label: `Hari Ini (${formatTanggal(hariIni)})` };
+  }
+  if (preset === 'tahun_ini') {
+    return { preset: 'tahun_ini', mulai: `${y}-01-01`, selesai: `${y}-12-31`, label: `Tahun Ini (${y})` };
+  }
+  if (preset === 'semua') {
+    return { preset: 'semua', mulai: '', selesai: '', label: 'Semua Tanggal' };
+  }
+  const hariAkhir = String(new Date(y, m, 0).getDate()).padStart(2, '0');
+  return {
+    preset: 'bulan_ini',
+    mulai: `${yStr}-${mStr}-01`,
+    selesai: `${yStr}-${mStr}-${hariAkhir}`,
+    label: `Bulan Ini (${namaBulan[m - 1] || mStr} ${y})`
+  };
+}
+
+function dapatkanPeriodeAktifM1() {
+  const fp = stateMemori.filterPeriodeM1 || { preset: 'bulan_ini', mulai: '', selesai: '' };
+  if (fp.preset === 'semua') {
+    return { preset: 'semua', mulai: '', selesai: '', label: 'Semua Tanggal' };
+  }
+  if (fp.preset === 'kustom') {
+    const mulai = String(fp.mulai || '').trim();
+    const selesai = String(fp.selesai || '').trim();
+    let label = 'Semua Tanggal';
+    if (mulai && selesai) label = mulai === selesai ? formatTanggal(mulai) : `${formatTanggal(mulai)} s.d. ${formatTanggal(selesai)}`;
+    else if (mulai) label = `Mulai ${formatTanggal(mulai)}`;
+    else if (selesai) label = `Sampai ${formatTanggal(selesai)}`;
+    return { preset: 'kustom', mulai, selesai, label };
+  }
+  return hitungRentangPresetM1(fp.preset || 'bulan_ini');
+}
+
+function sinkronKontrolPeriodeM1(inisialisasi = false) {
+  if (!stateMemori.filterPeriodeM1) {
+    stateMemori.filterPeriodeM1 = { preset: 'bulan_ini', mulai: '', selesai: '' };
+  }
+  if (inisialisasi && stateMemori.filterPeriodeM1.preset !== 'kustom' && stateMemori.filterPeriodeM1.preset !== 'semua') {
+    const rentang = hitungRentangPresetM1(stateMemori.filterPeriodeM1.preset || 'bulan_ini');
+    stateMemori.filterPeriodeM1.mulai = rentang.mulai;
+    stateMemori.filterPeriodeM1.selesai = rentang.selesai;
+  }
+  const aktif = dapatkanPeriodeAktifM1();
+  if ($('dnc-m1-periode-preset')) $('dnc-m1-periode-preset').value = aktif.preset;
+  if ($('dnc-m1-tgl-mulai')) $('dnc-m1-tgl-mulai').value = aktif.mulai;
+  if ($('dnc-m1-tgl-selesai')) $('dnc-m1-tgl-selesai').value = aktif.selesai;
+}
+
+function apakahTanggalDalamPeriodeM1(tgl, periode) {
+  if (!periode || (!periode.mulai && !periode.selesai)) return true;
+  const s = String(tgl || '').slice(0, 10);
+  if (!s) return false;
+  if (periode.mulai && s < periode.mulai) return false;
+  if (periode.selesai && s > periode.selesai) return false;
+  return true;
+}
+
+function terapkanPeriodePresetM1(preset) {
+  if (preset === 'kustom') {
+    stateMemori.filterPeriodeM1.preset = 'kustom';
+    if ($('dnc-m1-tgl-mulai')) $('dnc-m1-tgl-mulai').focus();
+    return;
+  }
+  const rentang = hitungRentangPresetM1(preset);
+  stateMemori.filterPeriodeM1 = {
+    preset: rentang.preset,
+    mulai: rentang.mulai,
+    selesai: rentang.selesai
+  };
+  sinkronKontrolPeriodeM1(false);
+  renderDashboardM1();
+}
+
+function terapkanPeriodeKustomM1() {
+  const mulai = $('dnc-m1-tgl-mulai')?.value || '';
+  const selesai = $('dnc-m1-tgl-selesai')?.value || '';
+  if (mulai && selesai && mulai > selesai) {
+    tampilkanToast('Tanggal "Dari Tanggal" tidak boleh melebihi "Sampai Tanggal".', 'error');
+    return;
+  }
+  const presetDipilih = $('dnc-m1-periode-preset')?.value || 'kustom';
+  if (!mulai && !selesai) {
+    stateMemori.filterPeriodeM1 = { preset: 'semua', mulai: '', selesai: '' };
+  } else if (presetDipilih !== 'kustom') {
+    const rentang = hitungRentangPresetM1(presetDipilih);
+    if (rentang.mulai === mulai && rentang.selesai === selesai) {
+      stateMemori.filterPeriodeM1 = { preset: rentang.preset, mulai, selesai };
+    } else {
+      stateMemori.filterPeriodeM1 = { preset: 'kustom', mulai, selesai };
+    }
+  } else {
+    stateMemori.filterPeriodeM1 = { preset: 'kustom', mulai, selesai };
+  }
+  sinkronKontrolPeriodeM1(false);
+  renderDashboardM1();
+}
+
+function resetPeriodeM1() {
+  const rentang = hitungRentangPresetM1('bulan_ini');
+  stateMemori.filterPeriodeM1 = {
+    preset: rentang.preset,
+    mulai: rentang.mulai,
+    selesai: rentang.selesai
+  };
+  sinkronKontrolPeriodeM1(false);
+  renderDashboardM1();
+}
+
 async function muatDataM1(paksa = false) {
   if (sudahDimuat['DNC-M1'] && !paksa) return;
 
-  const [jadwal, transaksi, tangkapan, pemancing, seriesEvent] = await Promise.all([
+  const [jadwal, transaksi, tangkapan, pemancing, seriesEvent, produk] = await Promise.all([
     dbList(COLLECTIONS.JADWAL, { limit: 150 }),
     dbList(COLLECTIONS.TRANSAKSI, { limit: 1000 }),
     dbList(COLLECTIONS.TANGKAPAN, { limit: 300 }),
     dbList(COLLECTIONS.PEMANCING, { limit: 200 }),
-    dbList(COLLECTIONS.SERIES, { limit: 100 })
+    dbList(COLLECTIONS.SERIES, { limit: 100 }),
+    dbList(COLLECTIONS.PRODUK, { limit: 200 }).catch(() => [])
   ]);
 
   stateMemori.jadwal = jadwal;
@@ -2550,34 +2714,56 @@ async function muatDataM1(paksa = false) {
   stateMemori.tangkapan = tangkapan;
   stateMemori.pemancing = pemancing;
   stateMemori.seriesEvent = seriesEvent;
+  if (Array.isArray(produk) && (produk.length > 0 || stateMemori.produk.length === 0)) {
+    stateMemori.produk = produk;
+  }
 
+  sinkronKontrolPeriodeM1(true);
   renderDashboardM1();
   sudahDimuat['DNC-M1'] = true;
 }
 
 function renderDashboardM1() {
-  const bln = bulanSekarangPrefix();
   const thn = tahunSekarang();
+  const periode = dapatkanPeriodeAktifM1();
+  const petaProduk = new Map((stateMemori.produk || []).map(p => [p.id, p]));
 
-  let biayaLombaBulan = 0;
-  let kantinBulan = 0;
-  let totalMasuk = 0;
-  let totalKeluar = 0;
+  let biayaLombaPeriode = 0;
+  let omzetKantinPeriode = 0;
+  let totalSaldoEmpang = 0;
+  let totalLabaKantin = 0;
+  let totalPengeluaran = 0;
+  let cntBiayaLomba = 0;
+  let cntKantin = 0;
+  let cntSaldoEmpang = 0;
+  let cntPengeluaran = 0;
 
   for (const t of stateMemori.transaksi) {
     if (!apakahTransaksiSudahLunas(t)) continue;
-    const nom = Number(t.totalNominal || 0);
     const tgl = tanggalEfektifKas(t);
+    if (!apakahTanggalDalamPeriodeM1(tgl, periode)) continue;
+    const nom = Number(t.totalNominal || 0);
     if (t.jenisArus === 'Pemasukan') {
-      totalMasuk += nom;
-      if (tgl.startsWith(bln)) {
-        if (apakahSumberKasBiayaLomba(t.sumberKas)) biayaLombaBulan += nom;
-        if (t.sumberKas === 'Penjualan Kantin') kantinBulan += nom;
+      if (apakahSumberKasBiayaLomba(t.sumberKas)) {
+        biayaLombaPeriode += nom;
+        cntBiayaLomba += 1;
+      }
+      if (t.sumberKas === 'Saldo Empang') {
+        totalSaldoEmpang += nom;
+        cntSaldoEmpang += 1;
+      }
+      if (t.sumberKas === 'Penjualan Kantin') {
+        omzetKantinPeriode += nom;
+        cntKantin += 1;
+        totalLabaKantin += hitungLabaTransaksiKantin(t, petaProduk);
       }
     } else if (t.jenisArus === 'Pengeluaran') {
-      totalKeluar += nom;
+      totalPengeluaran += nom;
+      cntPengeluaran += 1;
     }
   }
+
+  const saldoKasBersih = totalSaldoEmpang + totalLabaKantin - totalPengeluaran;
 
   const lombaAktif = stateMemori.jadwal.filter(j => j.statusLomba === 'Berlangsung' || j.statusLomba === 'Terjadwal');
   const seriesAktif = stateMemori.seriesEvent.find(s => s.statusSeries === 'Aktif') || null;
@@ -2587,9 +2773,33 @@ function renderDashboardM1() {
   const labelPeriodePoin = seriesAktif ? seriesAktif.namaSeries : `Tahun ${thn}`;
   const top1 = klasemen[0] || null;
 
-  $('dnc-kpi-biaya-lomba').textContent = formatRupiah(biayaLombaBulan);
-  $('dnc-kpi-kantin').textContent = formatRupiah(kantinBulan);
-  $('dnc-kpi-saldo-kas').textContent = formatRupiah(totalMasuk - totalKeluar);
+  if ($('dnc-m1-periode-badge')) $('dnc-m1-periode-badge').textContent = `Periode: ${periode.label}`;
+  if ($('dnc-m1-periode-ket')) {
+    $('dnc-m1-periode-ket').textContent = `Saldo Kas Bersih = Saldo Empang (${formatRupiah(totalSaldoEmpang)}) + Laba Kantin (${formatRupiah(totalLabaKantin)}) - Pengeluaran (${formatRupiah(totalPengeluaran)})`;
+  }
+
+  if ($('dnc-kpi-biaya-lomba-label')) $('dnc-kpi-biaya-lomba-label').textContent = 'Biaya Lomba';
+  $('dnc-kpi-biaya-lomba').textContent = formatRupiah(biayaLombaPeriode);
+  if ($('dnc-kpi-biaya-lomba-ket')) $('dnc-kpi-biaya-lomba-ket').textContent = `${cntBiayaLomba} transaksi lunas · ${periode.label}`;
+
+  $('dnc-kpi-kantin').textContent = formatRupiah(omzetKantinPeriode);
+  if ($('dnc-kpi-kantin-ket')) $('dnc-kpi-kantin-ket').textContent = `${cntKantin} nota lunas · ${periode.label}`;
+
+  if ($('dnc-kpi-saldo-empang')) $('dnc-kpi-saldo-empang').textContent = formatRupiah(totalSaldoEmpang);
+  if ($('dnc-kpi-saldo-empang-ket')) $('dnc-kpi-saldo-empang-ket').textContent = `${cntSaldoEmpang} setoran porsi empang · ${periode.label}`;
+
+  if ($('dnc-kpi-laba-kantin')) $('dnc-kpi-laba-kantin').textContent = formatRupiah(totalLabaKantin);
+  if ($('dnc-kpi-laba-kantin-ket')) $('dnc-kpi-laba-kantin-ket').textContent = `Akumulasi keuntungan item terjual · ${periode.label}`;
+
+  const elSaldoKas = $('dnc-kpi-saldo-kas');
+  if (elSaldoKas) {
+    elSaldoKas.textContent = formatRupiah(saldoKasBersih);
+    elSaldoKas.classList.toggle('negatif', saldoKasBersih < 0);
+  }
+  if ($('dnc-kpi-saldo-kas-ket')) {
+    $('dnc-kpi-saldo-kas-ket').textContent = `Empang + Laba Kantin - Pengeluaran (${cntPengeluaran} trx: ${formatRupiah(totalPengeluaran)})`;
+  }
+
   $('dnc-kpi-lomba-aktif').textContent = String(lombaAktif.length);
   $('dnc-kpi-peringkat-1').textContent = top1 ? top1.namaPemancing : '-';
   $('dnc-kpi-peringkat-1-ket').textContent = top1 ? `${formatPoin(top1.totalPoin)} poin (${labelPeriodePoin})` : `Belum ada poin (${labelPeriodePoin})`;
@@ -2653,37 +2863,46 @@ function renderDashboardM1() {
     'Belum ada hasil juara lomba selesai.'
   );
 
-  renderGrafikDashboardM1(thn, klasemen);
+  renderGrafikDashboardM1(thn, klasemen, periode, petaProduk);
 }
 
-async function renderGrafikDashboardM1(thn, klasemen) {
+async function renderGrafikDashboardM1(thn, klasemen, periode = null, petaProduk = null) {
   try {
     const Chart = await muatChartJs();
 
-    // Grafik Arus Kas 6 bulan terakhir (berakhir di bulan sekarang)
+    // Grafik Arus Kas 6 bulan terakhir (berakhir pada bulan akhir periode aktif)
     const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const labelsBulan = [];
     const keyBulan = [];
-    const refDate = new Date();
+    let refDate = new Date();
+    if (periode && periode.selesai && /^\d{4}-\d{2}-\d{2}$/.test(periode.selesai)) {
+      const [ry, rm] = periode.selesai.split('-').map(Number);
+      if (ry && rm) refDate = new Date(ry, rm - 1, 1);
+    }
     for (let i = 5; i >= 0; i--) {
       const dt = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
       keyBulan.push(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
       labelsBulan.push(`${namaBulan[dt.getMonth()]} ${String(dt.getFullYear()).slice(-2)}`);
     }
 
+    const produkMap = petaProduk || new Map((stateMemori.produk || []).map(p => [p.id, p]));
     const dataLomba = keyBulan.map(() => 0);
     const dataKantin = keyBulan.map(() => 0);
+    const dataLabaKantin = keyBulan.map(() => 0);
     const dataKeluar = keyBulan.map(() => 0);
 
     for (const t of stateMemori.transaksi) {
       if (!apakahTransaksiSudahLunas(t)) continue;
-      const ym = tanggalEfektifKas(t).slice(0, 7);
+      const tgl = tanggalEfektifKas(t);
+      const ym = tgl.slice(0, 7);
       const idx = keyBulan.indexOf(ym);
       if (idx < 0) continue;
       const nom = Number(t.totalNominal || 0);
       if (t.jenisArus === 'Pemasukan' && apakahSumberKasBiayaLomba(t.sumberKas)) dataLomba[idx] += nom;
-      else if (t.jenisArus === 'Pemasukan' && t.sumberKas === 'Penjualan Kantin') dataKantin[idx] += nom;
-      else if (t.jenisArus === 'Pengeluaran') dataKeluar[idx] += nom;
+      else if (t.jenisArus === 'Pemasukan' && t.sumberKas === 'Penjualan Kantin') {
+        dataKantin[idx] += nom;
+        dataLabaKantin[idx] += hitungLabaTransaksiKantin(t, produkMap);
+      } else if (t.jenisArus === 'Pengeluaran') dataKeluar[idx] += nom;
     }
 
     if (stateMemori.chartArusKas) stateMemori.chartArusKas.destroy();
@@ -2696,6 +2915,7 @@ async function renderGrafikDashboardM1(thn, klasemen) {
           datasets: [
             { label: 'Biaya Lomba', data: dataLomba, backgroundColor: '#2563EB', borderRadius: 5 },
             { label: 'Penjualan Kantin', data: dataKantin, backgroundColor: '#16A34A', borderRadius: 5 },
+            { label: 'Laba Kantin', data: dataLabaKantin, backgroundColor: '#0284C7', borderRadius: 5 },
             { label: 'Pengeluaran', data: dataKeluar, backgroundColor: '#DC2626', borderRadius: 5 }
           ]
         },
@@ -7899,16 +8119,22 @@ function tambahItemKeKeranjang() {
     return;
   }
 
+  const labaUnit = dapatkanKeuntunganPerItemProduk(prod);
   if (existing) {
     existing.qty = totalQty;
+    existing.hargaJual = Number(prod.hargaJual || 0);
     existing.subtotal = totalQty * Number(prod.hargaJual || 0);
+    existing.keuntunganPerItem = labaUnit;
+    existing.subtotalKeuntungan = totalQty * labaUnit;
   } else {
     stateMemori.keranjangKantin.push({
       produkId: prod.id,
       namaProduk: prod.namaProduk,
       hargaJual: Number(prod.hargaJual || 0),
+      keuntunganPerItem: labaUnit,
       qty,
-      subtotal: qty * Number(prod.hargaJual || 0)
+      subtotal: qty * Number(prod.hargaJual || 0),
+      subtotalKeuntungan: qty * labaUnit
     });
   }
   $('dnc-kasir-qty').value = 1;
@@ -7921,21 +8147,28 @@ function renderKeranjangKantin() {
   if (stateMemori.keranjangKantin.length === 0) {
     wadah.innerHTML = `<p class="dnc-bantuan-field" style="margin:6px 0;">Keranjang masih kosong.</p>`;
     $('dnc-keranjang-total').textContent = 'Rp 0';
+    if ($('dnc-keranjang-laba-total')) $('dnc-keranjang-laba-total').textContent = 'Rp 0';
     return;
   }
   let total = 0;
+  let totalLaba = 0;
   wadah.innerHTML = stateMemori.keranjangKantin.map((item, idx) => {
-    total += item.subtotal;
+    total += Number(item.subtotal || 0);
+    const subLaba = Number.isFinite(Number(item.subtotalKeuntungan))
+      ? Math.max(0, Number(item.subtotalKeuntungan))
+      : Number(item.qty || 0) * Math.max(0, Number(item.keuntunganPerItem || 0));
+    totalLaba += subLaba;
     return `
       <div class="dnc-keranjang-item">
         <div class="dnc-keranjang-info">
           <div class="dnc-keranjang-nama">${esc(item.namaProduk)}</div>
-          <div class="dnc-keranjang-sub">${item.qty} × ${esc(formatRupiah(item.hargaJual))} = <strong>${esc(formatRupiah(item.subtotal))}</strong></div>
+          <div class="dnc-keranjang-sub">${item.qty} × ${esc(formatRupiah(item.hargaJual))} = <strong>${esc(formatRupiah(item.subtotal))}</strong> · <span class="dnc-kantin-laba-chip">Laba ${esc(formatRupiah(subLaba))}</span></div>
         </div>
         <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-item-keranjang" data-idx="${idx}">Hapus</button>
       </div>`;
   }).join('');
   $('dnc-keranjang-total').textContent = formatRupiah(total);
+  if ($('dnc-keranjang-laba-total')) $('dnc-keranjang-laba-total').textContent = formatRupiah(totalLaba);
 }
 
 function kunciGrupTagihanKantin(t, petaPemancing) {
@@ -8117,6 +8350,7 @@ function renderTabelRiwayatKantin() {
     })
     .slice(0, 60);
 
+  const petaProduk = new Map((stateMemori.produk || []).map(p => [p.id, p]));
   const bolehLunasi = apakahBolehLunasiKantin();
   renderTabelDnc(
     'dnc-tabel-riwayat-kantin',
@@ -8129,6 +8363,9 @@ function renderTabelRiwayatKantin() {
       const isLunas = st === 'Lunas';
       const infoLunasHtml = isLunas && t.tanggalPelunasan && t.tanggalPelunasan !== t.tanggalTransaksi
         ? `<br><small style="color:var(--success);">Lunas: ${esc(formatTanggal(t.tanggalPelunasan))}</small>` : '';
+      const labaTrx = hitungLabaTransaksiKantin(t, petaProduk);
+      const infoLabaHtml = labaTrx > 0
+        ? `<br><small style="color:var(--success);">Laba: ${esc(formatRupiah(labaTrx))}</small>` : '';
       const tombolAksi = [];
       if (!isLunas && bolehLunasi) {
         tombolAksi.push(`<button type="button" class="dnc-tombol dnc-tombol-sukses dnc-tombol-kecil" data-action="lunasi-trx-kantin" data-id="${esc(t.id)}">Lunasi</button>`);
@@ -8145,7 +8382,7 @@ function renderTabelRiwayatKantin() {
         esc(t.detailItem),
         `<span class="dnc-badge ${isLunas ? 'dnc-badge-sukses' : 'dnc-badge-peringatan'}">${esc(st)}</span>`,
         isLunas ? esc(t.metodeBayar || '-') : `<span class="dnc-bantuan-field">Belum dibayar</span>`,
-        `<strong class="dnc-tabular" style="color:${isLunas ? 'var(--success)' : 'var(--warning)'};">${esc(formatRupiah(t.totalNominal))}</strong>`,
+        `<strong class="dnc-tabular" style="color:${isLunas ? 'var(--success)' : 'var(--warning)'};">${esc(formatRupiah(t.totalNominal))}</strong>${infoLabaHtml}`,
         aksiHtml
       ];
     },
@@ -8165,22 +8402,26 @@ function renderTabelProduk() {
 
   renderTabelDnc(
     'dnc-tabel-produk',
-    ['Kode', 'Nama Produk', 'Kategori', 'Harga Jual', 'Stok', 'Status', 'Aksi'],
+    ['Kode', 'Nama Produk', 'Kategori', 'Harga Jual', 'Keuntungan / Item', 'Stok', 'Status', 'Aksi'],
     filtered,
-    p => [
-      `<span class="dnc-tabular">${esc(p.kodeProduk)}</span>`,
-      `<strong>${esc(p.namaProduk)}</strong>`,
-      esc(p.kategoriProduk),
-      `<span class="dnc-tabular">${esc(formatRupiah(p.hargaJual))}</span>`,
-      `<span class="dnc-badge ${Number(p.stok) <= 5 ? 'dnc-badge-bahaya' : 'dnc-badge-netral'}">${p.stok}</span>`,
-      `<span class="dnc-badge ${p.statusAktif !== false ? 'dnc-badge-sukses' : 'dnc-badge-netral'}">${p.statusAktif !== false ? 'Aktif' : 'Nonaktif'}</span>`,
-      apakahAdminOwner()
-        ? `<div class="dnc-aksi-tumpuk">
-             <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-produk" data-id="${esc(p.id)}">Ubah</button>
-             <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-produk" data-id="${esc(p.id)}">Hapus</button>
-           </div>`
-        : htmlTagAksesAdmin()
-    ]
+    p => {
+      const labaItem = dapatkanKeuntunganPerItemProduk(p);
+      return [
+        `<span class="dnc-tabular">${esc(p.kodeProduk)}</span>`,
+        `<strong>${esc(p.namaProduk)}</strong>`,
+        esc(p.kategoriProduk),
+        `<span class="dnc-tabular">${esc(formatRupiah(p.hargaJual))}</span>`,
+        `<span class="dnc-kantin-laba-chip">${esc(formatRupiah(labaItem))}</span>`,
+        `<span class="dnc-badge ${Number(p.stok) <= 5 ? 'dnc-badge-bahaya' : 'dnc-badge-netral'}">${p.stok}</span>`,
+        `<span class="dnc-badge ${p.statusAktif !== false ? 'dnc-badge-sukses' : 'dnc-badge-netral'}">${p.statusAktif !== false ? 'Aktif' : 'Nonaktif'}</span>`,
+        apakahAdminOwner()
+          ? `<div class="dnc-aksi-tumpuk">
+               <button type="button" class="dnc-tombol dnc-tombol-sekunder dnc-tombol-kecil" data-action="edit-produk" data-id="${esc(p.id)}">Ubah</button>
+               <button type="button" class="dnc-tombol dnc-tombol-bahaya-halus dnc-tombol-kecil" data-action="hapus-produk" data-id="${esc(p.id)}">Hapus</button>
+             </div>`
+          : htmlTagAksesAdmin()
+      ];
+    }
   );
 }
 
@@ -8195,17 +8436,24 @@ function bukaFormProduk(existing = null) {
       { name: 'namaProduk', label: 'Nama Produk', type: 'text', required: true, value: existing ? existing.namaProduk : '' },
       { name: 'kategoriProduk', label: 'Kategori Produk', type: 'select', required: true, value: existing ? existing.kategoriProduk : 'Minuman', options: ['Makanan', 'Minuman', 'Umpan & Aksesoris', 'Lainnya'] },
       { name: 'hargaJual', label: 'Harga Jual (Rp)', type: 'number', required: true, min: 0, value: existing ? existing.hargaJual : 5000 },
+      { name: 'keuntunganPerItem', label: 'Keuntungan per Item (Rp)', type: 'number', required: true, min: 0, value: existing ? dapatkanKeuntunganPerItemProduk(existing) : 0, help: 'Laba bersih per 1 item terjual untuk menghitung Total Laba Penjualan Kantin & Saldo Kas Bersih.' },
       { name: 'stok', label: 'Stok Tersedia', type: 'number', required: true, min: 0, value: existing ? existing.stok : 0 },
       { name: 'statusAktif', label: 'Produk Aktif Dijual', type: 'checkbox', value: existing ? existing.statusAktif !== false : true }
     ],
     onSubmit: async val => {
       if (!val.kodeProduk || !val.namaProduk) throw new Error('Kode dan nama produk wajib diisi.');
       cekUnik(stateMemori.produk, 'kodeProduk', val.kodeProduk, existing?.id || null, 'Kode Produk');
+      const hargaJual = Math.max(0, Number(val.hargaJual || 0));
+      const keuntunganPerItem = Math.max(0, Number(val.keuntunganPerItem || 0));
+      if (keuntunganPerItem > hargaJual) {
+        throw new Error('Keuntungan per item tidak boleh melebihi Harga Jual.');
+      }
       const payload = {
         kodeProduk: val.kodeProduk,
         namaProduk: val.namaProduk,
         kategoriProduk: val.kategoriProduk,
-        hargaJual: Math.max(0, Number(val.hargaJual || 0)),
+        hargaJual,
+        keuntunganPerItem,
         stok: Math.max(0, Math.round(Number(val.stok || 0))),
         statusAktif: Boolean(val.statusAktif)
       };
@@ -8216,6 +8464,7 @@ function bukaFormProduk(existing = null) {
         await dbCreate(COLLECTIONS.PRODUK, payload);
         tampilkanToast('Produk kantin berhasil ditambahkan.');
       }
+      tandaiSemuaKotor('DNC-M1');
       await muatDataM5(true);
     }
   });
@@ -8730,8 +8979,17 @@ function pasangEventListenerDnc() {
     }
   });
 
-  // Tombol Menu M1
+  // Tombol & Filter Periode Menu M1
   $('dnc-btn-refresh-m1').addEventListener('click', () => denganLoading($('dnc-btn-refresh-m1'), 'Memuat...', () => muatDataM1(true)));
+  $('dnc-m1-periode-preset')?.addEventListener('change', e => terapkanPeriodePresetM1(e.target.value));
+  $('dnc-m1-tgl-mulai')?.addEventListener('change', () => {
+    if ($('dnc-m1-periode-preset')) $('dnc-m1-periode-preset').value = 'kustom';
+  });
+  $('dnc-m1-tgl-selesai')?.addEventListener('change', () => {
+    if ($('dnc-m1-periode-preset')) $('dnc-m1-periode-preset').value = 'kustom';
+  });
+  $('dnc-m1-btn-terapkan-periode')?.addEventListener('click', terapkanPeriodeKustomM1);
+  $('dnc-m1-btn-reset-periode')?.addEventListener('click', resetPeriodeM1);
 
   // Tombol & Filter Menu M2 (Jadwal Lomba)
   $('dnc-btn-tambah-jadwal').addEventListener('click', () => bukaFormJadwal());
@@ -9094,11 +9352,21 @@ function pasangEventListenerDnc() {
       }
       const pmcPembeli = pemancingId ? stateMemori.pemancing.find(p => p.id === pemancingId) : null;
       const namaPembeliSnapshot = pmcPembeli ? pmcPembeli.namaPemancing : 'Pembeli Umum';
-      const itemsKantin = stateMemori.keranjangKantin.map(item => ({
-        produkId: item.produkId,
-        namaProduk: item.namaProduk,
-        qty: item.qty
-      }));
+      const itemsKantin = stateMemori.keranjangKantin.map(item => {
+        const prodLokal = stateMemori.produk.find(p => p.id === item.produkId);
+        const labaUnit = Number.isFinite(Number(item.keuntunganPerItem))
+          ? Math.max(0, Number(item.keuntunganPerItem))
+          : dapatkanKeuntunganPerItemProduk(prodLokal);
+        return {
+          produkId: item.produkId,
+          namaProduk: item.namaProduk,
+          qty: item.qty,
+          hargaJual: Number(item.hargaJual || prodLokal?.hargaJual || 0),
+          keuntunganPerItem: labaUnit,
+          subtotalKeuntungan: item.qty * labaUnit
+        };
+      });
+      const totalKeuntungan = itemsKantin.reduce((acc, it) => acc + Number(it.subtotalKeuntungan || 0), 0);
       const pencatat = penggunaAktif?.namaLengkap || roleAktif;
       const no = buatNomorTransaksi(tanggal, stateMemori.transaksi);
       await dbCreate(COLLECTIONS.TRANSAKSI, {
@@ -9112,6 +9380,7 @@ function pasangEventListenerDnc() {
         itemsKantin,
         detailItem: rincian.join(', '),
         totalNominal: total,
+        totalKeuntungan,
         statusBayar,
         metodeBayar: metode,
         dicatatOleh: pencatat,
